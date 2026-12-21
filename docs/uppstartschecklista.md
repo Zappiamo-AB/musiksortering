@@ -1,0 +1,84 @@
+# Uppstartschecklista
+
+Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och loggas i `docs/drift.md`.
+
+## A. Innan repot skapas
+
+- [ ] GitHub-organisation och ägarkonto bestämda
+- [ ] Git-identitet per katalog (`includeIf` i gitconfig) och rätt SSH-nyckel
+- [ ] `gh` inloggad med rättigheten `workflow`
+- [ ] Commit-adress: noreply-adress satt i alla gitconfig-filer innan första commit
+- [ ] Organisationen: tvåfaktor krävs, förval av säkerhet för nya repon, appar bara på valda repon
+- [ ] Molnkonto och region valda. Plattformens begränsningar (regioner, policyer) lästa och noterade
+- [ ] Domän och DNS-leverantör kända. DNS-poster läggs in innan adressen provas första gången
+- [ ] Ansökningar med handläggningstid inskickade (t.ex. produktionsåtkomst för mejl)
+- [ ] AI-budget: abonnemangets tak, hur många parallella sessioner och om CI-granskningen delar taket
+
+## B. Första frågerundan till specen
+
+- [ ] Teknikstack vald utifrån domänen: samma logik i webbläsare och server? kall start? tjänster? kostnad?
+- [ ] Arbetssättet i en egen spec, skild från domänens
+- [ ] Vem redigerar innehållet, hur ofta, och behövs CMS eller admin?
+- [ ] Juridik: juridisk person, integritet, personuppgiftsbiträden, villkor, moms
+- [ ] Miljöer: local, test, prod, och hur test skiljer sig från prod
+- [ ] Kostnadsmål per månad
+- [ ] Vilka liknande system ska benchmarkas, och vem ska läsa benchmarken?
+- [ ] Bildpolicy, om sajten har bilder
+- [ ] Designsystem: finns det, och vad är master? Stäm av mot specens flöde innan komponenter byggs
+
+## C. Setup innan första implementation
+
+- [ ] Säkerhetsbaslinje: hemlighetsskanning och push-skydd, Dependabot med regler för bot-PR:er,
+      SHA-fästa actions, låsta CLI-verktyg i driftsättningen. Publikt repo: även SECURITY.md och
+      privat rapportering, innan repot blir publikt
+- [ ] Publikt repo (R7): inga riktiga personuppgifter, användardata, loggar eller miljöns id i
+      repot, inget `pull_request_target`, OIDC låst till repot och `main`, licensfil eller beslut
+      om att all rätt förbehålls. Ett privat repo har sitt skäl i R1
+- [ ] Hemligheter: rotationsrutin provad och nästa rotation i kalendern
+- [ ] Innehållsriktlinje, om projektet har texter (tilltal, längd, inga påhittade fakta)
+- [ ] Constitution anpassad från mallen och godkänd
+- [ ] Repot skapat från mallen (`gh repo create --template`), mallens constitution återställd
+      efter `specify init`, och `README.md` och `SECURITY.md` beskriver projektet, inte mallen
+- [ ] Ruleset `main` på standardgrenen: PR krävs, kontrollerna "Arbetssättets verktyg" och
+      "Projektets kontroller" krävs, ingen force-push och ingen borttagning, för alla. Bara
+      deploy-nycklar får gå förbi, så att avbockningen kan pusha (klassiskt grenskydd kan inte
+      göra det undantaget)
+- [ ] Miljön `bocka-av`, som bara `main` får använda, med hemligheterna `BOCKA_AV_NYCKEL` (privat
+      del av en deploy-nyckel med skrivrätt) och `PROJEKT_TOKEN` (token med skrivrätt till
+      projektboarden), och repo-variabeln `PROJEKT_NUMMER` (boardens nummer). Boarden ägs av en organisation, inte ett personligt konto
+- [ ] Hemligheten `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`) för agentgranskningen, och
+      etiketterna `granska-igen` och `konflikt`
+- [ ] Om autonoma sessioner ska användas (`docs/autonomt.md`, *Sätta upp sandlådan*):
+      GitHub-appen installerad bara på repot, `agent/projekt.json` ifylld, repo-variabeln
+      `AGENT_APP` med appens namn, kontrollen *Ägarens godkännande* krävd i rulesetet efter
+      första mergen, 1Password-valvet med tjänstekontot, och skydden prövade med en session
+      som försöker skriva en skyddad fil och nå en värd utanför listan
+- [ ] Automatisk borttagning av grenar efter merge
+- [ ] CodeScene kopplat, MCP installerad och sessionen omstartad. Kontrollera att CodeScene stöder projektets språk
+- [ ] `Makefile` med `install`, `check`, `test` och `e2e`, oavsett språk
+- [ ] `python3` finns för arbetssättets hookar, och `tests/unit/test_*skydd*.py` är gröna
+- [ ] `.claude/omraden.json` har testfilernas mönster för det valda språket
+- [ ] Projektboard med fälten Status, Spec, Prioritet och Framdrift, och platshållarna i `.claude/agents/efterarbetare.md` ifyllda
+- [ ] Budgetlarm skapat
+- [ ] CI-driftsättning och OIDC (låst till repot) provade med en tom ändring
+- [ ] Drift utan nyckelfiler: tjänsten kör med en identitet knuten till resursen, och nyckelskapande är avstängt där det går
+- [ ] Testmiljö planerad (senast när riktiga personuppgifter eller mejl kommer in)
+- [ ] Arkitekturkontroll i CI med ett test som visar att den fångar brott
+- [ ] Granskningsjobb för PR-bilder med `paths-ignore`
+- [ ] Första PR:n har fått en agentgranskning i CI, och `konflikter.yml` har kört utan fel
+- [ ] Första mergen med "Klara uppgifter" har bockats av i `tasks.md` och fått framdriften på
+      boarden; squash som standard
+- [ ] `.claude/settings.json` med läsande kommandon och projektets verktyg tillåtna (inte python3/node)
+- [ ] Låsta beroenden; `make check` går att köra i en ny worktree
+- [ ] E2E-tester i mobil viewport
+- [ ] CI-tider mätta och cache för tunga steg
+- [ ] Framdriftsvy i det verktyg ägaren tittar i
+- [ ] Ett beslut per fil (research/ med index), och alla löpnummer (task-id, beslut, krav,
+      scenarier) från ett gemensamt reservationsverktyg med CI-kontroll mot dubbletter i öppna PR:er
+- [ ] Arkitekturgrind med baslinje (cykler, dubbletter, filer som ändras ihop)
+- [ ] Täckning på alla testnivåer och scenariomärkning av tester
+- [ ] Tidsgräns på varje testkommando
+- [ ] Alla worktrees under en gemensam katalog som sessionerna har behörighet till
+- [ ] Ägarens skal och operativsystem i CLAUDE.md
+- [ ] Röktest i testmiljön genom hela kedjan, och provmejl till varje mottagaradress
+- [ ] Plan för demo med riktiga användare efter första storyn
