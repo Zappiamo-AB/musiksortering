@@ -24,6 +24,9 @@ arbetssättet är skrivna i Python med bara standardbiblioteket och kräver `pyt
 oavsett domänkodens språk. `Makefile` är det gemensamma gränssnittet (`install`, `check`, `test`,
 `e2e`).
 
+**Licens**: All rätt förbehålls (Zappiamo AB). Repot är publikt men har ingen öppen licens
+(ägarens beslut 2026-12-22).
+
 **Alternativ som övervägdes**: [PROJEKT: de språk och moln som valdes bort, och varför.]
 
 *Erfarenhet från DJ Piggvar*: Python och AWS valdes. TypeScript hade troligen gett något mer
