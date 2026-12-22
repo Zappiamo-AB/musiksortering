@@ -4,7 +4,9 @@ Sync Impact Report
   versionen för projektet, därför 1.0.0.
 - Ifyllda platshållare: namn, vad användarna möter efter varje skiva (I), grentäckning (II),
   arkitekturverktyg (IV), miljöer (VI), region och kostnadsmål (VII), datum.
-- Tillagd princip: VIII. Sorteringen förstör aldrig en fil.
+- Tillagd princip: VIII. Sorteringen förstör aldrig en fil, också vid en avbruten körning.
+- Efter förgranskningen av PR #24: loggarnas plats i VII, och skyddet mot en avbruten körning
+  flyttat från I till VIII.
 - Strukna delar, eftersom projektet saknar gränssnitt, publik tjänst och bilder: webbplatsrutan och
   innehållsriktlinjen (I), mobilvy (II), krav för publika tjänster och bilder (Säkerhet), visuellt
   granskningsunderlag (Arbetsflöde). Mobilvy och visuellt underlag återinförs om en webbvy tillkommer.
@@ -32,8 +34,8 @@ Sync Impact Report
 - Krav på arbetssättet hålls i en egen spec, skild från domänens specar.
 - Eftersom en merge driftsätter når varje skiva användarna direkt. Planen anger vad de möter efter
   varje skiva, och ingen merge lämnar dem med något halvfärdigt. Användarna är DJ:s som synkar den
-  sorterade mappen. En merge lämnar aldrig en fil halvflyttad: de ser antingen den gamla eller den
-  nya strukturen.
+  sorterade mappen. En driftsättning eller en avbruten körning lämnar aldrig en fil halvflyttad:
+  de ser antingen den gamla eller den nya strukturen (princip VIII).
 - Fakta hittas aldrig på: det som saknar stöd blir frågor till ägaren i PR:en. Fakta ur
   konfigurationen (priser, tider, tillval) hämtas därifrån och skrivs aldrig in som fri text.
 - Specen innehåller konkreta exempel med värden (t.ex. belopp) som blir testfall. Tvetydiga
@@ -110,7 +112,8 @@ Sync Impact Report
   `docs/drift.md` med datum och vem.
 - Plattformens begränsningar (regioner, policyer, kontotyp) läses in och skrivs in här innan
   infrastrukturen designas. GCP-region `europe-north2` (Stockholm) för Cloud Run och Artifact
-  Registry. Undantag: Cloud Scheduler finns inte där och ligger i `europe-west1`. Där lagras bara
+  Registry, och loggarna lagras där (förvald plats för organisationen, satt innan projekten
+  skapas). Undantag: Cloud Scheduler finns inte där och ligger i `europe-west1`. Där lagras bara
   schemat, ingen musikdata (R1).
 - Kostnadsmål: 10 kr per månad. Ett budgetlarm vid 50 % och 100 % finns från dag ett.
 - Beroenden installeras i projektet med låsta versioner (`make install`). Det som måste installeras
@@ -125,6 +128,8 @@ Sync Impact Report
 ### VIII. Sorteringen förstör aldrig en fil
 
 - Sorteringen raderar aldrig en fil, den flyttar bara.
+- En körning som avbryts mitt i lämnar varje fil antingen på sin gamla plats eller på sin nya,
+  aldrig halvflyttad eller dubblerad.
 - Den kan köras om utan att något händer två gånger: en fil som redan är sorterad lämnas orörd.
 - MD5-summan kontrolleras före och efter varje flytt.
 - Den kan köras på prov, så att den visar vad den skulle flytta utan att flytta något.

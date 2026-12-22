@@ -23,7 +23,10 @@ en inledande fas där ägaren och agenten diskuterar stacken, innan domänens sp
   utveckling, och ägaren kan läsa TypeScript. Då kan ägaren bedöma testerna, granskningsfynden
   och koden i ett språk som inte är nytt.
 - **Moln och körning**: GCP. Sorteringen körs som ett Cloud Run-jobb som Cloud Scheduler
-  startar med jämna mellanrum. Jobbet hämtar ändringarna i Drive sedan förra körningen. Det
+  startar med jämna mellanrum. Jobbet går igenom den osorterade mappen vid varje körning, så
+  inget läge behöver sparas mellan körningarna och ingen lagringstjänst tillkommer. Beslutet
+  granskas i domänens plan och kan revideras där, till exempel till Drive-ändringar med en sparad
+  `startPageToken` om genomgången blir för långsam eller dyr. Det
   räcker att filerna sorteras inom 15 minuter. Med ett schema behövs ingen publik adress och inga
   aviseringskanaler i Drive som måste förnyas, och en körning kan göras om. Volymen är tusentals
   filer i början och därefter högst 100 per dag. En uppgift i ett Cloud Run-jobb får köras i
@@ -31,6 +34,9 @@ en inledande fas där ägaren och agenten diskuterar stacken, innan domänens sp
 - **Region**: `europe-north2` (Stockholm) för Cloud Run och Artifact Registry. Cloud Scheduler
   finns inte i `europe-north2`, och schemat behöver inte ligga i jobbets region. Schemat läggs
   därför i `europe-west1`. Det enda som lagras där är själva schemat, ingen musikdata.
+  Loggarna lagras i `europe-north2`. Cloud Logging skapar annars sina buckets i `global`, och
+  platsen kan inte ändras i efterhand. Lagringsplatsen sätts därför på organisationsnivå innan
+  GCP-projekten skapas (#14).
 - **Åtkomst till Drive**: jobbet körs med ett eget tjänstekonto utan lagrade nycklar. Kontot är
   medlem i en delad enhet i Zappiamos Google Workspace. Domänomfattande delegering används inte,
   eftersom den ger bredare åtkomst än som behövs.
@@ -49,6 +55,7 @@ Underlag, kontrollerat 2026-12-22:
 | Regioner | `europe-north2` finns för Cloud Run och Artifact Registry, men inte för Cloud Scheduler. Schemats region "does not need to match the region used for the Cloud Run job" | docs.cloud.google.com: run/docs/locations, artifact-registry/docs/repositories/repo-locations, scheduler/docs/locations, run/docs/execute/jobs-on-schedule |
 | CodeScene | JavaScript och TypeScript har fullt stöd | codescene.io/docs/usage/language-support.html |
 | Vitest, dependency-cruiser | Vitest 5.1.2 med inbyggt stöd för TypeScript. dependency-cruiser 18.9.1 kontrollerar beroenden mot egna regler | vitest.dev, github.com/sverweij/dependency-cruiser, npm |
+| Cloud Logging | `_Default` och `_Required` skapas i `global`. Platsen för befintliga buckets kan inte ändras. Förvald plats kan sättas för organisationen och gäller projekt som skapas därefter. `europe-north2` stöds | docs.cloud.google.com: logging/docs/regionalized-logs, logging/docs/default-settings, logging/docs/region-support |
 | Drive push-aviseringar | Kräver HTTPS. En kanal för `changes` gäller högst en vecka och förnyas inte automatiskt | developers.google.com/workspace/drive/api/guides/push |
 
 Domänkodens språk är skilt från arbetssättets verktyg. Hookar och annan infrastruktur för
