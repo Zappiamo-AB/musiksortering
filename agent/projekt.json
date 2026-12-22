@@ -8,7 +8,9 @@
     "anvandar_id": ""
   },
   "skyddat": {
-    "filer": [],
+    "filer": [
+      ".dependency-cruiser.cjs"
+    ],
     "kataloger": []
   },
   "natverk": {
