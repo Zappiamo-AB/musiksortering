@@ -28,6 +28,25 @@ Del av [research för 001-arbetssatt](../research.md).
    nivåer.
 7. Spårningen av anrop i ett scenarios tester (`make spar`) och täckningen per scenario tas inte
    med, eftersom de kräver språkets egen instrumentering. De står som kända begränsningar.
+8. *Musiksortering*, arkitekturkontrollen och arkitekturgrinden (ägarens beslut 2026-12-23,
+   #10):
+   - Koden ligger i `src/<kontext>/{doman,tillampning,adaptrar}/`. Kontextens publicerade
+     modul är `src/<kontext>/index.ts`, kompositionsroten är `src/ingangar/` och det som delas
+     ligger i `src/gemensamt/`. Reglerna i `.dependency-cruiser.cjs` är generiska för den
+     strukturen och körs med `make arkitektur`. Kontextkartan (`docs/doman/kontextkarta.md`)
+     kommer med den första featurespecen.
+   - Den första baslinjen är tom, eftersom `src/` inte finns än. PR:en som lägger till den
+     första kontexten skriver om baslinjen och motiverar det.
+   - Adaptern `scripts/adaptrar/typescript_beroenden.py` är skriven i Python med bara
+     standardbiblioteket, som kärnan. Den kör dependency-cruiser med `npx --no-install` och
+     översätter svaret till formatet i `docs/grindar.md`.
+   - Typimporter (`import type`) räknas inte som beroenden, varken i lagerreglerna eller i
+     cyklerna, på samma sätt som Python-adaptern inte räknar importer under `TYPE_CHECKING`.
+   - Dubbletterna letas bara i `src` (`.ts`) med grindens förvalda `min_tokens`.
+   - `config/grindar.json` får bara avsnittet `arkitektur` nu. Måtten i PR:erna och historiken
+     kommer igång med det, och täckningen och kravmatrisen saknas i dem tills #11.
+   - `.dependency-cruiser.cjs` skyddas mot autonoma sessioner i `agent/projekt.json`
+     (`skyddat.filer`), eftersom den är kontraktet som kontrollen tillämpar.
 
 **Motivering**: Grindarna i DJ Piggvar (research R42 och R43 där) var skrivna för Python, med
 grimp, coverage.py och pytests insamling. Mallen ska fungera för Go och Rust också, och ägaren

@@ -35,3 +35,35 @@ röd vid varje sorts fel.
       SHA och `npm ci` i *Projektets kontroller* och *verktyg*, Python-proven hoppas över i
       *Projektets kontroller* (R9 punkt 6), och
       ekosystemet `npm` i `.github/dependabot.yml` (R9 punkt 2)
+
+---
+
+## Phase 2: Uppstart, arkitekturkontroll och arkitekturgrind (#10)
+
+**Mål**: `make check` underkänner brott mot lagren och de publicerade modulerna
+(dependency-cruiser) och kör arkitekturgrinden mot en skyddad baslinje (R8 punkt 8,
+R9 punkt 3, constitution IV, `docs/grindar.md`).
+
+**Klart när**: `make check` är grön på grenen och i CI, och proven i T006 visar att kontrollen
+blir röd vid varje sorts brott.
+
+- [ ] T006 Prov i `tests/unit/` som visar att `make arkitektur` blir röd på ett påhittat projekt
+      i en temporär katalog när `doman` importerar `tillampning` eller `adaptrar`, när
+      `tillampning` importerar `adaptrar`, när en kontext importerar en annan kontexts inre
+      lager i stället för `src/<kontext>/index.ts` och när det finns en cykel, att den är grön
+      på ett projekt utan brott och när brottet bara är en typimport (`import type`), att
+      `make check` kör `arkitektur` och `arkitekturgrind`, och att agentskyddet nekar en
+      autonom session att skriva `.dependency-cruiser.cjs` (R8 punkt 8)
+- [ ] T007 [P] Prov i `tests/unit/` för `scripts/adaptrar/typescript_beroenden.py`: JSON från
+      dependency-cruiser blir formatet för beroenden i `docs/grindar.md`, med kompositionsroten
+      som nyckel, utan filer utanför kontexterna, utan importer inom samma kontext och utan
+      typimporter, och adaptern stannar med en slutkod skild från 0 när dependency-cruiser
+      misslyckas (R8 punkt 2 och 8)
+- [ ] T008 [P] `dependency-cruiser` och `jscpd` i `package.json` och `package-lock.json` med
+      versionerna i R9 punkt 3
+- [ ] T009 `.dependency-cruiser.cjs` med reglerna i R8 punkt 8 och målet `make arkitektur`
+- [ ] T010 `scripts/adaptrar/typescript_beroenden.py`, bara standardbiblioteket (R8 punkt 8)
+- [ ] T011 Avsnittet `arkitektur` i `config/grindar.json`, den första
+      `config/arkitektur-baslinje.json`, `arkitektur` och `arkitekturgrind` i `check`, och
+      `.dependency-cruiser.cjs` i `skyddat.filer` i `agent/projekt.json` (R8 punkt 8,
+      `docs/grindar.md` avsnitten *Inställningen* och *Första baslinjen*)
