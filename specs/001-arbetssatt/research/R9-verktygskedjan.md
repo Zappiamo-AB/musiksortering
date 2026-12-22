@@ -10,8 +10,9 @@ motivering (III). Issue #9.
 **Beslut** (ägarens beslut 2026-12-22):
 
 1. **Node.js 24** står i `.nvmrc`. Ägaren byter version med nvm (nvm.fish) och CI läser samma
-   fil med `actions/setup-node` (`node-version-file`). Node och `python3` är det enda som
-   installeras utanför projektet.
+   fil med `actions/setup-node` (`node-version-file`). Node, `python3` och `uv`
+   (för hookarnas Python-prov, se `docs/uppstartschecklista.md`) är det enda som installeras
+   utanför projektet.
 2. **npm** med `package-lock.json` och `npm ci`. Alla versioner är exakta (`--save-exact`).
    Verktygen körs med `npx --no-install`, som aldrig hämtar paket. Dependabot får ekosystemet
    `npm` med samma cooldown (sju dagar) som `github-actions`.
