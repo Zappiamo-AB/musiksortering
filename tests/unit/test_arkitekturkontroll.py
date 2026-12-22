@@ -14,7 +14,9 @@ Proven förutsätter:
 
 - att `make install` har körts med dependency-cruiser i `package.json` (T008),
 - målet `make arkitektur`, som fallerar med en slutkod skild från 0 och nämner filen med
-  brottet när reglerna i `.dependency-cruiser.cjs` bryts (T009),
+  brottet när reglerna i `.dependency-cruiser.cjs` bryts, och som är grönt när `src/` saknas
+  (T009),
+- att `make formatkontroll` också kontrollerar formateringen av `.dependency-cruiser.cjs`,
 - att `check` kör `arkitektur` och `arkitekturgrind` (T011),
 - och `.dependency-cruiser.cjs` bland `skyddat.filer` i `agent/projekt.json` (T011).
 """
@@ -161,6 +163,29 @@ TYPIMPORT_FRAN_ADAPTRAR = _brott(
         "export type Regel = typeof ettMinneslager;",
     )
 )
+INSTALLNINGAR = _fil(
+    "src/ingangar/installningar.ts",
+    "export interface Installningar {",
+    "  readonly katalog: string;",
+    "}",
+    'export const installningar: Installningar = { katalog: "musik" };',
+)
+KONTEXT_IMPORTERAR_KOMPOSITIONSROTEN = _brott(
+    _fil(
+        "src/bibliotek/tillampning/starta.ts",
+        'import { installningar } from "../../ingangar/installningar.js";',
+        "export const katalog = installningar.katalog;",
+    ),
+    INSTALLNINGAR,
+)
+TYPIMPORT_FRAN_KOMPOSITIONSROTEN = _brott(
+    _fil(
+        "src/bibliotek/tillampning/starta.ts",
+        'import type { Installningar } from "../../ingangar/installningar.js";',
+        "export type Starta = Installningar;",
+    ),
+    INSTALLNINGAR,
+)
 CYKEL_GENOM_EN_TYPIMPORT = _brott(
     _fil(
         "src/spellistor/doman/vand.ts",
@@ -244,6 +269,9 @@ def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> N
         pytest.param(_brott(), id="utan brott"),
         pytest.param(TYPIMPORT_FRAN_ADAPTRAR, id="doman importerar en typ ur adaptrar"),
         pytest.param(CYKEL_GENOM_EN_TYPIMPORT, id="cykel genom en typimport"),
+        pytest.param(
+            TYPIMPORT_FRAN_KOMPOSITIONSROTEN, id="kontext importerar en typ ur kompositionsroten"
+        ),
     ],
 )
 def test_make_arkitektur_ar_gron_utan_brott_och_nar_brottet_bara_ar_en_typimport(
@@ -252,6 +280,43 @@ def test_make_arkitektur_ar_gron_utan_brott_och_nar_brottet_bara_ar_en_typimport
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+def test_make_arkitektur_blir_rod_nar_en_kontext_importerar_kompositionsroten(
+    tmp_path: Path,
+) -> None:
+    """Regeln `ingen-beror-pa-kompositionsroten` i `.dependency-cruiser.cjs` fäller brottet."""
+    _projekt_med(tmp_path, KONTEXT_IMPORTERAR_KOMPOSITIONSROTEN)
+    svar = _make(tmp_path, "arkitektur")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert "ingen-beror-pa-kompositionsroten" in utskrift, utskrift
+    assert KONTEXT_IMPORTERAR_KOMPOSITIONSROTEN.fil in utskrift, utskrift
+
+
+def test_make_arkitektur_ar_gron_nar_src_saknas(tmp_path: Path) -> None:
+    _forutsattningarna()
+    _kopiera(tmp_path)
+    svar = _make(tmp_path, "arkitektur")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+def _reglerna_med_ett_formatfel(kopia: Path) -> None:
+    """Reglerna i kopian, med ett fel som bara Prettier hittar: för många mellanslag."""
+    reglerna = kopia / ".dependency-cruiser.cjs"
+    text = reglerna.read_text(encoding="utf-8")
+    assert "module.exports = {" in text, "reglerna har ändrat form, provet måste ses över"
+    reglerna.write_text(text.replace("module.exports = {", "module.exports   =   {"), "utf-8")
+
+
+def test_make_formatkontroll_omfattar_reglerna(tmp_path: Path) -> None:
+    _forutsattningarna()
+    _kopiera(tmp_path)
+    _reglerna_med_ett_formatfel(tmp_path)
+    svar = _make(tmp_path, "formatkontroll")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert ".dependency-cruiser.cjs" in utskrift, utskrift
 
 
 def _kommandona(*mal: str) -> list[str]:

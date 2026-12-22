@@ -12,8 +12,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from grindprojekt import (
     ADAPTRARNA,
@@ -109,8 +113,34 @@ def test_beroendena_mellan_kontexterna_med_kompositionsroten(tmp_path: Path) -> 
     }
 
 
-def test_adaptern_stannar_nar_dependency_cruiser_misslyckas(tmp_path: Path) -> None:
+def test_beroendena_ar_tomma_nar_katalogen_med_kontexterna_saknas(tmp_path: Path) -> None:
+    resultat = _kor(tmp_path, adapter_som_skriver(tmp_path, "depcruise", DEPENDENCY_CRUISER))
+    assert resultat.returncode == 0, resultat.stderr
+    assert json.loads(resultat.stdout) == {"beroenden": {}}
+
+
+def _kommando_som_saknas(rot: Path, namn: str) -> list[str]:
+    """Ett kommando som inte går att starta: filen finns inte."""
+    return [str(rot / "adaptrar" / f"{namn}-finns-inte")]
+
+
+def _kommando_som_inte_skriver_json(rot: Path, namn: str) -> list[str]:
+    skript = skriv(rot, f"adaptrar/{namn}.py", "print('inte json')\n")
+    return [sys.executable, str(skript)]
+
+
+@pytest.mark.parametrize(
+    "kommandot",
+    [
+        pytest.param(adapter_som_misslyckas, id="dependency-cruiser misslyckas"),
+        pytest.param(_kommando_som_saknas, id="kommandot gar inte att starta"),
+        pytest.param(_kommando_som_inte_skriver_json, id="svaret ar inte JSON"),
+    ],
+)
+def test_adaptern_stannar_nar_dependency_cruiser_misslyckas(
+    tmp_path: Path, kommandot: Callable[[Path, str], list[str]]
+) -> None:
     _filerna(tmp_path)
-    resultat = _kor(tmp_path, adapter_som_misslyckas(tmp_path, "depcruise"))
+    resultat = _kor(tmp_path, kommandot(tmp_path, "depcruise"))
     assert resultat.returncode != 0
     assert resultat.stdout == ""
