@@ -12,6 +12,11 @@ Del av [research för 001-arbetssatt](../research.md).
    flesta språk kan skriva. Kommandona står i `config/grindar.json`.
 3. Python-adaptrarna följer med, eftersom det första projektet från mallen är skrivet i Python.
    För Go och Rust beskriver `docs/grindar.md` vad adaptern ska lämna.
+   *Musiksortering*: domänkoden är TypeScript (R1), så Python-adaptrarna används inte för den.
+   De följer ändå med ordagrant, eftersom kärnans prov använder dem och nästa synk med mallen
+   då blir en ren diff (ägarens beslut 2026-12-22, #23). Adaptrarna för TypeScript, med
+   beroendena från dependency-cruiser och testerna med märkningar från Vitest, och
+   `config/grindar.json` kommer i #10 och #11.
 4. Dubbletterna hittas med jscpd och filerna som ändras ihop med gitloggen, som redan fungerar
    för alla språk. Testfilerna i historiken är de som matchar `.claude/omraden.json`.
 5. Grindarna, inställningen, baslinjerna och `scripts/adaptrar/` hör till kärnans skydd för
