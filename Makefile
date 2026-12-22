@@ -29,10 +29,10 @@ install:  ## De låsta beroendena ur package-lock.json
 	npm ci
 
 format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier
-	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
 
 formatkontroll:  ## Formateringen, utan att ändra något
-	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
 
 typkontroll:  ## Den strikta typkontrollen
 	$(NPX) tsc --noEmit -p tsconfig.json
