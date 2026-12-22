@@ -27,6 +27,7 @@ spec → clarify → plan → tasks → analyze → implement.
 | `specs/` | Specarna. `001-arbetssatt` beskriver arbetssättet |
 | `docs/uppstartschecklista.md` | Det som ska vara klart innan första spec och första merge |
 | `docs/drift.md` | Engångssteg och driftlogg |
+| `docs/grindar.md` | Arkitekturgrinden, täckningsgrinden, kravmatrisens grind och måtten i varje PR |
 | `docs/autonomt.md` | Autonoma sessioner |
 | `.claude/agents/`, `.claude/skills/` | Subagenterna och skillsen |
 | `scripts/` | Hookarna och arbetssättets verktyg (Python, bara standardbiblioteket) |
@@ -41,4 +42,5 @@ All rätt förbehålls, Zappiamo AB. Se [R1](specs/001-arbetssatt/research/R1-te
 ## Ursprung
 
 Skapat från [projektmallen](https://github.com/Zappiamo-AB/projektmall) version 1.7.0
-(2026-12-22) och initierat med specify-cli v1.5.1.
+(2026-12-22) och initierat med specify-cli v1.5.1. Uppdaterat till mallens version 1.8.0
+(2026-12-22, grindarna för arkitektur, täckning och kravmatris och måtten i varje PR, R8) i #23.
