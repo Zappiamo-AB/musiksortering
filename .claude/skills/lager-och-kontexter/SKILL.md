@@ -23,7 +23,7 @@ R8 punkt 8). Fråga i den här ordningen:
 
    | Lager | Här ligger | Får importera |
    |-------|-----------|---------------|
-   | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Standardbiblioteket, kontextens egen `doman` och `gemensamt.doman` |
+   | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Standardbiblioteket, kontextens egen `doman` och `src/gemensamt/index.ts` |
    | `tillampning` | Användningsfall och portar (protokoll som adaptrarna uppfyller) | `doman`, och andra kontexter via deras publicerade modul |
    | `adaptrar` | Externa tjänster, databaser, filer och HTTP ([PROJEKT: vilka]). Uppfyller portarna | `tillampning` och `doman` |
 
@@ -34,10 +34,12 @@ R8 punkt 8). Fråga i den här ordningen:
 
 ## Mellan kontexter
 
-- En kontext når en annan bara genom dess publicerade gränssnitt (`src/<kontext>/index.ts`). Behöver du något som inte är publicerat där läggs det till i gränssnittet.
-  Importera inte ur ett inre lager.
+- En kontext når en annan bara genom dess publicerade gränssnitt (`src/<kontext>/index.ts`).
+  Behöver du något som inte är publicerat där läggs det till i gränssnittet. Importera inte
+  ur ett inre lager. Det gäller också `src/gemensamt/`.
 - Reglerna som kontrolleras står under *Regler som arkitekturkontrollen tillämpar* i
-  kontextkartan. Kontrakten finns i `.dependency-cruiser.cjs`. Typimporter (`import type`) räknas inte.
+  kontextkartan. Kontrakten finns i `.dependency-cruiser.cjs`. Typimporter (`import type`)
+  räknas inte.
 - `make arkitektur` kör kontrollen, och `make check` kör den tillsammans med resten. Ett
   brutet kontrakt rättas genom att flytta koden eller vända beroendet med en port, inte
   genom att ändra kontraktet.
