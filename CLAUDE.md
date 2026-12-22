@@ -174,5 +174,8 @@ kopierar dem inte.
 ## Projektet
 
 - Ägarens skal och operativsystem: fish på macOS. Ge kommandon för det skalet.
+- En uppstartslapp som får uppgifter i `specs/001-arbetssatt/tasks.md` är själv fas-kortet:
+  titeln blir `[001] Fas N: …` och texten hänvisar till `avsnittet "Phase N: …"`, så att
+  `bocka-av.yml` skriver framdriften i den.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->
