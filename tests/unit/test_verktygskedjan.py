@@ -14,6 +14,7 @@ Proven förutsätter:
 
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -23,16 +24,28 @@ from grindprojekt import skriv
 REPOT = Path(__file__).resolve().parents[2]
 KONTROLLENS_GRANS = 600  # sekunder, över summan av gränserna i R9 punkt 5
 
-# Varje fel: filen, innehållet och det som utskriften från `make check` ska nämna.
-VITEST_TEST = (
+
+@dataclass(frozen=True)
+class Fel:
+    """Ett fel i kopian: filen, innehållet, det utskriften ska nämna och om filen formateras."""
+
+    fil: str
+    text: str
+    kannetecken: str
+    formatera: bool = True
+
+
+VITEST_TEST = Fel(
     "tests/unit/fallerar.test.ts",
     'import { expect, test } from "vitest";\n\n'
     'test("fallerar med flit", () => {\n  expect(1 + 1).toBe(3);\n});\n',
     "fallerar med flit",
 )
-LINTFEL = ("tests/unit/lintfel.ts", "export const tal: any = 1;\n", "no-explicit-any")
-FORMATFEL = ("tests/unit/formatfel.ts", "export   const tal=1\n", "formatfel.ts")
-TYPFEL = ("tests/unit/typfel.ts", 'export const tal: number = "tre";\n', "TS2322")
+LINTFEL = Fel("tests/unit/lintfel.ts", "export const tal: any = 1;\n", "no-explicit-any")
+FORMATFEL = Fel(
+    "tests/unit/formatfel.ts", "export   const tal=1\n", "formatfel.ts", formatera=False
+)
+TYPFEL = Fel("tests/unit/typfel.ts", 'export const tal: number = "tre";\n', "TS2322")
 
 
 def _forutsattningarna() -> None:
@@ -71,12 +84,12 @@ def _formatera(kopia: Path, fil: str) -> None:
     )
 
 
-def _projekt_med(kopia: Path, fil: str, text: str, formatera: bool) -> None:
+def _projekt_med(kopia: Path, fel: Fel) -> None:
     _forutsattningarna()
     _kopiera(kopia)
-    skriv(kopia, fil, text)
-    if formatera:
-        _formatera(kopia, fil)
+    skriv(kopia, fel.fil, fel.text)
+    if fel.formatera:
+        _formatera(kopia, fel.fil)
 
 
 def _make_check(kopia: Path) -> subprocess.CompletedProcess[str]:
@@ -92,19 +105,17 @@ def _make_check(kopia: Path) -> subprocess.CompletedProcess[str]:
 
 
 @pytest.mark.parametrize(
-    ("fil", "text", "kannetecken", "formatera"),
+    "fel",
     [
-        pytest.param(*VITEST_TEST, True, id="fallerande Vitest-test"),
-        pytest.param(*LINTFEL, True, id="lintfel"),
-        pytest.param(*FORMATFEL, False, id="formatfel"),
-        pytest.param(*TYPFEL, True, id="typfel"),
+        pytest.param(VITEST_TEST, id="fallerande Vitest-test"),
+        pytest.param(LINTFEL, id="lintfel"),
+        pytest.param(FORMATFEL, id="formatfel"),
+        pytest.param(TYPFEL, id="typfel"),
     ],
 )
-def test_make_check_blir_rod_vid_felet(
-    tmp_path: Path, fil: str, text: str, kannetecken: str, formatera: bool
-) -> None:
-    _projekt_med(tmp_path, fil, text, formatera)
+def test_make_check_blir_rod_vid_felet(tmp_path: Path, fel: Fel) -> None:
+    _projekt_med(tmp_path, fel)
     svar = _make_check(tmp_path)
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
-    assert kannetecken in utskrift, utskrift
+    assert fel.kannetecken in utskrift, utskrift
