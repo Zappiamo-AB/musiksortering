@@ -113,8 +113,9 @@ Sessionen som tar sig an en issue är huvudagent, i sessioner där ägaren godk�
      `implementerare`, inte till huvudagenten.
   5. `efterarbetare` flyttar kortet på boarden, sammanställer ett förslag till PR-beskrivning
      och lägger uppskjutna fynd som issues i inkorgen innan PR:en markeras som klar.
-- [PROJEKT: undantag, t.ex. infrastrukturkod som kräver molnverktyg som subagenterna saknar.
-  Den skriver huvudagenten efter ägarens ja, och testerna skrivs av `testskrivare` först.]
+- Undantag: infrastruktur som kod (verktyget väljs i planen) kräver molnverktyg som
+  subagenterna saknar. Den skriver huvudagenten efter ägarens ja, och testerna skrivs av
+  `testskrivare` först.
   Konflikter vid en ombasering löser huvudagenten själv och kör `make check` innan push.
 - Uppdragen pekar, de återberättar inte: task-id, `fil:rad` till scenarier, kontrakt och
   mönster och ägarens beslut ordagrant. Skriv inte av värden, texter eller scenarier i ett
@@ -150,8 +151,9 @@ Sessionen som tar sig an en issue är huvudagent, i sessioner där ägaren godk�
 
 ## Projektboarden
 
-[PROJEKT: boardens namn och länk.] Repot äger innehållet: user stories och scenarier i
-`spec.md`, uppgifterna i `tasks.md`. Boarden kopierar dem inte.
+Boarden är [musiksortering spec-kit](https://github.com/orgs/Zappiamo-AB/projects/2).
+Repot äger innehållet: user stories och scenarier i `spec.md`, uppgifterna i `tasks.md`. Boarden
+kopierar dem inte.
 
 - Ett kort (issue) per fas och user story i en spec, med titeln `[NNN] US1: …` eller
   `[NNN] Fas 1: …`. Issuen länkar till avsnitten i `tasks.md` och `spec.md`.
@@ -171,6 +173,6 @@ Sessionen som tar sig an en issue är huvudagent, i sessioner där ägaren godk�
 
 ## Projektet
 
-- Ägarens skal och operativsystem: [PROJEKT: t.ex. fish på macOS]. Ge kommandon för det skalet.
+- Ägarens skal och operativsystem: fish på macOS. Ge kommandon för det skalet.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->

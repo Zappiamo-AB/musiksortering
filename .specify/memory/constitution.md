@@ -1,23 +1,23 @@
 <!--
-Mall-constitution 1.7.0 (projektmall, 2026-12-22: publika repon som förval, med regler för
-vad som får ligga i repot och vad en främling kan starta.
-1.6.0, 2026-12-21: en autonom session kör i sandlådan som
-projektets app, och rulesetet kräver ägarens godkännande av appens PR:er.
-1.5.0, 2026-12-21: ruleset i stället för klassiskt grenskydd,
-så att avbockningen i CI kan pusha till main.
-1.4.0, 2026-12-21: domänkodens språk skilt från arbetssättets
-verktyg i Python, Makefile som gemensamt gränssnitt.
-1.3.0, 2026-12-21: säkerhetsbaslinje för alla repon och tillägg för
-publika, drift utan nyckelfiler, innehållsriktlinje, inget halvfärdigt når användarna, alla löpnummer
-reserveras, formalia rättas i samma PR.
-1.2.0, 2026-12-20: vertikala skivor, arkitekturgrind med baslinje,
-täckning i PR, demo med användare, regler som blir kontroller, beroenden i projektet.
-1.1.0, 2026-12-14: stoppregel för härdning, prov av skydd,
-granskning med frisk kontext, mobilvy, full kodhälsogranskning, framdrift via CI). Ersätt alla [PROJEKT: …] och stryk principer som inte
-gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_LärdomarMjukvaruutveckling.
+Sync Impact Report
+- Version: mall-constitution 1.7.0 (projektmall) → Musiksortering 1.0.0. Första ratificerade
+  versionen för projektet, därför 1.0.0.
+- Ifyllda platshållare: namn, vad användarna möter efter varje skiva (I), grentäckning (II),
+  arkitekturverktyg (IV), miljöer (VI), region och kostnadsmål (VII), datum.
+- Tillagd princip: VIII. Sorteringen förstör aldrig en fil, också vid en avbruten körning.
+- Efter förgranskningen av PR #24: loggarnas plats i VII, och skyddet mot en avbruten körning
+  flyttat från I till VIII. Efter agentgranskningen: princip I lovar per fil, och webbdelarna i
+  II gäller bara om en webbvy tillkommer.
+- Strukna delar, eftersom projektet saknar gränssnitt, publik tjänst och bilder: webbplatsrutan och
+  innehållsriktlinjen (I), mobilvy (II), krav för publika tjänster och bilder (Säkerhet), visuellt
+  granskningsunderlag (Arbetsflöde). Mobilvy och visuellt underlag återinförs om en webbvy tillkommer.
+- Mallar som påverkas: inga ändrade. `.specify/templates/plan-template.md` läser constitution vid
+  körning (Constitution Check).
+- Uppskjutet: inget.
+- Källor: ägarens beslut 2026-12-22, specs/001-arbetssatt/research/R1-teknikstack.md.
 -->
 
-# [PROJEKT: namn] Constitution
+# Musiksortering Constitution
 
 ## Core Principles
 
@@ -34,12 +34,11 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
   innan nästa story påbörjas.
 - Krav på arbetssättet hålls i en egen spec, skild från domänens specar.
 - Eftersom en merge driftsätter når varje skiva användarna direkt. Planen anger vad de möter efter
-  varje skiva, och ingen merge lämnar dem med något halvfärdigt. [PROJEKT: för en webbplats anger
-  planen när sajten annonseras (sitemap, llms.txt, SEO), och ett sajttest kontrollerar att ingen
-  merge lämnar platshållare eller döda länkar.]
+  varje skiva, och ingen merge lämnar dem med något halvfärdigt. Användarna är DJ:s som synkar den
+  sorterade mappen. En driftsättning eller en avbruten körning lämnar aldrig en fil halvflyttad:
+  varje fil ligger antingen på sin gamla eller på sin nya plats (princip VIII).
 - Fakta hittas aldrig på: det som saknar stöd blir frågor till ägaren i PR:en. Fakta ur
   konfigurationen (priser, tider, tillval) hämtas därifrån och skrivs aldrig in som fri text.
-  [PROJEKT: har projektet texter om verksamheten följer de en innehållsriktlinje (tilltal, längd).]
 - Specen innehåller konkreta exempel med värden (t.ex. belopp) som blir testfall. Tvetydiga
   siffror speglas tillbaka till ägaren innan de skrivs in.
 - Varje success criterion har minst ett test eller en uppgift i `tasks.md` som mäter det.
@@ -51,16 +50,16 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 
 - Affärsregler implementeras som rena funktioner. Regler som kan ändras ligger som data.
 - Varje acceptansscenario har ett automatiserat test som refererar till scenariots id
-  (`test_us1_s3_…`). Webbläsartester sparar en skärmbild av slutläget som bevis.
+  (`test_us1_s3_…`). Om en webbvy tillkommer sparar webbläsartester en skärmbild av slutläget
+  som bevis.
 - Tester skrivs före eller tillsammans med koden och har fallerat minst en gång.
-- Kärnlogiken har [PROJEKT: t.ex. 100 %] grentäckning. Täckning mäts på alla testnivåer
-  (enhet, integration, e2e, frontend), och varje acceptansscenario är kopplat till ett test med en
-  märkning som ett verktyg kan läsa (t.ex. `@pytest.mark.scenario` eller en kommentar).
+- Domänlagret (reglerna som bygger genre, artist och låt ur taggarna) har 100 % grentäckning.
+  Adaptrarnas täckning mäts och visas men har inget krav. Täckning mäts på alla testnivåer
+  (enhet, integration, e2e, och frontend om en webbvy tillkommer), och varje acceptansscenario är kopplat till ett test med en
+  märkning som ett verktyg kan läsa (t.ex. scenariots id i testets namn eller en kommentar).
 - Ett test som är grönt direkt visas rött mot den gamla koden eller en enkel mutation.
 - Varje testkörning har en total tidsgräns.
 - Ägaren validerar genom tester och bilder, inte genom att läsa varje rad.
-- Webbläsartester körs även i en mobil viewport från första sidan. Efter driftsättning kontrolleras
-  sajten på en riktig telefon.
 
 ### III. Hög kodhälsa
 
@@ -82,10 +81,10 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 - Värdeobjekt är oföränderliga och validerar sig själva. Aggregat skyddar sina invarianter.
 - Taktiska mönster används bara där de behövs. Djupet (strategisk/taktisk DDD) bestäms med ägaren
   i planen.
-- En automatisk arkitekturkontroll i CI (t.ex. import-linter, go-arch-lint eller crates i Rust)
+- En automatisk arkitekturkontroll i CI (dependency-cruiser)
   underkänner brott, och ett test visar att kontrollen fångar ett brott.
-- En deterministisk arkitekturgrind (t.ex. grimp för cykler, jscpd för dubbletter, filer som ändras
-  ihop i gitloggen) jämför mot en skyddad baslinje som bara får bli bättre. Den införs innan
+- En deterministisk arkitekturgrind (dependency-cruiser för cykler, jscpd för dubbletter, filer
+  som ändras ihop i gitloggen) jämför mot en skyddad baslinje som bara får bli bättre. Den införs innan
   funktionerna växer, och det provas att den inte går att kringgå.
 
 ### V. Pragmatisk utveckling (The Pragmatic Programmer)
@@ -103,8 +102,9 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 ### VI. Miljöer från början
 
 - Projektet har minst miljöerna **local**, **test** och **prod**, beskrivna i planen innan första
-  implementation. [PROJEKT: adresser och hur test skiljer sig från prod, t.ex. noindex, sandlåda
-  för mejl, eget dataset.]
+  implementation. **local**: Vitest med påhittade filer, utan kontakt med Drive. **test**: ett eget
+  GCP-projekt och en egen delad enhet i Drive med påhittade ljudfiler. **prod**: den riktiga
+  delade enheten.
 - Merge till `main` driftsätter till test, kör röktester och driftsätter sedan till prod.
 - Driftsättningskedjan (CI, OIDC, rättigheter) provas med en tom ändring innan riktig kod mergas.
 
@@ -113,8 +113,11 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 - All infrastruktur definieras som kod. Manuella steg är engångssteg som dokumenteras i
   `docs/drift.md` med datum och vem.
 - Plattformens begränsningar (regioner, policyer, kontotyp) läses in och skrivs in här innan
-  infrastrukturen designas. [PROJEKT: t.ex. AWS-region och undantag.]
-- Kostnadsmål: [PROJEKT: belopp per månad]. Ett budgetlarm finns från dag ett.
+  infrastrukturen designas. GCP-region `europe-north2` (Stockholm) för Cloud Run och Artifact
+  Registry, och loggarna lagras där (förvald plats för organisationen, satt innan projekten
+  skapas). Undantag: Cloud Scheduler finns inte där och ligger i `europe-west1`. Där lagras bara
+  schemat, ingen musikdata (R1).
+- Kostnadsmål: 10 kr per månad. Ett budgetlarm vid 50 % och 100 % finns från dag ett.
 - Beroenden installeras i projektet med låsta versioner (`make install`). Det som måste installeras
   utanför projektet motiveras och har en angiven version. `Makefile` är det gemensamma gränssnittet
   oavsett språk (`install`, `check`, `test`, `e2e`).
@@ -123,6 +126,16 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
   Python med bara standardbiblioteket och kräver `python3` på maskinen, oavsett domänkodens språk.
 - En extern tjänst (mejl, larm, SMS) kopplas in först när varje mottagaradress har provats utifrån.
   Efter varje driftsättning går ett röktest i testmiljön genom hela kedjan.
+
+### VIII. Sorteringen förstör aldrig en fil
+
+- Sorteringen raderar aldrig en fil, den flyttar bara.
+- En körning som avbryts mitt i lämnar varje fil antingen på sin gamla plats eller på sin nya,
+  aldrig halvflyttad eller dubblerad.
+- Den kan köras om utan att något händer två gånger: en fil som redan är sorterad lämnas orörd.
+- MD5-summan kontrolleras före och efter varje flytt.
+- Den kan köras på prov, så att den visar vad den skulle flytta utan att flytta något.
+- En fil som inte kan tolkas läggs i en mapp för manuell hantering, aldrig på en gissad plats.
 
 ## Säkerhet, integritet och juridik
 
@@ -143,8 +156,6 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
   behörighet, låst till repot. I drift kör tjänsten med en identitet som är knuten till resursen
   (roll eller tjänstekonto) och utan nyckelfiler. Där plattformen tillåter det är det avstängt att
   skapa nycklar.
-- Publika tjänster har från start: företagsuppgifter (juridisk person, org.nr), integritetssida,
-  lista över personuppgiftsbiträden, villkor och momsuppgifter där priser visas.
 - Juridiska bedömningar har en angiven källa.
 - Ett skydd (hook, sandlåda, behörighet) räknas först när ett prov som försöker göra det förbjudna
   har visat att det håller.
@@ -152,9 +163,6 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
   lucka avrundas arbetet efter en eller två rundor och resten blir en issue. Undantag: hål som når
   produktion eller hemligheter.
 - Personuppgifter samlas in minimalt och raderas efter en lagringstid som anges i specen.
-- Bilder: vanlig bildbehandling är tillåten, generativ redigering av verkliga motiv är det inte.
-  Personer ska inte gå att känna igen utan samtycke, och metadata tas bort. Bildbehandling görs med
-  skript i repot så att den kan köras om.
 
 ## Arbetsflöde och kvalitetsgrindar
 
@@ -169,10 +177,6 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 - Varje PR granskas av en ny agentsession med frisk kontext efter att CI gått igenom. Blockerande
   fynd och fynd som bör åtgärdas rättas i PR:en. Förslag om dokumentation och formalia rättas också i samma PR.
   Förslag som ändrar beteende eller går utanför PR:ens uppgifter blir en uppgift eller avböjs.
-- Varje PR som kan ändra det som syns får visuellt granskningsunderlag: bevis per
-  acceptansscenario, före- och efterbilder på dator och mobil och video av huvudflöden. PR:er som
-  bara ändrar specar, dokument, infrastruktur eller tester utanför webbläsaren hoppar över det
-  (`paths-ignore`). Granskningsjobbet är därför inte ett obligatoriskt krav i grenskyddet.
 - Ett godkännande att merga gäller de PR-nummer som nämns.
 - Varje PR visar testtäckning och arkitekturmått med skillnaden mot `main`.
 - Dokumentation och formalia rättas i den PR som pågår.
@@ -192,4 +196,4 @@ gäller, med motivering i planens tabell för komplexitet. Källa: MASTER_Lärdo
 - Varje ändring har en Sync Impact Report överst med påverkade mallar och filer.
 - Löpande vägledning för agenten finns i `CLAUDE.md`.
 
-**Version**: 1.0.0 | **Ratified**: [PROJEKT: datum] | **Last Amended**: [PROJEKT: datum]
+**Version**: 1.0.0 | **Ratified**: 2026-12-22 | **Last Amended**: 2026-12-22
