@@ -29,6 +29,10 @@ updates:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
+      # typescript-eslint 8.76.0 kräver typescript <6.1.0 (R9, tabellen under "Underlag").
+      - dependency-name: "typescript"
+        versions:
+          - ">=6.1.0"
     groups:
       veckans-npm:
         patterns:

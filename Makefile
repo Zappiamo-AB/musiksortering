@@ -40,19 +40,21 @@ typkontroll:  ## Den strikta typkontrollen
 lint:  ## ESLint med reglerna som läser typerna, utan varningar
 	$(NPX) eslint --max-warnings 0 .
 
+# $(call vitest_med_tackning,<niva>): Vitest för tests/<niva>/ med täckningen som LCOV i
+# .tackning/<niva>.lcov. Vitest skriver en tom LCOV-fil när nivån saknar tester.
+vitest_med_tackning = rm -rf .tackning/$(1) && \
+  $(NPX) vitest run tests/$(1)/ --passWithNoTests \
+    --coverage.enabled --coverage.reportsDirectory=.tackning/$(1) && \
+  mv .tackning/$(1)/lcov.info .tackning/$(1).lcov && \
+  rm -rf .tackning/$(1)
+
 test:  ## Vitest per nivå med täckningen i .tackning/<niva>.lcov, högst 120 s totalt
 	mkdir -p .tackning
-	$(TIDSGRANS) $(GRANS_TEST) -- sh -c '\
-	  for niva in $(NIVAER); do \
-	    rm -rf .tackning/$$niva && \
-	    $(NPX) vitest run tests/$$niva/ --passWithNoTests \
-	      --coverage.enabled --coverage.reportsDirectory=.tackning/$$niva && \
-	    mv .tackning/$$niva/lcov.info .tackning/$$niva.lcov && \
-	    rm -rf .tackning/$$niva || exit 1; \
-	  done'
+	$(TIDSGRANS) $(GRANS_TEST) -- sh -c '$(foreach niva,$(NIVAER),$(call vitest_med_tackning,$(niva)) && ) true'
 
-e2e:  ## Vitest för tests/e2e, högst 300 s totalt
-	$(TIDSGRANS) $(GRANS_E2E) -- $(NPX) vitest run tests/e2e/ --passWithNoTests
+e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 s totalt
+	mkdir -p .tackning
+	$(TIDSGRANS) $(GRANS_E2E) -- sh -c '$(call vitest_med_tackning,e2e)'
 
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
