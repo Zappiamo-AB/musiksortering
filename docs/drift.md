@@ -5,6 +5,7 @@ Skriv aldrig hemligheter här.
 
 ## 1. Molnkonto
 
+- [ ] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (R1, #14)
 - [ ] GCP-projekt för test och prod i `europe-north2` (R1, #14)
 
 ## 2. Domän och certifikat

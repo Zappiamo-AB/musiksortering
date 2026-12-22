@@ -6,7 +6,8 @@ Sync Impact Report
   arkitekturverktyg (IV), miljöer (VI), region och kostnadsmål (VII), datum.
 - Tillagd princip: VIII. Sorteringen förstör aldrig en fil, också vid en avbruten körning.
 - Efter förgranskningen av PR #24: loggarnas plats i VII, och skyddet mot en avbruten körning
-  flyttat från I till VIII.
+  flyttat från I till VIII. Efter agentgranskningen: princip I lovar per fil, och webbdelarna i
+  II gäller bara om en webbvy tillkommer.
 - Strukna delar, eftersom projektet saknar gränssnitt, publik tjänst och bilder: webbplatsrutan och
   innehållsriktlinjen (I), mobilvy (II), krav för publika tjänster och bilder (Säkerhet), visuellt
   granskningsunderlag (Arbetsflöde). Mobilvy och visuellt underlag återinförs om en webbvy tillkommer.
@@ -35,7 +36,7 @@ Sync Impact Report
 - Eftersom en merge driftsätter når varje skiva användarna direkt. Planen anger vad de möter efter
   varje skiva, och ingen merge lämnar dem med något halvfärdigt. Användarna är DJ:s som synkar den
   sorterade mappen. En driftsättning eller en avbruten körning lämnar aldrig en fil halvflyttad:
-  de ser antingen den gamla eller den nya strukturen (princip VIII).
+  varje fil ligger antingen på sin gamla eller på sin nya plats (princip VIII).
 - Fakta hittas aldrig på: det som saknar stöd blir frågor till ägaren i PR:en. Fakta ur
   konfigurationen (priser, tider, tillval) hämtas därifrån och skrivs aldrig in som fri text.
 - Specen innehåller konkreta exempel med värden (t.ex. belopp) som blir testfall. Tvetydiga
@@ -49,11 +50,12 @@ Sync Impact Report
 
 - Affärsregler implementeras som rena funktioner. Regler som kan ändras ligger som data.
 - Varje acceptansscenario har ett automatiserat test som refererar till scenariots id
-  (`test_us1_s3_…`). Webbläsartester sparar en skärmbild av slutläget som bevis.
+  (`test_us1_s3_…`). Om en webbvy tillkommer sparar webbläsartester en skärmbild av slutläget
+  som bevis.
 - Tester skrivs före eller tillsammans med koden och har fallerat minst en gång.
 - Domänlagret (reglerna som bygger genre, artist och låt ur taggarna) har 100 % grentäckning.
   Adaptrarnas täckning mäts och visas men har inget krav. Täckning mäts på alla testnivåer
-  (enhet, integration, e2e, frontend), och varje acceptansscenario är kopplat till ett test med en
+  (enhet, integration, e2e, och frontend om en webbvy tillkommer), och varje acceptansscenario är kopplat till ett test med en
   märkning som ett verktyg kan läsa (t.ex. scenariots id i testets namn eller en kommentar).
 - Ett test som är grönt direkt visas rött mot den gamla koden eller en enkel mutation.
 - Varje testkörning har en total tidsgräns.

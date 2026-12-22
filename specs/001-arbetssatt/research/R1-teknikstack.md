@@ -72,7 +72,8 @@ oavsett domänkodens språk. `Makefile` är det gemensamma gränssnittet (`insta
   egna filer. Valdes bort eftersom språket är nytt för ägaren. Ägaren skulle då granska i ett
   okänt språk och lära sig två saker samtidigt.
 - **Rust**: Google har ingen officiell Drive-klient för Rust, och `google-drive3` är genererad
-  av en privatperson och i underhållsläge. Rust finns inte bland körtiderna i Cloud Run functions.
+  av en privatperson och i underhållsläge. (Att Rust saknas bland körtiderna i Cloud Run
+  functions spelar ingen roll för ett Cloud Run-jobb, som kör en egen container.)
   Tester i samma fil som koden kan inte delas mellan testskrivaren och implementeraren.
 - **Python**: ägaren vill vidga sitt lärande bortom Python.
 - **Drive push-aviseringar eller Workspace Events API** i stället för schema: ger sortering inom
