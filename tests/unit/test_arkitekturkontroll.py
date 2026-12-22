@@ -140,6 +140,13 @@ INRE_LAGER_I_EN_ANNAN_KONTEXT = _brott(
         'export const forsta = ettSpar("ett");',
     )
 )
+DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/doman/regel.ts",
+        'import { laggTill } from "../../bibliotek/index.js";',
+        "export const regel = laggTill;",
+    )
+)
 ORDNING = _fil(
     "src/spellistor/doman/ordning.ts",
     'import { vand } from "./vand.js";',
@@ -161,6 +168,13 @@ TYPIMPORT_FRAN_ADAPTRAR = _brott(
         "src/bibliotek/doman/regel.ts",
         'import type { ettMinneslager } from "../adaptrar/minneslager.js";',
         "export type Regel = typeof ettMinneslager;",
+    )
+)
+TYPIMPORT_FRAN_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/doman/regel.ts",
+        'import type { Lager } from "../../bibliotek/index.js";',
+        "export type Regel = Lager;",
     )
 )
 INSTALLNINGAR = _fil(
@@ -252,6 +266,7 @@ def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
         pytest.param(DOMAN_IMPORTERAR_ADAPTRAR, id="doman importerar adaptrar"),
         pytest.param(TILLAMPNING_IMPORTERAR_ADAPTRAR, id="tillampning importerar adaptrar"),
         pytest.param(INRE_LAGER_I_EN_ANNAN_KONTEXT, id="inre lager i en annan kontext"),
+        pytest.param(DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT, id="doman importerar en annan kontext"),
         pytest.param(CYKEL, id="cykel"),
     ],
 )
@@ -268,6 +283,9 @@ def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> N
     [
         pytest.param(_brott(), id="utan brott"),
         pytest.param(TYPIMPORT_FRAN_ADAPTRAR, id="doman importerar en typ ur adaptrar"),
+        pytest.param(
+            TYPIMPORT_FRAN_EN_ANNAN_KONTEXT, id="doman importerar en typ ur en annan kontext"
+        ),
         pytest.param(CYKEL_GENOM_EN_TYPIMPORT, id="cykel genom en typimport"),
         pytest.param(
             TYPIMPORT_FRAN_KOMPOSITIONSROTEN, id="kontext importerar en typ ur kompositionsroten"
