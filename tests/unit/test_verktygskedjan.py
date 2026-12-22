@@ -1,4 +1,5 @@
-"""`make check` blir röd vid varje sorts fel i TypeScript-koden (T001, R9).
+"""`make check` blir röd vid varje sorts fel i TypeScript-koden, och `make e2e` mäter
+täckningen (T001, R9, constitution II).
 
 Proven kör `make check` i en tillfällig kopia av projektet. Kopian har repots filer utom
 `tests/`, en symbolisk länk till repots `node_modules` (inga paket hämtas under provet) och
@@ -9,7 +10,8 @@ Proven förutsätter:
 
 - att `make install` har körts, så att `node_modules/` finns i repot,
 - en `Makefile` med målet `check` som kör Vitest, lint, formateringen (`--check`) och den
-  strikta typkontrollen på `tests/**/*.ts`.
+  strikta typkontrollen på `tests/**/*.ts`,
+- och målet `e2e` som skriver täckningen i `.tackning/e2e.lcov` (docs/grindar.md, "Formaten").
 """
 
 import shutil
@@ -22,7 +24,9 @@ import pytest
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
-KONTROLLENS_GRANS = 600  # sekunder, över summan av gränserna i R9 punkt 5
+# Sekunder. Marginal över de totala gränserna för testkommandona som `make check` (test och
+# pythonprov) och `make e2e` kör (R9 punkt 5). Formateringen, typkontrollen och lint saknar gräns.
+KONTROLLENS_GRANS = 600
 
 
 @dataclass(frozen=True)
@@ -92,9 +96,9 @@ def _projekt_med(kopia: Path, fel: Fel) -> None:
         _formatera(kopia, fel.fil)
 
 
-def _make_check(kopia: Path) -> subprocess.CompletedProcess[str]:
+def _make(kopia: Path, mal: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["make", "check"],
+        ["make", mal],
         cwd=kopia,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -115,7 +119,21 @@ def _make_check(kopia: Path) -> subprocess.CompletedProcess[str]:
 )
 def test_make_check_blir_rod_vid_felet(tmp_path: Path, fel: Fel) -> None:
     _projekt_med(tmp_path, fel)
-    svar = _make_check(tmp_path)
+    svar = _make(tmp_path, "check")
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
     assert fel.kannetecken in utskrift, utskrift
+
+
+def _projekt_med_tom_e2e(kopia: Path) -> None:
+    _forutsattningarna()
+    _kopiera(kopia)
+    (kopia / "tests/e2e").mkdir(parents=True)
+
+
+def test_make_e2e_skriver_tackningen_ocksa_nar_e2e_ar_tom(tmp_path: Path) -> None:
+    _projekt_med_tom_e2e(tmp_path)
+    svar = _make(tmp_path, "e2e")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode == 0, utskrift
+    assert (tmp_path / ".tackning/e2e.lcov").is_file(), utskrift
