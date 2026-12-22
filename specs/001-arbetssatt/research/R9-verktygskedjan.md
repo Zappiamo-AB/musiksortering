@@ -1,0 +1,76 @@
+# R9. Verktygskedjan för TypeScript (2026-12-22)
+
+Del av [research för 001-arbetssatt](../research.md).
+
+**Bakgrund**: Domänkoden är TypeScript på Node.js 24 (R1). Constitution III kräver lint,
+formatering och strikt typkontroll utan varningar, II kräver en total tidsgräns på varje
+testkörning och VII låsta beroenden bakom `make install`. Beroenden läggs bara till med
+motivering (III). Issue #9.
+
+**Beslut** (ägarens beslut 2026-12-22):
+
+1. **Node.js 24** står i `.nvmrc`. Ägaren byter version med nvm (nvm.fish) och CI läser samma
+   fil med `actions/setup-node` (`node-version-file`). Node, `python3` och `uv`
+   (för hookarnas Python-prov, se `docs/uppstartschecklista.md`) är det enda som installeras
+   utanför projektet.
+2. **npm** med `package-lock.json` och `npm ci`. Alla versioner är exakta (`--save-exact`).
+   Verktygen körs med `npx --no-install`, som aldrig hämtar paket. Dependabot får ekosystemet
+   `npm` med samma cooldown (sju dagar) som `github-actions`.
+3. **Beroendena nu**, de som varje rad kod behöver. En version väljs bara om den har funnits i
+   sju dagar, som i Dependabots cooldown.
+
+   | Paket | Version | Skäl |
+   |-------|---------|------|
+   | `typescript` | 6.0.3 | Språket och den strikta typkontrollen (`tsc --noEmit`) |
+   | `@types/node` | 24.19.5 | Typerna för Node 24 |
+   | `vitest` | 5.1.2 | Testerna (R1) |
+   | `@vitest/coverage-v8` | 5.1.2 | Täckningen med grenar som LCOV per nivå (R8) |
+   | `eslint` | 10.17.0 | Lint (III) |
+   | `typescript-eslint` | 8.76.0 | Regler som läser typerna |
+   | `prettier` | 3.10.3 | Formateringen, kontrolleras med `--check` |
+
+   `dependency-cruiser` och `jscpd` kommer med arkitekturgrinden (#10).
+4. **Testerna** ligger i `tests/<niva>/` (`unit`, `integration`, `e2e`) som `*.test.ts`, bredvid
+   hookarnas Python-prov i `tests/unit/`. `.claude/omraden.json` (`tests/**`) täcker dem redan.
+   Nivåer utan tester ännu körs med `--passWithNoTests` till första skivan. Inga påhittade
+   exempeltester.
+5. **Tidsgränserna**:
+
+   | Vad | Gräns |
+   |-----|-------|
+   | Ett Vitest-test | 5 s (`testTimeout`) |
+   | En Vitest-hook | 10 s (`hookTimeout`) |
+   | `make test` (unit och integration) totalt | 120 s |
+   | `make e2e` totalt | 300 s |
+   | Hookarnas Python-prov totalt | 180 s (36 s på `main` 2026-12-22) |
+
+   macOS saknar GNU `timeout`, så den totala gränsen sätts av `scripts/tidsgrans.py` med bara
+   standardbiblioteket. Den avbryter hela processgruppen, som `scripts/agentstopp.py`.
+6. **Hookarnas Python-prov** körs av `make check` lokalt, med samma låsta versioner som CI
+   (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`). I CI kör jobbet
+   *verktyg* dem redan, så *Projektets kontroller* hoppar över dem. Ingen `pyproject.toml`.
+   Proven för verktygskedjan (T001) kör `make check` och behöver Node, så jobbet *verktyg* får
+   också Node från `.nvmrc` och `npm ci`.
+7. **Grindarnas mål** i `Makefile` följer `docs/grindar.md` men står utanför `check` tills
+   `config/grindar.json` finns (#10, #11).
+
+Underlag, kontrollerat 2026-12-22:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| TypeScript | 7.1.2 är senaste, men typescript-eslint 8.76.0 och 8.77.0 kräver `typescript >=4.8.4 <6.1.0`. 6.0.3 är senaste 6.0 | npm (`npm view typescript-eslint peerDependencies`) |
+| Vitest | 5.1.2 kräver Node `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0` | npm |
+| ESLint | 10.17.0 kräver Node `^20.19.0 \|\| ^22.13.0 \|\| >=24` | npm |
+| Node 24 | v24.24.0 senaste | nodejs.org/dist/index.json |
+| Ägarens maskin | nvm.fish finns, Node 24 är inte installerat (`nvm install 24`) | kontrollerat lokalt |
+
+**Alternativ som övervägdes**:
+
+- **TypeScript 7**: snabbare kompilator, men lint med typer fungerar inte med den ännu. Byts
+  när typescript-eslint stödjer den.
+- **pnpm**: snabbare installation, men npm följer med Node och mallen skriver redan
+  `npm install --save-exact` och `npx --no-install`.
+- **Biome** i stället för ESLint och Prettier: ett verktyg, men saknar lint som läser typerna.
+- **`pyproject.toml` med `uv.lock`** för Python-proven: låser med hashar, men får repot att se
+  ut som ett Python-projekt. Ägaren valde bort det.
+- **Exempeltester** för att nivåerna inte ska vara tomma: provar inget som specen kräver (YAGNI).

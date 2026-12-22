@@ -18,3 +18,4 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R6. Autonoma sessioner](./research/R6-autonoma-sessioner.md)
 - [R7. Publika repon som förval](./research/R7-publika-repon.md)
 - [R8. Grindarna är oberoende av språk](./research/R8-grindar.md)
+- [R9. Verktygskedjan för TypeScript](./research/R9-verktygskedjan.md)
