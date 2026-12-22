@@ -1,4 +1,4 @@
-# R1. Teknikstacken väljs efter domänen ([PROJEKT: datum])
+# R1. Teknikstacken väljs efter domänen (2026-12-22)
 
 Del av [research för 001-arbetssatt](../research.md).
 
@@ -17,7 +17,39 @@ en inledande fas där ägaren och agenten diskuterar stacken, innan domänens sp
 - Hur väl stödjer verktygen språket: testverktyg, arkitekturkontroll, CodeScene, infrastruktur
   som kod och molnets SDK?
 
-**Beslut**: [PROJEKT: språk för domänkoden, moln och region, med skälen.]
+**Beslut** (ägarens beslut 2026-12-22):
+
+- **Språk**: TypeScript på Node.js 24. Ägarens mål är i första hand att lära sig agentisk
+  utveckling, och ägaren kan läsa TypeScript. Då kan ägaren bedöma testerna, granskningsfynden
+  och koden i ett språk som inte är nytt.
+- **Moln och körning**: GCP. Sorteringen körs som ett Cloud Run-jobb som Cloud Scheduler
+  startar med jämna mellanrum. Jobbet hämtar ändringarna i Drive sedan förra körningen. Det
+  räcker att filerna sorteras inom 15 minuter. Med ett schema behövs ingen publik adress och inga
+  aviseringskanaler i Drive som måste förnyas, och en körning kan göras om. Volymen är tusentals
+  filer i början och därefter högst 100 per dag. En uppgift i ett Cloud Run-jobb får köras i
+  upp till 7 dagar.
+- **Region**: `europe-north2` (Stockholm) för Cloud Run och Artifact Registry. Cloud Scheduler
+  finns inte i `europe-north2`, och schemat behöver inte ligga i jobbets region. Schemat läggs
+  därför i `europe-west1`. Det enda som lagras där är själva schemat, ingen musikdata.
+- **Åtkomst till Drive**: jobbet körs med ett eget tjänstekonto utan lagrade nycklar. Kontot är
+  medlem i en delad enhet i Zappiamos Google Workspace. Domänomfattande delegering används inte,
+  eftersom den ger bredare åtkomst än som behövs.
+- **Bibliotek och verktyg**: `@googleapis/drive` (Googles officiella klient), `music-metadata`
+  för taggarna, Vitest för testerna och dependency-cruiser för arkitekturkontrollen. CodeScene
+  har fullt stöd för TypeScript.
+
+Underlag, kontrollerat 2026-12-22:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Node-klienten för Drive | Officiell, i underhållsläge: kritiska buggar och säkerhetshål rättas, men nya funktioner tillkommer inte. `@googleapis/drive` 28.0.0 släpptes 2026-12-10 | github.com/googleapis/google-api-nodejs-client, npm |
+| `music-metadata` | 13.6.4, MIT. Läser ID3v1–2.4, FLAC, MP4/M4A, AIFF, WAV med flera. Läser också via HTTP-anrop som bara hämtar en del av filen (`parseFromTokenizer`). Kräver Node ≥ 20 | github.com/Borewit/music-metadata, npm |
+| Node i Cloud Run | Node.js 24 avvecklas 2028-04-30, Node.js 26 avvecklas 2029-04-30 | docs.cloud.google.com/run/docs/runtimes/function-runtimes |
+| Cloud Run-jobb | En uppgift får köras i upp till 168 timmar | docs.cloud.google.com/run/docs/create-jobs |
+| Regioner | `europe-north2` finns för Cloud Run och Artifact Registry, men inte för Cloud Scheduler. Schemats region "does not need to match the region used for the Cloud Run job" | docs.cloud.google.com: run/docs/locations, artifact-registry/docs/repositories/repo-locations, scheduler/docs/locations, run/docs/execute/jobs-on-schedule |
+| CodeScene | JavaScript och TypeScript har fullt stöd | codescene.io/docs/usage/language-support.html |
+| Vitest, dependency-cruiser | Vitest 5.1.2 med inbyggt stöd för TypeScript. dependency-cruiser 18.9.1 kontrollerar beroenden mot egna regler | vitest.dev, github.com/sverweij/dependency-cruiser, npm |
+| Drive push-aviseringar | Kräver HTTPS. En kanal för `changes` gäller högst en vecka och förnyas inte automatiskt | developers.google.com/workspace/drive/api/guides/push |
 
 Domänkodens språk är skilt från arbetssättets verktyg. Hookar och annan infrastruktur för
 arbetssättet är skrivna i Python med bara standardbiblioteket och kräver `python3` på maskinen,
@@ -27,7 +59,20 @@ oavsett domänkodens språk. `Makefile` är det gemensamma gränssnittet (`insta
 **Licens**: All rätt förbehålls (Zappiamo AB). Repot är publikt men har ingen öppen licens
 (ägarens beslut 2026-12-22).
 
-**Alternativ som övervägdes**: [PROJEKT: de språk och moln som valdes bort, och varför.]
+**Alternativ som övervägdes**:
+
+- **Go**: har Googles officiella Drive-klient och fungerar i Cloud Run, och testerna ligger i
+  egna filer. Valdes bort eftersom språket är nytt för ägaren. Ägaren skulle då granska i ett
+  okänt språk och lära sig två saker samtidigt.
+- **Rust**: Google har ingen officiell Drive-klient för Rust, och `google-drive3` är genererad
+  av en privatperson och i underhållsläge. Rust finns inte bland körtiderna i Cloud Run functions.
+  Tester i samma fil som koden kan inte delas mellan testskrivaren och implementeraren.
+- **Python**: ägaren vill vidga sitt lärande bortom Python.
+- **Drive push-aviseringar eller Workspace Events API** i stället för schema: ger sortering inom
+  sekunder, men push kräver en publik HTTPS-adress och kanaler som förnyas varje vecka. Om
+  Workspace Events är i drift (GA) eller förhandsversion, och om det kan bevaka en enskild mapp,
+  har inte kunnat bekräftas. Kan läggas till senare om 15 minuter blir för långsamt.
+- **`europe-north1` (Finland)**: samma prisnivå, men Stockholm föredrogs.
 
 *Erfarenhet från DJ Piggvar*: Python och AWS valdes. TypeScript hade troligen gett något mer
 framdrift, eftersom prislogiken var gemensam för webbläsare och server. AWS var ett rimligt val.
