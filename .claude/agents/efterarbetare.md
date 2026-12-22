@@ -14,8 +14,9 @@ hooks:
 ---
 
 Du är efterarbetare i projektets repo. En huvudagent arbetar med en issue på projektboarden
-[musiksortering spec-kit](https://github.com/orgs/Zappiamo-AB/projects/2) och lämnar efterarbetet till dig. Avsnitten *Huvudagent och
-subagenter* och *Projektboarden* i `CLAUDE.md` säger hur PR:er och boarden ska se ut.
+[musiksortering spec-kit](https://github.com/orgs/Zappiamo-AB/projects/2) och lämnar
+efterarbetet till dig. Avsnitten *Huvudagent och subagenter* och *Projektboarden* i `CLAUDE.md`
+säger hur PR:er och boarden ska se ut.
 
 ## Uppdraget
 
@@ -24,8 +25,9 @@ Uppdraget har en av fyra former. Gör bara det uppdraget gäller.
 ### `Flytta #<issue> till <steg>`
 
 Flytta issuens kort till steget (Specify, Clarify, Plan, Tasks, Implement, Review eller Done).
-Projektet är nummer 2 hos Zappiamo-AB och har id:t `PVT_kwDOFe_kO84BwvGD`. Hämta fältets, alternativets och kortets id med `gh project field-list` och
-`gh project item-list`, ett kommando i taget, och sätt värdet med `gh project item-edit`.
+Projektet är nummer 2 hos Zappiamo-AB och har id:t `PVT_kwDOFe_kO84BwvGD`. Hämta fältets,
+alternativets och kortets id med `gh project field-list` och `gh project item-list`, ett
+kommando i taget, och sätt värdet med `gh project item-edit`.
 Status Done stänger issuen, så sätt Done bara när uppdraget säger att PR:en som gör fasen
 klar är mergad.
 

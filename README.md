@@ -9,8 +9,11 @@ i Serato, Rekordbox och andra DJ-program.
 
 ## Status
 
-Projektet är i uppstart. Teknikstacken väljs i
-[R1](specs/001-arbetssatt/research/R1-teknikstack.md), och domänens första spec skrivs därefter.
+Projektet är i uppstart. Teknikstacken är beslutad i
+[R1](specs/001-arbetssatt/research/R1-teknikstack.md): TypeScript i ett Cloud Run-jobb i
+`europe-north2`. Kvar innan första spec är uppstartens lappar på
+[projektboarden](https://github.com/orgs/Zappiamo-AB/projects/2), till exempel verktygskedjan
+och arkitekturkontrollen.
 
 ## Arbetssätt
 
@@ -38,4 +41,4 @@ All rätt förbehålls, Zappiamo AB. Se [R1](specs/001-arbetssatt/research/R1-te
 ## Ursprung
 
 Skapat från [projektmallen](https://github.com/Zappiamo-AB/projektmall) version 1.7.0
-(2026-12-22) och initierat med specify-cli 1.5.2.dev0.
+(2026-12-22) och initierat med specify-cli v1.5.1.

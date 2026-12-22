@@ -151,8 +151,9 @@ Sessionen som tar sig an en issue är huvudagent, i sessioner där ägaren godk�
 
 ## Projektboarden
 
-Boarden är [musiksortering spec-kit](https://github.com/orgs/Zappiamo-AB/projects/2). Repot äger innehållet: user stories och scenarier i
-`spec.md`, uppgifterna i `tasks.md`. Boarden kopierar dem inte.
+Boarden är [musiksortering spec-kit](https://github.com/orgs/Zappiamo-AB/projects/2).
+Repot äger innehållet: user stories och scenarier i `spec.md`, uppgifterna i `tasks.md`. Boarden
+kopierar dem inte.
 
 - Ett kort (issue) per fas och user story i en spec, med titeln `[NNN] US1: …` eller
   `[NNN] Fas 1: …`. Issuen länkar till avsnitten i `tasks.md` och `spec.md`.
