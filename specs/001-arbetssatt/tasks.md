@@ -32,5 +32,6 @@ röd vid varje sorts fel.
       hookarnas Python-prov lokalt, de totala tidsgränserna och grindarnas mål utanför `check`
       (R9 punkt 5–7, `docs/grindar.md` avsnittet *Makefile och CI*)
 - [ ] T005 `.github/workflows/ci.yml`: Node från `.nvmrc` med `actions/setup-node` fäst med
-      SHA i *Projektets kontroller*, Python-proven hoppas över där (R9 punkt 6), och
+      SHA och `npm ci` i *Projektets kontroller* och *verktyg*, Python-proven hoppas över i
+      *Projektets kontroller* (R9 punkt 6), och
       ekosystemet `npm` i `.github/dependabot.yml` (R9 punkt 2)

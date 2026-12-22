@@ -48,6 +48,8 @@ motivering (III). Issue #9.
 6. **Hookarnas Python-prov** körs av `make check` lokalt, med samma låsta versioner som CI
    (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`). I CI kör jobbet
    *verktyg* dem redan, så *Projektets kontroller* hoppar över dem. Ingen `pyproject.toml`.
+   Proven för verktygskedjan (T001) kör `make check` och behöver Node, så jobbet *verktyg* får
+   också Node från `.nvmrc` och `npm ci`.
 7. **Grindarnas mål** i `Makefile` följer `docs/grindar.md` men står utanför `check` tills
    `config/grindar.json` finns (#10, #11).
 

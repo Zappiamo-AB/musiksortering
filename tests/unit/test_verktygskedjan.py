@@ -1,0 +1,110 @@
+"""`make check` blir röd vid varje sorts fel i TypeScript-koden (T001, R9).
+
+Proven kör `make check` i en tillfällig kopia av projektet. Kopian har repots filer utom
+`tests/`, en symbolisk länk till repots `node_modules` (inga paket hämtas under provet) och
+ett enda fel. I `tests/unit/` finns bara felet och ett tomt Python-prov, så att hookarnas
+Python-prov i `make check` inte kör de här proven en gång till.
+
+Proven förutsätter:
+
+- att `make install` har körts, så att `node_modules/` finns i repot,
+- en `Makefile` med målet `check` som kör Vitest, lint, formateringen (`--check`) och den
+  strikta typkontrollen på `tests/**/*.ts`.
+"""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from grindprojekt import skriv
+
+REPOT = Path(__file__).resolve().parents[2]
+KONTROLLENS_GRANS = 600  # sekunder, över summan av gränserna i R9 punkt 5
+
+# Varje fel: filen, innehållet och det som utskriften från `make check` ska nämna.
+VITEST_TEST = (
+    "tests/unit/fallerar.test.ts",
+    'import { expect, test } from "vitest";\n\n'
+    'test("fallerar med flit", () => {\n  expect(1 + 1).toBe(3);\n});\n',
+    "fallerar med flit",
+)
+LINTFEL = ("tests/unit/lintfel.ts", "export const tal: any = 1;\n", "no-explicit-any")
+FORMATFEL = ("tests/unit/formatfel.ts", "export   const tal=1\n", "formatfel.ts")
+TYPFEL = ("tests/unit/typfel.ts", 'export const tal: number = "tre";\n', "TS2322")
+
+
+def _forutsattningarna() -> None:
+    assert (REPOT / "Makefile").is_file(), "Makefile saknas (T004)"
+    assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T002)"
+
+
+def _projektets_filer() -> list[str]:
+    """Repots filer som git känner till eller inte ignorerar, utom proven och paketen."""
+    filer = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=REPOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+    return [fil for fil in filer if not fil.startswith(("tests/", "node_modules/"))]
+
+
+def _kopiera(kopia: Path) -> None:
+    for fil in _projektets_filer():
+        if (REPOT / fil).is_file():
+            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPOT / fil, kopia / fil)
+    (kopia / "node_modules").symlink_to(REPOT / "node_modules", target_is_directory=True)
+    skriv(kopia, "tests/unit/test_tomt.py", "def test_tomt() -> None:\n    pass\n")
+
+
+def _formatera(kopia: Path, fil: str) -> None:
+    """Formaterar filen med projektets Prettier, så att den bara har det fel provet avser."""
+    subprocess.run(
+        ["npx", "--no-install", "prettier", "--write", fil],
+        cwd=kopia,
+        capture_output=True,
+        check=True,
+    )
+
+
+def _projekt_med(kopia: Path, fil: str, text: str, formatera: bool) -> None:
+    _forutsattningarna()
+    _kopiera(kopia)
+    skriv(kopia, fil, text)
+    if formatera:
+        _formatera(kopia, fil)
+
+
+def _make_check(kopia: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["make", "check"],
+        cwd=kopia,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=KONTROLLENS_GRANS,
+    )
+
+
+@pytest.mark.parametrize(
+    ("fil", "text", "kannetecken", "formatera"),
+    [
+        pytest.param(*VITEST_TEST, True, id="fallerande Vitest-test"),
+        pytest.param(*LINTFEL, True, id="lintfel"),
+        pytest.param(*FORMATFEL, False, id="formatfel"),
+        pytest.param(*TYPFEL, True, id="typfel"),
+    ],
+)
+def test_make_check_blir_rod_vid_felet(
+    tmp_path: Path, fil: str, text: str, kannetecken: str, formatera: bool
+) -> None:
+    _projekt_med(tmp_path, fil, text, formatera)
+    svar = _make_check(tmp_path)
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert kannetecken in utskrift, utskrift
