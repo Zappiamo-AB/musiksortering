@@ -18,6 +18,8 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Automatisk borttagning av grenar (finns 2026-12-22)
 - [x] Projektboarden *musiksortering spec-kit*, nummer 2 hos Zappiamo-AB (2026-12-22)
 - [ ] Boardens inbyggda arbetsflöden (#7)
+- [x] Miljön `bocka-av`, bara för `main`, med `BOCKA_AV_NYCKEL` och `PROJEKT_TOKEN`, och
+      variabeln `PROJEKT_NUMMER` (2026-12-22, #6)
 - [ ] Repo-variabler för OIDC
 
 ## 4. Larm
@@ -31,3 +33,6 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 |-------|------|-----|------------|
 | 2026-12-22 | specify-cli v1.5.1 installerat | ägaren | `uv tool install --force specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`. Varje maskin som kör Spec Kit behöver samma version |
 | 2026-12-22 | Projektboarden skapad och länkad till repot | Claude Code | `gh project create` med fälten Spec (text), Framdrift (text), Prioritet (P1–P5), och Status med Spec Kits steg |
+| 2026-12-22 | Miljön `bocka-av` begränsad till grenen `main` | Claude Code | `deployment_branch_policy` med `custom_branch_policies` och grenpolicyn `main`. Innan dess fick alla grenar använda miljön |
+| 2026-12-22 | Deploy-nyckeln *bocka-av* med skrivrätt, privata delen som `BOCKA_AV_NYCKEL` i miljön `bocka-av` | Claude Code | ed25519, skapad lokalt och raderad efter `gh secret set`. Rulesetet `main` låter deploy-nycklar gå förbi. Provad: avbockningen av #26 pushades till `main` |
+| 2026-12-22 | `PROJEKT_TOKEN` i miljön `bocka-av` och repo-variabeln `PROJEKT_NUMMER` = 2 | ägaren, Claude Code | Fine-grained token med Zappiamo-AB som ägare och Projects läs och skriv. Går ut 2027-12-12: rotera innan dess (#5) |
