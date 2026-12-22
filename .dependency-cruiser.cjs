@@ -14,11 +14,16 @@ const TYPIMPORTER = ["type-only", "type-import"];
 module.exports = {
   forbidden: [
     {
-      name: "doman-beror-inte-pa-yttre-lager",
-      comment: "Domänen importerar inte kontextens tillämpning eller adaptrar.",
+      name: "doman-beror-bara-pa-egen-doman-och-gemensamt",
+      comment:
+        "Domänen importerar bara kontextens egen doman och src/gemensamt/index.ts, inte yttre lager eller andra kontexter.",
       severity: "error",
       from: { path: "^src/([^/]+)/doman/" },
-      to: { path: "^src/$1/(tillampning|adaptrar)/", dependencyTypesNot: TYPIMPORTER },
+      to: {
+        path: "^src/",
+        pathNot: ["^src/$1/doman/", "^src/gemensamt/index\\.ts$"],
+        dependencyTypesNot: TYPIMPORTER,
+      },
     },
     {
       name: "tillampning-beror-inte-pa-adaptrar",
