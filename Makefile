@@ -1,0 +1,84 @@
+# Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
+#
+# `make check` kör formateringen, den strikta typkontrollen, lint, testerna och hookarnas
+# Python-prov, i den ordningen. Varje testkommando har en total tidsgräns som
+# scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`, som aldrig
+# hämtar paket: kör `make install` först.
+#
+# Hookarnas Python-prov körs lokalt men inte i CI-jobbet Projektets kontroller, eftersom jobbet
+# Arbetssättets verktyg redan kör dem (R9 punkt 6): `make check PYTHONPROV=nej`.
+
+NPX := npx --no-install
+TIDSGRANS := python3 scripts/tidsgrans.py
+PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 python -m pytest
+
+# De totala gränserna i sekunder (R9 punkt 5).
+GRANS_TEST := 120
+GRANS_E2E := 300
+GRANS_PYTHONPROV := 180
+
+# Nivåerna som `make test` kör, med täckningen som LCOV i .tackning/<niva>.lcov (R8).
+NIVAER := unit integration
+PYTHONPROV ?= ja
+
+.PHONY: install format formatkontroll typkontroll lint test e2e pythonprov check \
+	arkitekturgrind tackningsgrind kravmatrisgrind \
+	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
+
+install:  ## De låsta beroendena ur package-lock.json
+	npm ci
+
+format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier
+	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+
+formatkontroll:  ## Formateringen, utan att ändra något
+	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+
+typkontroll:  ## Den strikta typkontrollen
+	$(NPX) tsc --noEmit -p tsconfig.json
+
+lint:  ## ESLint med reglerna som läser typerna, utan varningar
+	$(NPX) eslint --max-warnings 0 .
+
+test:  ## Vitest per nivå med täckningen i .tackning/<niva>.lcov, högst 120 s totalt
+	mkdir -p .tackning
+	$(TIDSGRANS) $(GRANS_TEST) -- sh -c '\
+	  for niva in $(NIVAER); do \
+	    rm -rf .tackning/$$niva && \
+	    $(NPX) vitest run tests/$$niva/ --passWithNoTests \
+	      --coverage.enabled --coverage.reportsDirectory=.tackning/$$niva && \
+	    mv .tackning/$$niva/lcov.info .tackning/$$niva.lcov && \
+	    rm -rf .tackning/$$niva || exit 1; \
+	  done'
+
+e2e:  ## Vitest för tests/e2e, högst 300 s totalt
+	$(TIDSGRANS) $(GRANS_E2E) -- $(NPX) vitest run tests/e2e/ --passWithNoTests
+
+pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
+	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
+
+check: formatkontroll typkontroll lint test $(if $(filter ja,$(PYTHONPROV)),pythonprov)
+
+# Grindarna (docs/grindar.md). De står utanför check tills config/grindar.json finns (R9 punkt 7).
+arkitekturgrind:  ## Arkitekturmåtten mot config/arkitektur-baslinje.json
+	python3 scripts/arkitekturgrind.py
+
+tackningsgrind: test  ## Den totala täckningen mot config/tackning-baslinje.json
+	python3 scripts/tackningsgrind.py
+
+kravmatrisgrind:  ## Luckorna och avvikelserna i kravmatrisen mot baslinjen
+	python3 scripts/kravmatrisgrind.py
+
+# Rapporterna och baslinjerna. En ny baslinje motiveras i PR:en.
+arkitekturmatt:
+	@python3 scripts/arkitekturmatt.py
+tackning:
+	@python3 scripts/tackning.py
+kravmatris:
+	@python3 scripts/kravmatris.py
+arkitekturbaslinje:
+	python3 scripts/arkitekturmatt.py --skriv-baslinjen
+tackningsbaslinje:
+	python3 scripts/tackning.py --skriv-baslinjen
+kravmatrisbaslinje:
+	python3 scripts/kravmatris.py --skriv-baslinjen

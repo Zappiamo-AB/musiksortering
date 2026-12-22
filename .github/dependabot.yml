@@ -5,8 +5,8 @@
 # paket oftast upptäcks inom den tiden. Säkerhetsuppdateringar väntar inte.
 # ignore: nya huvudversioner föreslås inte, eftersom de görs i en egen PR för en uppgift.
 #
-# [PROJEKT: lägg till språkets ekosystem med samma inställningar och en grupp som samlar
-# veckans förslag, till exempel gomod (Go), cargo (Rust) eller uv (Python).]
+# npm: paketen i package.json och package-lock.json (beslut R9), med samma inställningar och
+# en grupp som samlar veckans förslag i en PR.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -19,3 +19,17 @@ updates:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    groups:
+      veckans-npm:
+        patterns:
+          - "*"
