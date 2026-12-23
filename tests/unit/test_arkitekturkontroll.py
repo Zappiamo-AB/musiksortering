@@ -277,6 +277,27 @@ KOMPOSITIONSROTENS_ADAPTRAR_IMPORTERAR_KONTEXTERNA = _brott(
         "export const koppla = { ettMinneslager, laggTill, skapa };",
     )
 )
+# Kompositionsroten har inga lager, inte heller i kataloger som heter doman eller tillampning
+# (ägarens beslut 2026-12-24, R8 punkt 8, #37).
+KOMPOSITIONSROTENS_DOMAN_IMPORTERAR_EN_KONTEXTS_PUBLICERADE_MODUL = _brott(
+    _fil(
+        "src/ingangar/doman/koppla.ts",
+        'import { laggTill } from "../../bibliotek/index.js";',
+        "export const lagg = laggTill;",
+    )
+)
+KOMPOSITIONSROTENS_TILLAMPNING_IMPORTERAR_KOMPOSITIONSROTENS_ADAPTRAR = _brott(
+    _fil(
+        "src/ingangar/tillampning/starta.ts",
+        'import { lager } from "../adaptrar/lager.js";',
+        "export const starta = lager;",
+    ),
+    _fil(
+        "src/ingangar/adaptrar/lager.ts",
+        'import { ettMinneslager } from "../../bibliotek/adaptrar/minneslager.js";',
+        "export const lager = ettMinneslager();",
+    ),
+)
 
 
 def _forutsattningarna() -> None:
@@ -418,6 +439,28 @@ def test_make_arkitektur_ar_gron_nar_adaptrar_importerar_det_de_far(
     tmp_path: Path, brott: Brott
 ) -> None:
     """Regeln `adaptrar-beror-bara-pa-egen-kontext-och-gemensamt` släpper importen (T020)."""
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
+        pytest.param(
+            KOMPOSITIONSROTENS_DOMAN_IMPORTERAR_EN_KONTEXTS_PUBLICERADE_MODUL,
+            id="kompositionsrotens doman importerar en kontexts publicerade modul",
+        ),
+        pytest.param(
+            KOMPOSITIONSROTENS_TILLAMPNING_IMPORTERAR_KOMPOSITIONSROTENS_ADAPTRAR,
+            id="kompositionsrotens tillampning importerar kompositionsrotens adaptrar",
+        ),
+    ],
+)
+def test_make_arkitektur_ar_gron_nar_kompositionsrotens_kataloger_heter_som_lagren(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Lagerreglerna gäller inte i kompositionsroten `src/ingangar/` (T025, #37)."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
