@@ -75,8 +75,9 @@ motivering (III). Issue #9.
    - `python3` först i PATH ska vara 3.12 eller nyare. `make install` och `make check`
      kontrollerar det först och stannar med ett fel som säger vad som saknas.
    - `ruff.toml` har `target-version = "py312"`.
-   - Den autonoma starten (`agent/start.sh`, `agent/i_sandladan.sh`) anropar tolken med fast
-     sökväg, `/opt/homebrew/bin/python3.12 -E -s`, i stället för `/usr/bin/python3`, och
+   - Den autonoma sessionen anropar tolken med fast sökväg: starten (`agent/start.sh`,
+     `agent/i_sandladan.sh`), hookarna som `scripts/agentskydd.py` skriver till sessionen och
+     proxyns `scripts/agenttoken.py` i profilen från `scripts/agentprofil.py`. Sökvägen är `/opt/homebrew/bin/python3.12 -E -s` i stället för `/usr/bin/python3`, och starten
      avbryter om den saknas. Den fasta sökvägen och `-E -s` finns kvar så att PATH och
      miljövariabler inte kan byta tolk. Skillnaden mot förut: `/opt/homebrew` ägs av
      användaren, inte av systemet, så skyddet bygger på att sandlådan inte ger sessionen
