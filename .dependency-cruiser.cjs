@@ -3,8 +3,8 @@
 //
 // Strukturen: `src/<kontext>/{doman,tillampning,adaptrar}/`, kontextens publicerade modul
 // `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i `src/gemensamt/`.
-// Adaptrarna når bara den egna kontexten och `src/gemensamt/index.ts`, inte andra kontexters
-// publicerade moduler. Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
+// Adaptrarna når bara den egna kontextens doman, tillampning och adaptrar och
+// `src/gemensamt/index.ts`, inte andra kontexter. Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
 //
 // Filen är kontraktet som kontrollen tillämpar. Ett brott rättas genom att flytta koden eller
 // vända beroendet med en port, inte genom att ändra reglerna.
