@@ -106,7 +106,9 @@ utan avbockning (R5, #33).
 tabellen nedan.
 
 Ägarens beslut (2026-12-23): både och, en varning (`::warning::`) i stället för ett rött jobb.
-HTML-kommentarerna tas bort först, som i dag:
+HTML-kommentarerna tas bort först, som i dag. En rad nämner "Klara uppgifter" när den
+börjar med orden, utan hänsyn till skiftläget och efter blanksteg, `-`, `*`, `+`, `>`, `#`,
+`1.` och `**` (ägarens beslut 2026-12-23, analysen B1). Orden mitt i en mening ger ingen varning:
 
 | Rad i PR-texten | Bockas av | Varning |
 |---|---|---|
@@ -114,6 +116,8 @@ HTML-kommentarerna tas bort först, som i dag:
 | `**Klara uppgifter:** T1` (PR-mallen) | ja | nej |
 | `**Klara uppgifter**: T1` | ja | nej |
 | `- Klara uppgifter: T1`, `### Klara uppgifter`, `Klara uppgifter T1` | nej | ja |
+| `klara uppgifter: T1` | ja | nej |
+| `Rättar raden **Klara uppgifter** i mallen.` | nej | nej |
 | PR-mallens rad står tom (PR utan uppgifter) | nej | nej |
 | "Klara uppgifter" står bara i en HTML-kommentar | nej | nej |
 | Ingen rad nämner "Klara uppgifter" | nej | nej |
