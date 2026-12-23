@@ -337,6 +337,19 @@ def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
         pytest.param(INRE_LAGER_I_EN_ANNAN_KONTEXT, id="inre lager i en annan kontext"),
         pytest.param(DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT, id="doman importerar en annan kontext"),
         pytest.param(CYKEL, id="cykel"),
+    ],
+)
+def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> None:
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert brott.fil in utskrift, utskrift
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
         pytest.param(
             ADAPTRAR_IMPORTERAR_EN_ANNAN_KONTEXTS_PUBLICERADE_MODUL,
             id="adaptrar importerar en annan kontexts publicerade modul",
@@ -347,11 +360,15 @@ def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
         ),
     ],
 )
-def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> None:
+def test_make_arkitektur_blir_rod_nar_adaptrar_importerar_en_annan_kontext(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Regeln `adaptrar-beror-bara-pa-egen-kontext-och-gemensamt` fäller brottet (T020)."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
+    assert "adaptrar-beror-bara-pa-egen-kontext-och-gemensamt" in utskrift, utskrift
     assert brott.fil in utskrift, utskrift
 
 
