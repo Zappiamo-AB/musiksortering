@@ -59,8 +59,9 @@ KLARA_RAD = re.compile(
     r"^(?:\*\*)?Klara uppgifter(?::(?:\*\*)?|\*\*:)(.*)$", re.MULTILINE | re.IGNORECASE
 )
 # En rad nämner "Klara uppgifter" när den börjar med orden, efter blanksteg, `-`, `*`, `+`,
-# `>`, `#`, `1.` och `**` (#33). Orden mitt i en mening räknas inte.
-NAMNER_KLARA = re.compile(r"^(?:[ \t\-*+>#]|1\.)*Klara uppgifter", re.IGNORECASE)
+# `>`, `#`, ett nummer med punkt (`1.`, `10.`) och `**` (#33). Orden mitt i en mening och ett
+# längre ord som "uppgifterna" räknas inte.
+NAMNER_KLARA = re.compile(r"^(?:[ \t\-*+>#]|\d+\.)*Klara uppgifter\b", re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
 HTML_KOMMENTAR = re.compile(r"<!--.*?-->", re.DOTALL)
 AVSNITT_I_ISSUE = re.compile(r'avsnittet "([^"]+)"')
