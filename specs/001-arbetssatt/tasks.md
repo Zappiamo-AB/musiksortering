@@ -93,3 +93,36 @@ publicerade modul, fast skillen `lager-och-kontexter` bara tillåter kontextens 
 - [X] T021 Regeln i `.dependency-cruiser.cjs` att `adaptrar` bara importerar kontextens egna
       `doman`, `tillampning` och `adaptrar` och `src/gemensamt/index.ts`, typimporter
       undantagna (R8 punkt 8, #29)
+
+---
+
+## Phase 3: Uppstart, avbockningen känner igen fel form på raden Klara uppgifter (#33)
+
+**Mål**: *Bocka av* godtar raden `**Klara uppgifter**: T…` med kolonet utanför fetstilen och
+varnar när en rad nämner "Klara uppgifter" men inte känns igen, så att jobbet inte blir grönt
+utan avbockning (R5, #33).
+
+**Klart när**: `make check` är grön på grenen och i CI, och proven i T016 och T017 visar
+tabellen nedan.
+
+Ägarens beslut (2026-12-23): både och, en varning (`::warning::`) i stället för ett rött jobb.
+HTML-kommentarerna tas bort först, som i dag:
+
+| Rad i PR-texten | Bockas av | Varning |
+|---|---|---|
+| `Klara uppgifter: T1` | ja | nej |
+| `**Klara uppgifter:** T1` (PR-mallen) | ja | nej |
+| `**Klara uppgifter**: T1` | ja | nej |
+| `- Klara uppgifter: T1`, `### Klara uppgifter`, `Klara uppgifter T1` | nej | ja |
+| PR-mallens rad står tom (PR utan uppgifter) | nej | nej |
+| "Klara uppgifter" står bara i en HTML-kommentar | nej | nej |
+| Ingen rad nämner "Klara uppgifter" | nej | nej |
+
+- [ ] T016 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av
+      uppgifterna när raden står som `**Klara uppgifter**: T…` (tabellen ovan, #33)
+- [ ] T017 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` skriver en rad som
+      börjar med `::warning::` för varje rad i tabellen ovan med "ja" under Varning, och ingen
+      sådan rad för raderna med "nej", och att slutkoden är 0 i båda fallen (#33)
+- [ ] T018 `KLARA_RAD` i `scripts/uppgifter.py` godtar också kolonet utanför fetstilen, och
+      kommentaren och docstringen nämner formen (#33)
+- [ ] T019 `bocka-av` i `scripts/uppgifter.py` skriver varningen enligt tabellen ovan (#33)
