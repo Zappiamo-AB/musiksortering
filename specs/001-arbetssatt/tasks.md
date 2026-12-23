@@ -77,6 +77,6 @@ bockades inte av.
 - [ ] T013 `KLARA_RAD` i `scripts/uppgifter.py` godtar raden med och utan `**` (#31)
 - [ ] T014 [P] Prov i `tests/unit/` som visar att `scripts/matt.py historik` inte lägger till en
       rad när merge-commiten redan står i `docs/matt/historik.json`, att historiken då är
-      oförändrad och att kommandot säger att raden hoppades över (#31)
+      oförändrad, att kommandot säger att raden hoppades över och slutar med slutkoden 0 (#31)
 - [ ] T015 [P] `scripts/matt.py historik` hoppar över en merge-commit som redan står i
       historiken, så att *Bocka av* kan köras om (#31)
