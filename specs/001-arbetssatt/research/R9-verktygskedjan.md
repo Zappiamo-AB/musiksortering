@@ -62,7 +62,9 @@ motivering (III). Issue #9.
 
 8. **Lint för Python** (ägarens beslut 2026-12-24, #35): ruff 0.17.8, låst som pytest
    (`uv run --no-project --with ruff==0.17.8`), med ruffs standardregler och radlängd 100 i
-   `ruff.toml`. Regeln för radlängd (E501) är inte en standardregel och väljs till uttryckligen. `make pythonlint` lintar alla Python-filer i repot, och `make check` kör målet
+   `ruff.toml`. Standardreglerna är förvalet i
+   just den versionen (bland annat E, F, I, UP, B, EXE, ISC och FLY), så en ny version kan ge nya
+   fynd. Regeln för radlängd (E501) är inte en standardregel och väljs till uttryckligen. `make pythonlint` lintar alla Python-filer i repot, och `make check` kör målet
    på samma villkor som `pythonprov`. I CI kör jobbet *verktyg* linten, eftersom det redan har
    `uv`. Dependabot följer inte versionen, precis som pytest. Formateringen (`ruff format`)
    ingår inte, den står som en egen issue.
