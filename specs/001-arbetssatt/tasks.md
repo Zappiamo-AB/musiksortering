@@ -71,12 +71,12 @@ blir röd vid varje sorts brott.
 Tillägg efter #28 (#31): avbockningen efter merge känner inte igen PR-mallens rad, så T006–T011
 bockades inte av.
 
-- [ ] T012 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av uppgifterna
+- [X] T012 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av uppgifterna
       när PR-texten har PR-mallens rad ordagrant (`**Klara uppgifter:** T…`,
       `.github/pull_request_template.md`) och när raden står utan `**` (#31)
-- [ ] T013 `KLARA_RAD` i `scripts/uppgifter.py` godtar raden med och utan `**` (#31)
-- [ ] T014 [P] Prov i `tests/unit/` som visar att `scripts/matt.py historik` inte lägger till en
+- [X] T013 `KLARA_RAD` i `scripts/uppgifter.py` godtar raden med och utan `**` (#31)
+- [X] T014 [P] Prov i `tests/unit/` som visar att `scripts/matt.py historik` inte lägger till en
       rad när merge-commiten redan står i `docs/matt/historik.json`, att historiken då är
       oförändrad, att kommandot säger att raden hoppades över och slutar med slutkoden 0 (#31)
-- [ ] T015 [P] `scripts/matt.py historik` hoppar över en merge-commit som redan står i
+- [X] T015 [P] `scripts/matt.py historik` hoppar över en merge-commit som redan står i
       historiken, så att *Bocka av* kan köras om (#31)
