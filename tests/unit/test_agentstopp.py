@@ -18,6 +18,7 @@ import agentskydd
 import agentstopp as skript
 
 MINUT = 60.0
+TOLKEN = "/opt/homebrew/bin/python3.12"
 
 
 @pytest.fixture
@@ -169,7 +170,9 @@ def test_stop_kommandot_fran_installningarna_gar_att_kora(projekt: Path) -> None
     plats = agentsession.Plats(str(projekt), str(int(time.time())), str(_logg(projekt)))
     installningar = agentskydd.installningar(Path(agentskydd.__file__).resolve(), plats)
     kommando = str(installningar["hooks"]["Stop"][0]["hooks"][0]["command"])
-    kommando = kommando.replace("/usr/bin/python3", shlex.quote(sys.executable), 1)
+    # Hookarna körs med den fasta tolken (R9 punkt 9), som datorn i CI saknar.
+    assert kommando.startswith(f"{TOLKEN} -E -s "), kommando
+    kommando = kommando.replace(TOLKEN, shlex.quote(sys.executable), 1)
     (projekt / "Makefile").write_text("check:\n\ttest -f klar\n", encoding="utf-8")
 
     def kor() -> int:

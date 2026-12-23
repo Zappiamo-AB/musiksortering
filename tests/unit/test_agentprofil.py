@@ -218,9 +218,19 @@ def test_token_hamtas_med_skriptet_i_klonen_inte_i_worktreen() -> None:
     assert isinstance(hamtning, dict)
     for namn in ("github", "github_git"):
         kommando = hamtning[namn]["command"]
-        assert kommando[1] == f"{KLON}/scripts/agenttoken.py"
+        assert f"{KLON}/scripts/agenttoken.py" in kommando
         assert WORKTREE not in " ".join(kommando)
     assert hamtning["github_git"]["command"][-1] == "--git"
+
+
+@pytest.mark.parametrize("namn", ["github", "github_git"])
+def test_proxyn_kor_skriptet_med_python_312_och_flaggorna_e_och_s(namn: str) -> None:
+    """Samma tolk och sökväg som starten och hookarna, inte `/usr/bin/python3` (R9 punkt 9)."""
+    hamtning = _profil()["credential_capture"]
+    assert isinstance(hamtning, dict)
+    kommando = hamtning[namn]["command"]
+    assert kommando[:3] == ["/opt/homebrew/bin/python3.12", "-E", "-s"], kommando
+    assert "/usr/bin/python3" not in kommando
 
 
 def test_natverket_ar_en_lista_over_tillatna_vardar() -> None:
