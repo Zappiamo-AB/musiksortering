@@ -85,11 +85,11 @@ Tillägg efter #28 (#29): ingen regel stoppar `adaptrar` från att importera en 
 publicerade modul, fast skillen `lager-och-kontexter` bara tillåter kontextens `tillampning` och
 `doman` (R8 punkt 8).
 
-- [ ] T020 Prov i `tests/unit/test_arkitekturkontroll.py` som visar att `make arkitektur` blir
+- [X] T020 Prov i `tests/unit/test_arkitekturkontroll.py` som visar att `make arkitektur` blir
       röd när `src/<kontext>/adaptrar/` importerar en annan kontexts `src/<kontext>/index.ts`,
       och att den är grön när adaptrar importerar kontextens egna `doman`, `tillampning` och
       `adaptrar`, `src/gemensamt/index.ts`, och när importen från den andra kontexten bara är
       en typimport (`import type`) (#29)
-- [ ] T021 Regeln i `.dependency-cruiser.cjs` att `adaptrar` bara importerar kontextens egna
+- [X] T021 Regeln i `.dependency-cruiser.cjs` att `adaptrar` bara importerar kontextens egna
       `doman`, `tillampning` och `adaptrar` och `src/gemensamt/index.ts`, typimporter
       undantagna (R8 punkt 8, #29)
