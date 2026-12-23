@@ -16,8 +16,11 @@ efter merge.
 
 `bocka-av` körs av `.github/workflows/bocka-av.yml` efter merge. Den läser raden
 `Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`), med eller utan `**` som i
-PR-mallen (`**Klara uppgifter:** T169, T170`), och bockar av uppgifterna
-i `specs/*/tasks.md`. Bara arbetsflödet skriver avbockningar, så de kan inte ge konflikter:
+PR-mallen (`**Klara uppgifter:** T169, T170`) eller med kolonet utanför fetstilen
+(`**Klara uppgifter**: T169`), och bockar av uppgifterna i `specs/*/tasks.md`. En rad som
+börjar med "Klara uppgifter" men inte står i någon av formerna ger en varning
+(`::warning::`) och bockas inte av. Bara arbetsflödet skriver avbockningar, så de kan inte ge
+konflikter:
 
     PR_TEXT="Klara uppgifter: T169" python3 scripts/uppgifter.py bocka-av
 
@@ -50,8 +53,14 @@ UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
 TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
-# Med eller utan `**`, som i PR-mallen (`.github/pull_request_template.md`).
-KLARA_RAD = re.compile(r"^(?:\*\*)?Klara uppgifter:(?:\*\*)?(.*)$", re.MULTILINE | re.IGNORECASE)
+# Med eller utan `**`, som i PR-mallen (`.github/pull_request_template.md`), och med kolonet
+# innanför eller utanför fetstilen (`**Klara uppgifter:**` och `**Klara uppgifter**:`).
+KLARA_RAD = re.compile(
+    r"^(?:\*\*)?Klara uppgifter(?::(?:\*\*)?|\*\*:)(.*)$", re.MULTILINE | re.IGNORECASE
+)
+# En rad nämner "Klara uppgifter" när den börjar med orden, efter blanksteg, `-`, `*`, `+`,
+# `>`, `#`, `1.` och `**` (#33). Orden mitt i en mening räknas inte.
+NAMNER_KLARA = re.compile(r"^(?:[ \t\-*+>#]|1\.)*Klara uppgifter", re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
 HTML_KOMMENTAR = re.compile(r"<!--.*?-->", re.DOTALL)
 AVSNITT_I_ISSUE = re.compile(r'avsnittet "([^"]+)"')
@@ -211,13 +220,27 @@ def nasta_id(*kallor: set[str]) -> str:
 
 
 def klara_uppgifter(pr_text: str) -> list[str]:
-    """Id:n på raderna `Klara uppgifter: ...` i PR-texten, med eller utan `**`, i den ordning
-    de står. HTML-kommentarerna tas bort först, så att platshållarna i PR-mallens kommentar
-    (`<!-- T001 ... -->`) inte bockas av."""
+    """Id:n på raderna `Klara uppgifter: ...` i PR-texten, med eller utan `**` och med kolonet
+    innanför eller utanför fetstilen, i den ordning de står. HTML-kommentarerna tas bort
+    först, så att platshållarna i PR-mallens kommentar (`<!-- T001 ... -->`) inte bockas av."""
     id_lista: list[str] = []
     for rad in KLARA_RAD.findall(HTML_KOMMENTAR.sub("", pr_text)):
         id_lista += [id_ for id_ in UPPGIFTS_ID.findall(rad) if id_ not in id_lista]
     return id_lista
+
+
+def rader_i_fel_form(pr_text: str) -> list[str]:
+    """Raderna som nämner "Klara uppgifter" men inte står i en form som `klara_uppgifter`
+    känner igen (#33). HTML-kommentarerna tas bort först, som där."""
+    rader = HTML_KOMMENTAR.sub("", pr_text).splitlines()
+    return [rad for rad in rader if NAMNER_KLARA.match(rad) and not KLARA_RAD.match(rad)]
+
+
+def varning(text: str) -> str:
+    """Ett arbetsflödeskommando `::warning::` för GitHub Actions, med `%`, `\r` och `\n`
+    kodade så att texten inte kan avsluta kommandot."""
+    kodad = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return f"::warning::{kodad}"
 
 
 def bocka_av(text: str, id_lista: list[str]) -> tuple[str, list[str]]:
@@ -404,7 +427,10 @@ def _nasta(sokvag: str | None) -> None:
 
 
 def _bocka_av() -> None:
-    id_lista = klara_uppgifter(os.environ.get("PR_TEXT", ""))
+    pr_text = os.environ.get("PR_TEXT", "")
+    for rad in rader_i_fel_form(pr_text):
+        print(varning(f"Raden känns inte igen som 'Klara uppgifter: T…' och bockas inte av: {rad}"))
+    id_lista = klara_uppgifter(pr_text)
     if not id_lista:
         print("PR-texten har ingen rad 'Klara uppgifter: ...'. Inget att bocka av.")
         return
