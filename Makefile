@@ -26,13 +26,15 @@ GRANS_PYTHONPROV := 180
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: pythonversion install format formatkontroll typkontroll lint arkitektur test e2e pythonlint pythonprov check \
+.PHONY: pythonversion install format formatkontroll typkontroll lint arkitektur test e2e \
+	pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
 pythonversion:  ## python3 först i PATH ska vara Python 3.12 eller nyare (R9 punkt 9)
 	@python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { \
-	  echo "python3 först i PATH är $$(python3 --version 2>&1), men skripten kräver Python 3.12 eller nyare (R9 punkt 9)." >&2; \
+	  echo "python3 först i PATH är $$(python3 --version 2>&1), men skripten kräver" \
+	    "Python 3.12 eller nyare (R9 punkt 9)." >&2; \
 	  exit 1; }
 
 install: pythonversion  ## De låsta beroendena ur package-lock.json
