@@ -209,6 +209,75 @@ CYKEL_GENOM_EN_TYPIMPORT = _brott(
     ORDNING,
 )
 
+# Adaptrarna importerar bara kontextens egna doman, tillampning och adaptrar och
+# src/gemensamt/index.ts (ägarens beslut 2026-12-23, R8 punkt 8, #29).
+ADAPTRAR_IMPORTERAR_EN_ANNAN_KONTEXTS_PUBLICERADE_MODUL = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import { laggTill } from "../../bibliotek/index.js";',
+        "export const lagg = laggTill;",
+    )
+)
+ADAPTRAR_IMPORTERAR_ETT_INRE_LAGER_I_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import { ettSpar } from "../../bibliotek/doman/spar.js";',
+        "export const spar = ettSpar;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGEN_DOMAN = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettSpar } from "../doman/spar.js";',
+        "export const spar = ettSpar;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGEN_TILLAMPNING = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { laggTill } from "../tillampning/lagg-till.js";',
+        "export const lagg = laggTill;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGNA_ADAPTRAR = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettMinneslager } from "./minneslager.js";',
+        "export const lager = ettMinneslager;",
+    )
+)
+ADAPTRAR_IMPORTERAR_GEMENSAMT = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettId } from "../../gemensamt/index.js";',
+        "export const id = ettId;",
+    )
+)
+ADAPTRAR_IMPORTERAR_ETT_NPM_PAKET = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { Command } from "commander";',
+        "export const kommando = new Command();",
+    )
+)
+TYPIMPORT_I_ADAPTRAR_FRAN_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import type { Lager } from "../../bibliotek/index.js";',
+        "export type Bibliotekslager = Lager;",
+    )
+)
+# Kompositionsroten omfattas inte av lagren, också när en katalog där heter adaptrar.
+KOMPOSITIONSROTENS_ADAPTRAR_IMPORTERAR_KONTEXTERNA = _brott(
+    _fil(
+        "src/ingangar/adaptrar/koppla.ts",
+        'import { ettMinneslager } from "../../bibliotek/adaptrar/minneslager.js";',
+        'import { laggTill } from "../../bibliotek/index.js";',
+        'import { skapa } from "../../spellistor/index.js";',
+        "export const koppla = { ettMinneslager, laggTill, skapa };",
+    )
+)
+
 
 def _forutsattningarna() -> None:
     assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T008)"
@@ -268,6 +337,14 @@ def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
         pytest.param(INRE_LAGER_I_EN_ANNAN_KONTEXT, id="inre lager i en annan kontext"),
         pytest.param(DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT, id="doman importerar en annan kontext"),
         pytest.param(CYKEL, id="cykel"),
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_EN_ANNAN_KONTEXTS_PUBLICERADE_MODUL,
+            id="adaptrar importerar en annan kontexts publicerade modul",
+        ),
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_ETT_INRE_LAGER_I_EN_ANNAN_KONTEXT,
+            id="adaptrar importerar ett inre lager i en annan kontext",
+        ),
     ],
 )
 def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> None:
@@ -289,6 +366,21 @@ def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> N
         pytest.param(CYKEL_GENOM_EN_TYPIMPORT, id="cykel genom en typimport"),
         pytest.param(
             TYPIMPORT_FRAN_KOMPOSITIONSROTEN, id="kontext importerar en typ ur kompositionsroten"
+        ),
+        pytest.param(ADAPTRAR_IMPORTERAR_EGEN_DOMAN, id="adaptrar importerar egen doman"),
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_EGEN_TILLAMPNING, id="adaptrar importerar egen tillampning"
+        ),
+        pytest.param(ADAPTRAR_IMPORTERAR_EGNA_ADAPTRAR, id="adaptrar importerar egna adaptrar"),
+        pytest.param(ADAPTRAR_IMPORTERAR_GEMENSAMT, id="adaptrar importerar gemensamt"),
+        pytest.param(ADAPTRAR_IMPORTERAR_ETT_NPM_PAKET, id="adaptrar importerar ett npm-paket"),
+        pytest.param(
+            TYPIMPORT_I_ADAPTRAR_FRAN_EN_ANNAN_KONTEXT,
+            id="adaptrar importerar en typ ur en annan kontext",
+        ),
+        pytest.param(
+            KOMPOSITIONSROTENS_ADAPTRAR_IMPORTERAR_KONTEXTERNA,
+            id="kompositionsrotens adaptrar importerar kontexterna",
         ),
     ],
 )
