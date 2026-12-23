@@ -90,6 +90,7 @@ räknar raderna (`DA`) och grenarna (`BRDA`).
 | Språk | Beroenden | Tester med märkning | LCOV |
 |-------|-----------|---------------------|------|
 | Python | `scripts/adaptrar/python_beroenden.py` (följer med, bara standardbiblioteket) | `scripts/adaptrar/python_tester.py` (följer med, kräver pytest) med `@pytest.mark.scenario("001", "us1_s1")` | `pytest --cov --cov-branch` och sedan `coverage lcov -o .tackning/<niva>.lcov` |
+| TypeScript (musiksortering) | `scripts/adaptrar/typescript_beroenden.py` (Python, bara standardbiblioteket) kör dependency-cruiser och räknar inte typimporter (R8 punkt 8) | kommer i #11 (Vitest) | `vitest run --coverage` med `@vitest/coverage-v8`, en LCOV-fil per nivå (`make test`) |
 | Go | skriv en adapter som läser `go list -json ./...` och för varje paket under kontexternas katalog tar `Imports` som ligger i en annan kontext | skriv en adapter som läser en kommentar `// scenario: 001 us1_s1` ovanför varje `func Test…` | `go test -coverprofile` och `gcov2lcov` |
 | Rust | skriv en adapter som läser `use crate::<kontext>` i varje fil under `src/<kontext>/` | skriv en adapter som läser en kommentar `// scenario: 001 us1_s1` ovanför varje `#[test]` | `cargo llvm-cov --lcov --branch` |
 

@@ -1,0 +1,76 @@
+// Arkitekturkontrollen: lagren, de publicerade modulerna och cyklerna (R8 punkt 8,
+// constitution IV). `make arkitektur` kör reglerna på `src/`, och `make check` kör målet.
+//
+// Strukturen: `src/<kontext>/{doman,tillampning,adaptrar}/`, kontextens publicerade modul
+// `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i `src/gemensamt/`.
+// Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
+//
+// Filen är kontraktet som kontrollen tillämpar. Ett brott rättas genom att flytta koden eller
+// vända beroendet med en port, inte genom att ändra reglerna.
+
+/** Beroendena som bara finns för typkontrollen och försvinner när koden körs. */
+const TYPIMPORTER = ["type-only", "type-import"];
+
+module.exports = {
+  forbidden: [
+    {
+      name: "doman-beror-bara-pa-egen-doman-och-gemensamt",
+      comment:
+        "Domänen importerar bara kontextens egen doman och src/gemensamt/index.ts, inte yttre lager eller andra kontexter.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/doman/" },
+      to: {
+        path: "^src/",
+        pathNot: ["^src/$1/doman/", "^src/gemensamt/index\\.ts$"],
+        dependencyTypesNot: TYPIMPORTER,
+      },
+    },
+    {
+      name: "tillampning-beror-inte-pa-adaptrar",
+      comment: "Tillämpningen importerar inte kontextens adaptrar. Vänd beroendet med en port.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/tillampning/" },
+      to: { path: "^src/$1/adaptrar/", dependencyTypesNot: TYPIMPORTER },
+    },
+    {
+      name: "bara-publicerade-moduler",
+      comment:
+        "En kontext når en annan bara genom src/<kontext>/index.ts. Kompositionsroten får nå allt.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/", pathNot: "^src/ingangar/" },
+      to: {
+        path: "^src/[^/]+/",
+        pathNot: ["^src/$1/", "^src/[^/]+/index\\.ts$"],
+        dependencyTypesNot: TYPIMPORTER,
+      },
+    },
+    {
+      name: "ingen-beror-pa-kompositionsroten",
+      comment: "Bara kompositionsroten kopplar ihop kontexterna. Ingen kontext importerar den.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/ingangar/" },
+      to: { path: "^src/ingangar/", dependencyTypesNot: TYPIMPORTER },
+    },
+    {
+      name: "inga-cykler",
+      comment: "Inga cykler, utom genom typimporter.",
+      severity: "error",
+      from: {},
+      to: {
+        circular: true,
+        dependencyTypesNot: TYPIMPORTER,
+        viaOnly: { dependencyTypesNot: TYPIMPORTER },
+      },
+    },
+  ],
+  options: {
+    doNotFollow: { path: "node_modules" },
+    tsPreCompilationDeps: true,
+    tsConfig: { fileName: "tsconfig.json" },
+    enhancedResolveOptions: {
+      exportsFields: ["exports"],
+      conditionNames: ["import", "require", "node", "default", "types"],
+      extensions: [".ts", ".js"],
+    },
+  },
+};

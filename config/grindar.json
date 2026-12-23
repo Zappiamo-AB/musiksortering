@@ -1,0 +1,13 @@
+{
+  "arkitektur": {
+    "kontexter": "src",
+    "kompositionsrot": "ingangar",
+    "beroenden": ["python3", "scripts/adaptrar/typescript_beroenden.py", "--kontexter", "src"],
+    "dubbletter": {
+      "kataloger": ["src"],
+      "format": ["typescript"],
+      "filandelser": [".ts"],
+      "jscpd": ["npx", "--prefix", "{rot}", "--no-install", "jscpd"]
+    }
+  }
+}

@@ -29,7 +29,13 @@ motivering (III). Issue #9.
    | `typescript-eslint` | 8.76.0 | Regler som läser typerna |
    | `prettier` | 3.10.3 | Formateringen, kontrolleras med `--check` |
 
-   `dependency-cruiser` och `jscpd` kommer med arkitekturgrinden (#10).
+   Med arkitekturkontrollen och arkitekturgrinden (#10, R8 punkt 8, kontrollerat 2026-12-23
+   med `npm view <paket> time`):
+
+   | Paket | Version | Skäl |
+   |-------|---------|------|
+   | `dependency-cruiser` | 18.9.1 | Lagerreglerna, de publicerade modulerna och cyklerna (constitution IV) |
+   | `jscpd` | 5.4.3 | Dubbletterna i arkitekturgrinden. 5.4.4 (2026-12-17) var yngre än sju dagar |
 4. **Testerna** ligger i `tests/<niva>/` (`unit`, `integration`, `e2e`) som `*.test.ts`, bredvid
    hookarnas Python-prov i `tests/unit/`. `.claude/omraden.json` (`tests/**`) täcker dem redan.
    Nivåer utan tester ännu körs med `--passWithNoTests` till första skivan. Inga påhittade

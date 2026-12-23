@@ -1,9 +1,9 @@
 # Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
 #
-# `make check` kör formateringen, den strikta typkontrollen, lint, testerna och hookarnas
-# Python-prov, i den ordningen. Varje testkommando har en total tidsgräns som
-# scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`, som aldrig
-# hämtar paket: kör `make install` först.
+# `make check` kör formateringen, den strikta typkontrollen, lint, arkitekturkontrollen, testerna,
+# arkitekturgrinden och hookarnas Python-prov, i den ordningen. Varje testkommando har en total
+# tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`,
+# som aldrig hämtar paket: kör `make install` först.
 #
 # Hookarnas Python-prov körs lokalt men inte i CI-jobbet Projektets kontroller, eftersom jobbet
 # Arbetssättets verktyg redan kör dem (R9 punkt 6): `make check PYTHONPROV=nej`.
@@ -21,7 +21,7 @@ GRANS_PYTHONPROV := 180
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: install format formatkontroll typkontroll lint test e2e pythonprov check \
+.PHONY: install format formatkontroll typkontroll lint arkitektur test e2e pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -29,16 +29,21 @@ install:  ## De låsta beroendena ur package-lock.json
 	npm ci
 
 format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier
-	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
 
 formatkontroll:  ## Formateringen, utan att ändra något
-	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json
+	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
 
 typkontroll:  ## Den strikta typkontrollen
 	$(NPX) tsc --noEmit -p tsconfig.json
 
 lint:  ## ESLint med reglerna som läser typerna, utan varningar
 	$(NPX) eslint --max-warnings 0 .
+
+# Reglerna står i .dependency-cruiser.cjs (R8 punkt 8). Utan src/ finns inget att kontrollera.
+arkitektur:  ## Lagren, de publicerade modulerna och cyklerna i src/ med dependency-cruiser
+	@if [ -d src ]; then $(NPX) depcruise --config .dependency-cruiser.cjs src; \
+	else echo "src/ finns inte än, ingen arkitektur att kontrollera."; fi
 
 # $(call vitest_med_tackning,<niva>): Vitest för tests/<niva>/ med täckningen som LCOV i
 # .tackning/<niva>.lcov. Vitest skriver en tom LCOV-fil när nivån saknar tester.
@@ -59,9 +64,10 @@ e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
 
-check: formatkontroll typkontroll lint test $(if $(filter ja,$(PYTHONPROV)),pythonprov)
+check: formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonprov)
 
-# Grindarna (docs/grindar.md). De står utanför check tills config/grindar.json finns (R9 punkt 7).
+# Grindarna (docs/grindar.md). Arkitekturgrinden står i check sedan config/grindar.json fick
+# avsnittet arkitektur (R8 punkt 8). Täckningen och kravmatrisen kommer i #11 (R9 punkt 7).
 arkitekturgrind:  ## Arkitekturmåtten mot config/arkitektur-baslinje.json
 	python3 scripts/arkitekturgrind.py
 

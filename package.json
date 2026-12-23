@@ -8,7 +8,9 @@
   "devDependencies": {
     "@types/node": "24.19.5",
     "@vitest/coverage-v8": "5.1.2",
+    "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
+    "jscpd": "5.4.3",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
