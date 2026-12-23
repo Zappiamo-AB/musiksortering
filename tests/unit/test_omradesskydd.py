@@ -943,8 +943,10 @@ def test_efterarbetarens_kommando_kan_inte_bara_med_sig_ett_nekat(
         "gh issue create --title 'Fynd' --body 'a; b'",
         "gh issue create --title 'Fynd' --body 'texten $(gh pr merge 79) körs inte här'",
         "gh issue create --title 'Fynd' --body 'säger \"hej\" och `gh pr merge 79`'",
-        "gh project item-list 1 --owner Zappiamo-AB --format json"
-        " --jq '.items[] | select(.content.number == 12) | .id'",
+        (
+            "gh project item-list 1 --owner Zappiamo-AB --format json"
+            " --jq '.items[] | select(.content.number == 12) | .id'"
+        ),
     ],
 )
 def test_efterarbetaren_far_ha_alla_tecken_inom_enkla_citattecken(

@@ -66,7 +66,6 @@ from agentkedja import (
     kataloger,
     med_platserna,
 )
-from agentskyddat import PROJEKT, PROJEKTFEL, skyddade_monster
 from agentsession import (
     GRANS_MINUTER,
     NEKA,
@@ -77,6 +76,7 @@ from agentsession import (
     skriv_rad,
     starttid,
 )
+from agentskyddat import PROJEKT, PROJEKTFEL, skyddade_monster
 
 SYSTEMETS_PYTHON = "/usr/bin/python3"
 # `-E` och `-s` gör att python inte läser `PYTHONPATH` och liknande ur miljön. Katalogen som

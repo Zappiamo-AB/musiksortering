@@ -35,18 +35,17 @@ def test_uppgifter_i_text_raknar_bara_uppgiftsrader() -> None:
 
 
 def test_nya_uppgifter_i_diff_tar_bara_tillagda_rader_i_ratt_fil() -> None:
-    diff = "\n".join(
-        [
-            "diff --git a/specs/001/tasks.md b/specs/001/tasks.md",
-            "+++ b/specs/001/tasks.md",
-            "+- [ ] T170 Ny uppgift",
-            "-- [ ] T002 Borttagen rad",
-            " - [ ] T010 Oförändrad",
-            "diff --git a/specs/002/tasks.md b/specs/002/tasks.md",
-            "+++ b/specs/002/tasks.md",
-            "+- [ ] T180 Annan spec",
-        ]
-    )
+    rader = [
+        "diff --git a/specs/001/tasks.md b/specs/001/tasks.md",
+        "+++ b/specs/001/tasks.md",
+        "+- [ ] T170 Ny uppgift",
+        "-- [ ] T002 Borttagen rad",
+        " - [ ] T010 Oförändrad",
+        "diff --git a/specs/002/tasks.md b/specs/002/tasks.md",
+        "+++ b/specs/002/tasks.md",
+        "+- [ ] T180 Annan spec",
+    ]
+    diff = "\n".join(rader)
     assert skript.nya_uppgifter_i_diff(diff, "specs/001/tasks.md") == {"T170"}
 
 
@@ -699,7 +698,8 @@ def test_bocka_av_varnar_en_gang_for_varje_rad_som_inte_kanns_igen(tmp_path: Pat
 
 # Regeln i specs/001-arbetssatt/tasks.md, Phase 3: en rad nämner "Klara uppgifter" när den
 # börjar med orden efter blanksteg, `-`, `*`, `+`, `>`, `#`, ett nummer med punkt (`1.`, `2.`,
-# `10.`) och `**`, utan hänsyn till skiftläget. Påhittade rader i fel form efter de tecken som tabellen inte prövar.
+# `10.`) och `**`, utan hänsyn till skiftläget. Påhittade rader i fel form efter de tecken som
+# tabellen inte prövar.
 FEL_FORM_EFTER_TECKEN = [
     pytest.param("  Klara uppgifter: T1", id="blanksteg"),
     pytest.param("* Klara uppgifter: T1", id="stjarna"),

@@ -14,7 +14,8 @@ Kommandot efter `--` ersätter dependency-cruiser och ska skriva samma JSON på 
 använder det). Utan kommando körs dependency-cruiser med `npx --no-install`. Kommandot körs i
 `--rot` och får katalogen med kontexterna som sista argument när det är dependency-cruiser.
 
-    python3 scripts/adaptrar/typescript_beroenden.py --kontexter src [--rot KATALOG] [-- KOMMANDO ...]
+    python3 scripts/adaptrar/typescript_beroenden.py --kontexter src \
+        [--rot KATALOG] [-- KOMMANDO ...]
 """
 
 # Grindarna ska gå att köra med macOS `/usr/bin/python3`, som är Python 3.9.

@@ -20,7 +20,7 @@ import signal
 import subprocess
 import sys
 from types import FrameType
-from typing import NoReturn, Optional
+from typing import NoReturn
 
 OVERSKRIDEN = 124
 ANVANDNING = "Användning: python3 scripts/tidsgrans.py <sekunder> -- <kommando> [argument ...]"
@@ -51,7 +51,7 @@ def avbryt_gruppen(process: subprocess.Popen[bytes]) -> None:
 def avbryt_vid_signal(process: subprocess.Popen[bytes]) -> None:
     """Ctrl-C når inte kommandot, som har en egen processgrupp, så skriptet för det vidare."""
 
-    def hanterare(signalen: int, _ram: Optional[FrameType]) -> NoReturn:
+    def hanterare(signalen: int, _ram: FrameType | None) -> NoReturn:
         avbryt_gruppen(process)
         raise SystemExit(128 + signalen)
 

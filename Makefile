@@ -1,16 +1,18 @@
 # Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
 #
 # `make check` kör formateringen, den strikta typkontrollen, lint, arkitekturkontrollen, testerna,
-# arkitekturgrinden och hookarnas Python-prov, i den ordningen. Varje testkommando har en total
-# tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`,
-# som aldrig hämtar paket: kör `make install` först.
+# arkitekturgrinden, lint för Python och hookarnas Python-prov, i den ordningen. Varje
+# testkommando har en total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen
+# körs med `npx --no-install`, som aldrig hämtar paket: kör `make install` först.
 #
-# Hookarnas Python-prov körs lokalt men inte i CI-jobbet Projektets kontroller, eftersom jobbet
-# Arbetssättets verktyg redan kör dem (R9 punkt 6): `make check PYTHONPROV=nej`.
+# Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
+# kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
+# `make check PYTHONPROV=nej`.
 
 NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
 PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 python -m pytest
+RUFF := uv run --no-project --with ruff==0.17.8 ruff
 
 # De totala gränserna i sekunder (R9 punkt 5).
 GRANS_TEST := 120
@@ -21,7 +23,7 @@ GRANS_PYTHONPROV := 180
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: install format formatkontroll typkontroll lint arkitektur test e2e pythonprov check \
+.PHONY: install format formatkontroll typkontroll lint arkitektur test e2e pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -61,10 +63,14 @@ e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 
 	mkdir -p .tackning
 	$(TIDSGRANS) $(GRANS_E2E) -- sh -c '$(call vitest_med_tackning,e2e)'
 
+# Reglerna och radlängden står i ruff.toml (R9 punkt 8). Formateringen ingår inte.
+pythonlint:  ## Lint för repots Python-filer med ruff
+	$(RUFF) check .
+
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
 
-check: formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonprov)
+check: formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
 
 # Grindarna (docs/grindar.md). Arkitekturgrinden står i check sedan config/grindar.json fick
 # avsnittet arkitektur (R8 punkt 8). Täckningen och kravmatrisen kommer i #11 (R9 punkt 7).

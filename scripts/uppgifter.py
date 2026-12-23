@@ -45,8 +45,8 @@ import os
 import re
 import subprocess
 import sys
-from pathlib import Path
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
@@ -75,8 +75,8 @@ FRAMDRIFT_BLOCK = re.compile(
 
 # Projektboarden och kortens fält Framdrift. Boardens ägare och nummer läses från miljön
 # (`boardens_adress`). Ägaren är en organisation: frågan använder `organization`, så en board
-# under ett personligt konto fungerar inte. Boarden har färre än 100 kort; fler kräver att frågan hämtar korten i
-# flera omgångar.
+# under ett personligt konto fungerar inte. Boarden har färre än 100 kort; fler kräver att frågan
+# hämtar korten i flera omgångar.
 BOARDEN = """
 query($agare: String!, $nummer: Int!) {
   organization(login: $agare) {
