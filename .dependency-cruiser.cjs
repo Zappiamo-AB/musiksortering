@@ -3,7 +3,8 @@
 //
 // Strukturen: `src/<kontext>/{doman,tillampning,adaptrar}/`, kontextens publicerade modul
 // `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i `src/gemensamt/`.
-// Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
+// Adaptrarna når bara den egna kontexten och `src/gemensamt/index.ts`, inte andra kontexters
+// publicerade moduler. Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
 //
 // Filen är kontraktet som kontrollen tillämpar. Ett brott rättas genom att flytta koden eller
 // vända beroendet med en port, inte genom att ändra reglerna.
@@ -31,6 +32,18 @@ module.exports = {
       severity: "error",
       from: { path: "^src/([^/]+)/tillampning/" },
       to: { path: "^src/$1/adaptrar/", dependencyTypesNot: TYPIMPORTER },
+    },
+    {
+      name: "adaptrar-beror-bara-pa-egen-kontext-och-gemensamt",
+      comment:
+        "Adaptrarna importerar bara kontextens egna doman, tillampning och adaptrar och src/gemensamt/index.ts, inte andra kontexter.",
+      severity: "error",
+      from: { path: "^src/([^/]+)/adaptrar/", pathNot: "^src/ingangar/" },
+      to: {
+        path: "^src/",
+        pathNot: ["^src/$1/(doman|tillampning|adaptrar)/", "^src/gemensamt/index\\.ts$"],
+        dependencyTypesNot: TYPIMPORTER,
+      },
     },
     {
       name: "bara-publicerade-moduler",
