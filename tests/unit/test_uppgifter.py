@@ -648,6 +648,10 @@ TABELLEN = [
     pytest.param("Klara uppgifter T1", False, True, id="utan_kolon"),
     pytest.param("klara uppgifter: T1", True, False, id="sma_bokstaver"),
     pytest.param("Rättar raden **Klara uppgifter** i mallen.", False, False, id="mitt_i_mening"),
+    pytest.param("2. Klara uppgifter: T1", False, True, id="numrerad_lista"),
+    pytest.param(
+        "Klara uppgifterna i Fas 2 bockades av för hand.", False, False, id="langre_ord"
+    ),
     pytest.param(_mallens_rad(), False, False, id="mallens_rad_tom"),
     pytest.param("<!-- Klara uppgifter: T1 -->", False, False, id="bara_i_html_kommentar"),
     pytest.param("", False, False, id="ingen_rad"),
@@ -694,14 +698,15 @@ def test_bocka_av_varnar_en_gang_for_varje_rad_som_inte_kanns_igen(tmp_path: Pat
 
 
 # Regeln i specs/001-arbetssatt/tasks.md, Phase 3: en rad nämner "Klara uppgifter" när den
-# börjar med orden efter blanksteg, `-`, `*`, `+`, `>`, `#`, `1.` och `**`, utan hänsyn till
-# skiftläget. Påhittade rader i fel form efter de tecken som tabellen inte prövar.
+# börjar med orden efter blanksteg, `-`, `*`, `+`, `>`, `#`, ett nummer med punkt (`1.`, `2.`,
+# `10.`) och `**`, utan hänsyn till skiftläget. Påhittade rader i fel form efter de tecken som tabellen inte prövar.
 FEL_FORM_EFTER_TECKEN = [
     pytest.param("  Klara uppgifter: T1", id="blanksteg"),
     pytest.param("* Klara uppgifter: T1", id="stjarna"),
     pytest.param("+ Klara uppgifter: T1", id="plus"),
     pytest.param("> Klara uppgifter: T1", id="citat"),
     pytest.param("1. Klara uppgifter: T1", id="numrerad_lista"),
+    pytest.param("10. Klara uppgifter: T1", id="numrerad_lista_tva_siffror"),
     pytest.param("**Klara uppgifter** T1", id="fetstil_utan_kolon"),
     pytest.param("> klara uppgifter: T1", id="citat_sma_bokstaver"),
 ]
