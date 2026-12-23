@@ -1,0 +1,18 @@
+[
+  {
+    "commit": "1b5dd38a70855348f75de49aec827a0c4ca3a27f",
+    "datum": "2026-12-23",
+    "pr": 28,
+    "matt": {
+      "tackning": null,
+      "tackning_alla": null,
+      "scenarier_med_test": null,
+      "luckor": null,
+      "avvikelser": null,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  }
+]
