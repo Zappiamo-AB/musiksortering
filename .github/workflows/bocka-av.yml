@@ -12,6 +12,7 @@
 # I samma commit lägger jobbet till en rad i docs/matt/historik.json med måtten från PR:ens sista
 # körning av CI (artefakten matt, beslut R8), också när PR:en inte bockar av någon uppgift.
 # Saknas artefakten, eller går måtten inte att läsa, får historiken ingen rad, med en notis.
+# Står merge-commiten redan i historiken hoppas raden över, så en omkörning ger inga dubbletter.
 #
 # Jobbet framdrift skriver sedan klara/alla uppgifter i varje fas-issue och sist i titeln,
 # så att framdriften syns där issuen visas, till exempel på korten i Orca.

@@ -15,7 +15,8 @@ varning på stderr. `nasta` skriver ändå ut ett id, och `scripts/konflikter.py
 efter merge.
 
 `bocka-av` körs av `.github/workflows/bocka-av.yml` efter merge. Den läser raden
-`Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`) och bockar av uppgifterna
+`Klara uppgifter: T169, T170` i PR-texten (miljövariabeln `PR_TEXT`), med eller utan `**` som i
+PR-mallen (`**Klara uppgifter:** T169, T170`), och bockar av uppgifterna
 i `specs/*/tasks.md`. Bara arbetsflödet skriver avbockningar, så de kan inte ge konflikter:
 
     PR_TEXT="Klara uppgifter: T169" python3 scripts/uppgifter.py bocka-av
@@ -49,7 +50,8 @@ UPPGIFTSRAD = re.compile(r"^- \[[ Xx]\] (T\d+)\b", re.MULTILINE)
 TASKS_FIL = re.compile(r"specs/[^/]+/tasks\.md")
 TASKS_FIL_I_DIFF = re.compile(r"^\+\+\+ b/(specs/[^/]+/tasks\.md)$", re.MULTILINE)
 OPPEN_UPPGIFT = r"^- \[ \] {id}\b"
-KLARA_RAD = re.compile(r"^Klara uppgifter:(.*)$", re.MULTILINE | re.IGNORECASE)
+# Med eller utan `**`, som i PR-mallen (`.github/pull_request_template.md`).
+KLARA_RAD = re.compile(r"^(?:\*\*)?Klara uppgifter:(?:\*\*)?(.*)$", re.MULTILINE | re.IGNORECASE)
 UPPGIFTS_ID = re.compile(r"\bT\d+\b")
 AVSNITT_I_ISSUE = re.compile(r'avsnittet "([^"]+)"')
 SPEC_I_TITEL = re.compile(r"^\[(\d{3})\]")
@@ -208,7 +210,8 @@ def nasta_id(*kallor: set[str]) -> str:
 
 
 def klara_uppgifter(pr_text: str) -> list[str]:
-    """Id:n på raderna `Klara uppgifter: ...` i PR-texten, i den ordning de står."""
+    """Id:n på raderna `Klara uppgifter: ...` i PR-texten, med eller utan `**`, i den ordning
+    de står."""
     id_lista: list[str] = []
     for rad in KLARA_RAD.findall(pr_text):
         id_lista += [id_ for id_ in UPPGIFTS_ID.findall(rad) if id_ not in id_lista]
