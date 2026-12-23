@@ -62,12 +62,26 @@ motivering (III). Issue #9.
 
 8. **Lint för Python** (ägarens beslut 2026-12-24, #35): ruff 0.17.8, låst som pytest
    (`uv run --no-project --with ruff==0.17.8`), med ruffs standardregler och radlängd 100 i
-   `ruff.toml`. Standardreglerna är förvalet i
-   just den versionen (bland annat E, F, I, UP, B, EXE, ISC och FLY), så en ny version kan ge nya
-   fynd. Regeln för radlängd (E501) är inte en standardregel och väljs till uttryckligen. `make pythonlint` lintar alla Python-filer i repot, och `make check` kör målet
-   på samma villkor som `pythonprov`. I CI kör jobbet *verktyg* linten, eftersom det redan har
-   `uv`. Dependabot följer inte versionen, precis som pytest. Formateringen (`ruff format`)
-   ingår inte, den står som en egen issue.
+   `ruff.toml`. Standardreglerna är förvalet i just den versionen (bland annat E, F, I, UP, B,
+   EXE, ISC och FLY), så en ny version kan ge nya fynd. Regeln för radlängd (E501) är inte en
+   standardregel och väljs till uttryckligen. `make pythonlint` lintar alla Python-filer i
+   repot, och `make check` kör målet på samma villkor som `pythonprov`. I CI kör jobbet
+   *verktyg* linten, eftersom det redan har `uv`. Dependabot följer inte versionen, precis som
+   pytest. Formateringen (`ruff format`) ingår inte, den står som en egen issue (#38).
+9. **Python 3.12 eller nyare** för arbetssättets skript och hookar (ägarens beslut 2026-12-24,
+   #35). Kravet på macOS `/usr/bin/python3` (3.9) släpps, utan undantag: 3.9 får inga
+   säkerhetsrättelser, löftet kontrollerades inte i CI och var redan brutet
+   (`scripts/uppgifter.py` och `scripts/konflikter.py` gick inte att läsa in med 3.9).
+   - `python3` först i PATH ska vara 3.12 eller nyare. `make install` och `make check`
+     kontrollerar det först och stannar med ett fel som säger vad som saknas.
+   - `ruff.toml` har `target-version = "py312"`.
+   - Den autonoma starten (`agent/start.sh`, `agent/i_sandladan.sh`) anropar tolken med fast
+     sökväg, `/opt/homebrew/bin/python3.12 -E -s`, i stället för `/usr/bin/python3`, och
+     avbryter om den saknas. Den fasta sökvägen och `-E -s` finns kvar så att PATH och
+     miljövariabler inte kan byta tolk. Skillnaden mot förut: `/opt/homebrew` ägs av
+     användaren, inte av systemet, så skyddet bygger på att sandlådan inte ger sessionen
+     skrivrätt där.
+   - Projektmallen får samma ändring genom en issue i Zappiamo-AB/projektmall.
 
 Underlag, kontrollerat 2026-12-22:
 
@@ -77,6 +91,7 @@ Underlag, kontrollerat 2026-12-22:
 | Vitest | 5.1.2 kräver Node `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0` | npm |
 | ESLint | 10.17.0 kräver Node `^20.19.0 \|\| ^22.13.0 \|\| >=24` | npm |
 | Node 24 | v24.24.0 senaste | nodejs.org/dist/index.json |
+| Python | Ägarens Mac: `python3` först i PATH är 3.12.3 (Anaconda), `/opt/homebrew/bin/python3.12` är 3.12.16, `/usr/bin/python3` är 3.9.6. CI: `ubuntu-latest` (24.04) har 3.12.3. Ruff med `py312` gav inga nya fynd (2026-12-24) | kontrollerat lokalt, actions/runner-images `images/ubuntu/Ubuntu2404-Readme.md` |
 | ruff | 0.17.8 senaste, publicerad 2026-12-17. Standardreglerna och radlängd 100 gav 14 fynd i repot (2026-12-24) | pypi.org/pypi/ruff/json, provkört lokalt |
 | Ägarens maskin | nvm.fish finns, Node 24 är inte installerat (`nvm install 24`) | kontrollerat lokalt |
 

@@ -57,7 +57,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] Automatisk borttagning av grenar efter merge
 - [ ] CodeScene kopplat, MCP installerad och sessionen omstartad. Kontrollera att CodeScene stöder projektets språk
 - [ ] `Makefile` med `install`, `check`, `test` och `e2e`, oavsett språk
-- [ ] `python3` finns för arbetssättets hookar, och `tests/unit/test_*skydd*.py` är gröna
+- [ ] `python3` först i PATH är 3.12 eller nyare för arbetssättets hookar (R9 punkt 9), och `tests/unit/test_*skydd*.py` är gröna
 - [ ] `.claude/omraden.json` har testfilernas mönster för det valda språket
 - [ ] Projektboard med fälten Status, Spec, Prioritet och Framdrift, och platshållarna i `.claude/agents/efterarbetare.md` ifyllda
 - [ ] Budgetlarm skapat
