@@ -34,13 +34,13 @@ Starten (`agent/i_sandladan.sh`) kopplar in hooken från klonen av `main`, tills
 Stop-hooken `scripts/agentstopp.py`, med
 `claude --setting-sources project --settings "$(agentskydd.py installningar <worktree> <logg>)"`.
 Skriptet körs alltså aldrig från worktreen, och sessionens egna användarinställningar läses
-inte. Det använder bara standardbiblioteket och körs med datorns egen `python3`.
+inte. Det använder bara standardbiblioteket och körs med `/opt/homebrew/bin/python3.12 -E -s`
+(R9 punkt 9).
 
 Starten skriver också sessionens `.claude.json` med `agentskydd.py betrodda <worktree>`
 (`scripts/agentbetrodda.py`).
 """
 
-# Datorns egen `python3` på macOS är 3.9.
 from __future__ import annotations
 
 import dataclasses
@@ -78,7 +78,9 @@ from agentsession import (
 )
 from agentskyddat import PROJEKT, PROJEKTFEL, skyddade_monster
 
-SYSTEMETS_PYTHON = "/usr/bin/python3"
+# Hookarna körs med samma tolk och sökväg som starten (R9 punkt 9), och samma som
+# `SESSIONENS_PYTHON` i `scripts/agentprofil.py`. Sandlådan ger inte sessionen skrivrätt där.
+SESSIONENS_PYTHON = "/opt/homebrew/bin/python3.12"
 # `-E` och `-s` gör att python inte läser `PYTHONPATH` och liknande ur miljön. Katalogen som
 # skriptet ligger i (klonens `scripts/`) är kvar i sökvägen, så att modulerna hittar varandra.
 PYTHONFLAGGOR = ("-E", "-s")
@@ -90,7 +92,7 @@ STOPP_TIDSGRANS = GRANS_MINUTER * 60 + 60
 # flaggor och utan variabler framför, och worktreens egen kopia av skriptet, som är
 # skrivskyddad i sandlådan. Annars kunde ett eget skript med samma namn köras efter 30 minuter.
 SKRIPT_I_WORKTREEN = "scripts/agentskydd.py"
-PYTHON = frozenset({"python3", SYSTEMETS_PYTHON})
+PYTHON = frozenset({"python3", SESSIONENS_PYTHON})
 # Samma lista som `CS_ENABLED_TOOLS` i `scripts/agentprofil.py`. Ett test håller dem lika.
 CODESCENE_VERKTYG = (
     "code_health_review",
@@ -762,7 +764,7 @@ def hookkommando(skriptfil: Path, handelse: str, plats: Plats) -> str:
     2026-12-13). Kommandot svarar 2 om skriptet kraschar eller inte startar, annars hade
     Claude Code släppt igenom.
     """
-    delar = [SYSTEMETS_PYTHON, *PYTHONFLAGGOR, str(skriptfil), handelse]
+    delar = [SESSIONENS_PYTHON, *PYTHONFLAGGOR, str(skriptfil), handelse]
     return f"{shlex.join([*delar, *dataclasses.astuple(plats)])} || exit {NEKA}"
 
 

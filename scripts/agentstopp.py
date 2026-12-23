@@ -14,7 +14,7 @@ Starten kopplar in skriptet från klonen av `main` med inställningarna från
 egen `python3`.
 """
 
-# Datorns egen `python3` på macOS är 3.9.
+# Sessionen kör skriptet med `/opt/homebrew/bin/python3.12 -E -s` (R9 punkt 9).
 from __future__ import annotations
 
 import os

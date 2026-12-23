@@ -12,7 +12,7 @@ behövs. Resultatet skrivs som JSON på stdout, i formatet som `scripts/arkitekt
     python3 scripts/adaptrar/python_beroenden.py --kontexter src/exempel [--rot KATALOG]
 """
 
-# Grindarna ska gå att köra med macOS `/usr/bin/python3`, som är Python 3.9.
+# Grindarna körs med `python3` först i PATH, Python 3.12 eller nyare (R9 punkt 9).
 from __future__ import annotations
 
 import argparse

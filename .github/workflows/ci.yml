@@ -2,8 +2,8 @@
 #
 # Två jobb med fasta namn, så att rulesetet kan kräva dem:
 # - "Arbetssättets verktyg" kör lint för Python (beslut R9 punkt 8) och proven för hookarna och
-#   skripten i scripts/ med Python, oavsett projektets språk (beslut R1). Proven kontrollerar också att uppgifts-id:na är unika i alla
-#   specs/*/tasks.md (beslut R5).
+#   skripten i scripts/ med Python, oavsett projektets språk (beslut R1). Proven kontrollerar
+#   också att uppgifts-id:na är unika i alla specs/*/tasks.md (beslut R5).
 # - "Projektets kontroller" kör `make check`, som är projektets gemensamma gränssnitt för lint,
 #   typkontroll, arkitektur och tester, med Node från .nvmrc och paketen från package-lock.json
 #   (beslut R9). Lint för Python och hookarnas Python-prov hoppas över där, eftersom det första
@@ -69,7 +69,8 @@ jobs:
           node-version-file: .nvmrc
       - name: npm ci
         run: npm ci
-      # Hookarnas Python-prov körs redan i jobbet Arbetssättets verktyg (beslut R9 punkt 6).
+      # Lint för Python och hookarnas Python-prov körs redan i jobbet Arbetssättets verktyg, så
+      # PYTHONPROV=nej hoppar över båda (beslut R9 punkt 6 och 8).
       - name: make check
         run: |
           if [ -f Makefile ] && grep -q '^check:' Makefile; then

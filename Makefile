@@ -8,6 +8,9 @@
 # Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
 # `make check PYTHONPROV=nej`.
+#
+# `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
+# eller nyare (R9 punkt 9).
 
 NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
@@ -23,11 +26,16 @@ GRANS_PYTHONPROV := 180
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: install format formatkontroll typkontroll lint arkitektur test e2e pythonlint pythonprov check \
+.PHONY: pythonversion install format formatkontroll typkontroll lint arkitektur test e2e pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
-install:  ## De låsta beroendena ur package-lock.json
+pythonversion:  ## python3 först i PATH ska vara Python 3.12 eller nyare (R9 punkt 9)
+	@python3 -c 'import sys; sys.exit(sys.version_info < (3, 12))' || { \
+	  echo "python3 först i PATH är $$(python3 --version 2>&1), men skripten kräver Python 3.12 eller nyare (R9 punkt 9)." >&2; \
+	  exit 1; }
+
+install: pythonversion  ## De låsta beroendena ur package-lock.json
 	npm ci
 
 format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier
@@ -70,7 +78,7 @@ pythonlint:  ## Lint för repots Python-filer med ruff
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
 
-check: formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+check: pythonversion formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
 
 # Grindarna (docs/grindar.md). Arkitekturgrinden står i check sedan config/grindar.json fick
 # avsnittet arkitektur (R8 punkt 8). Täckningen och kravmatrisen kommer i #11 (R9 punkt 7).

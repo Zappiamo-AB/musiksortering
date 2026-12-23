@@ -4,7 +4,8 @@
     python3 scripts/tidsgrans.py <sekunder> -- <kommando> [argument ...]
 
 macOS saknar GNU `timeout`, så Makefile sätter den totala gränsen på testkommandona med det
-här skriptet. Det använder bara standardbiblioteket och fungerar med Python 3.9.
+här skriptet. Det använder bara standardbiblioteket och kräver Python 3.12 eller nyare
+(R9 punkt 9).
 
 - Kommandot ärver stdin, stdout och stderr.
 - Hinner kommandot klart inom gränsen svarar skriptet med kommandots egen slutkod.
