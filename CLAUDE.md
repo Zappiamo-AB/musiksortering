@@ -182,7 +182,9 @@ kopierar dem inte.
   `efterarbetare`: till Tasks när fasen eller uppgifterna läggs i `tasks.md`, till Implement
   vid första commiten med kod eller tester och till Review när PR:en öppnas. `/speckit-analyze`
   körs mot `research.md` och `tasks.md` före implementationen.
-- Så länge boardens inbyggda arbetsflöden (#7) inte är påslagna flyttar `efterarbetare` kortet
-  till Review också när PR:en länkar issuen med `Closes #n`.
+- Tills #7 är klar kontrollerar `efterarbetare` att kortet står på Review när PR:en har öppnats,
+  också när PR:en länkar issuen med `Closes #n`, och flyttar kortet om det inte står där.
+  Arbetsflödet "Pull request linked to issue" är påslaget (2026-12-23) och flyttade kortet i #32,
+  men ett kort har tidigare blivit kvar.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->
