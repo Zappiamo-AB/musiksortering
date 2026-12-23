@@ -526,3 +526,50 @@ def test_worktree_som_saknar_en_specs_tasks_hoppas_over_med_varning(repo: Repo) 
     svar = _nasta(repo, SPEC_002)
     assert (svar.stdout.strip(), svar.returncode) == ("T241", 0), svar.stderr
     assert svar.stderr != ""
+
+
+# --- Kommandot bocka-av med PR-mallens rad (#31) ------------------------------------------
+
+PR_MALLEN = ROT / ".github" / "pull_request_template.md"
+KLARA_I_MALLEN = "**Klara uppgifter:**"
+
+
+def _mallens_rad_med(id_text: str) -> str:
+    """Raden `**Klara uppgifter:** <!-- ... -->` ur PR-mallen, med id:n i stället för
+    kommentaren, som ägaren fyller i den."""
+    rad = next(
+        rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN)
+    )
+    return rad[: rad.index("<!--")] + id_text
+
+
+def _rad_utan_fetstil(id_text: str) -> str:
+    return _mallens_rad_med(id_text).replace("**", "")
+
+
+def _bocka_av_med(katalog: Path, pr_text: str) -> subprocess.CompletedProcess[str]:
+    """Kör `uppgifter.py bocka-av` som *Bocka av* gör, med PR-texten i `PR_TEXT`."""
+    return subprocess.run(
+        (sys.executable, str(SKRIPT), "bocka-av"),
+        cwd=katalog,
+        env=os.environ | {"PR_TEXT": pr_text},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    "klara_raden", [_mallens_rad_med, _rad_utan_fetstil], ids=["mallens_rad", "utan_fetstil"]
+)
+def test_bocka_av_bockar_av_uppgifterna_pa_raden_klara_uppgifter(
+    tmp_path: Path, klara_raden: Callable[[str], str]
+) -> None:
+    """PR-mallens rad `**Klara uppgifter:** ...` och raden utan `**` bockar båda av (#31)."""
+    _skriv(tmp_path, SPEC_002, TASKS_002)
+    pr_text = f"## Vad och varför\n\nNågot.\n\n{klara_raden('T236')}\n**Issue:** Refs #31\n"
+
+    svar = _bocka_av_med(tmp_path, pr_text)
+
+    assert svar.returncode == 0, svar.stderr
+    assert "- [X] T236 Den högsta i spec 002" in (tmp_path / SPEC_002).read_text(), svar.stdout

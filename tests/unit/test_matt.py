@@ -408,6 +408,34 @@ def test_kommandot_historik_skapar_historiken_med_den_forsta_raden(
     ]
 
 
+def _kor_historik_som_bocka_av(rot: Path, commit: str) -> subprocess.CompletedProcess[str]:
+    """Kör `matt.py historik` i en egen process, som *Bocka av* gör, så att slutkoden syns."""
+    kommando = [sys.executable, str(SKRIPTET), "--rot", str(rot), "historik"]
+    argument = ["--matten", str(_skriv_matten(rot)), "--commit", commit]
+    return subprocess.run(
+        [*kommando, *argument, "--datum", "2026-12-23", "--pr", "152"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_kommandot_historik_hoppar_over_en_merge_commit_som_redan_star_i_historiken(
+    tmp_path: Path,
+) -> None:
+    """*Bocka av* kan köras om för samma merge (#31): historiken är då oförändrad, kommandot
+    säger att raden hoppades över och slutar med slutkoden 0."""
+    fil = _historiken_i(tmp_path)
+    fil.write_text(json.dumps(_historik(2), indent=2), encoding="utf-8")
+    fore = fil.read_bytes()
+
+    resultat = _kor_historik_som_bocka_av(tmp_path, _historik(2)[-1]["commit"])
+
+    assert resultat.returncode == 0, resultat.stderr
+    assert fil.read_bytes() == fore, json.loads(fil.read_text(encoding="utf-8"))[-1]
+    assert "hoppa" in (resultat.stdout + resultat.stderr).lower(), resultat.stdout
+
+
 def test_samma_tackning_pa_main_och_i_pr_en_ger_ingen_skillnad() -> None:
     historiken = [_rad(1, MAIN_MATTEN | {"tackning": 87.4})]
 
