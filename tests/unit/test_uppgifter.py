@@ -1,6 +1,7 @@
 """Skriptet som delar ut uppgifts-id och bockar av uppgifter efter merge (beslut R5)."""
 
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable
@@ -573,3 +574,50 @@ def test_bocka_av_bockar_av_uppgifterna_pa_raden_klara_uppgifter(
 
     assert svar.returncode == 0, svar.stderr
     assert "- [X] T236 Den högsta i spec 002" in (tmp_path / SPEC_002).read_text(), svar.stdout
+
+
+def _mallens_rad() -> str:
+    """Raden `**Klara uppgifter:** <!-- ... -->` ur PR-mallen, orörd."""
+    return next(
+        rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN)
+    )
+
+
+def _id_i_mallens_kommentar() -> list[str]:
+    """Platshållarnas id i kommentaren på mallens rad, till exempel `T001`."""
+    rad = _mallens_rad()
+    return re.findall(r"T\d+", rad[rad.index("<!--") :])
+
+
+def _mallens_rad_med_id_fore_kommentaren() -> str:
+    """Mallens rad där ägaren har skrivit `T236` före kommentaren och låtit den stå kvar."""
+    return _mallens_rad().replace("<!--", "T236 <!--", 1)
+
+
+def _avbockade(text: str) -> list[str]:
+    return re.findall(r"^- \[X\] (T\d+)", text, re.MULTILINE)
+
+
+def _uppgifter_med_kommentarens_id() -> str:
+    """Påhittade uppgifter där T236 och id:n ur mallens kommentar är öppna."""
+    oppna = "".join(f"- [ ] {id_} Platshållaren i mallen\n" for id_ in _id_i_mallens_kommentar())
+    return TASKS_002 + oppna
+
+
+@pytest.mark.parametrize(
+    ("klara_raden", "bockade"),
+    [(_mallens_rad, []), (_mallens_rad_med_id_fore_kommentaren, ["T236"])],
+    ids=["orord_mall", "id_fore_kommentaren"],
+)
+def test_bocka_av_bockar_inte_av_id_i_mallens_kommentar(
+    tmp_path: Path, klara_raden: Callable[[], str], bockade: list[str]
+) -> None:
+    """Id:t i mallens kommentar `<!-- T001 ... -->` är en platshållare och bockas inte av."""
+    assert _id_i_mallens_kommentar(), "mallens rad har inget id i kommentaren"
+    _skriv(tmp_path, SPEC_002, _uppgifter_med_kommentarens_id())
+    pr_text = f"## Vad och varför\n\nNågot.\n\n{klara_raden()}\n**Issue:** Refs #31\n"
+
+    svar = _bocka_av_med(tmp_path, pr_text)
+
+    assert svar.returncode == 0, svar.stderr
+    assert _avbockade((tmp_path / SPEC_002).read_text()) == ["T234", *bockade], svar.stdout
