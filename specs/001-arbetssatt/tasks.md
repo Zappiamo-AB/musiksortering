@@ -150,8 +150,8 @@ arbetssättets skript och hookar, utan undantag, och den autonoma starten med fa
 `/opt/homebrew/bin/python3.12` (R9 punkt 9).
 
 - [ ] T027 Prov i `tests/unit/` som visar att `make install` och `make check` stannar med ett
-      fel som nämner 3.12 när `python3` först i PATH är äldre än 3.12, och går vidare med 3.12
-      eller nyare; att `agent/start.sh` och `agent/i_sandladan.sh` anropar
+      fel som nämner 3.12 när `python3` först i PATH är äldre än 3.12, och går vidare med
+      3.12 eller nyare; att `agent/start.sh` och `agent/i_sandladan.sh` anropar
       `/opt/homebrew/bin/python3.12 -E -s` och inte `/usr/bin/python3`, och att starten avbryter
       med ett tydligt fel när den tolken saknas; att hookkommandona som
       `scripts/agentskydd.py` skriver till sessionen och proxyns kommando för

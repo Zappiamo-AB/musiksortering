@@ -59,9 +59,9 @@ Underlag, kontrollerat 2026-12-22:
 | Drive push-aviseringar | Kräver HTTPS. En kanal för `changes` gäller högst en vecka och förnyas inte automatiskt | developers.google.com/workspace/drive/api/guides/push |
 
 Domänkodens språk är skilt från arbetssättets verktyg. Hookar och annan infrastruktur för
-arbetssättet är skrivna i Python med bara standardbiblioteket och kräver `python3` 3.12 eller nyare på
-maskinen (R9 punkt 9), oavsett domänkodens språk. `Makefile` är det gemensamma gränssnittet (`install`, `check`, `test`,
-`e2e`).
+arbetssättet är skrivna i Python med bara standardbiblioteket och kräver `python3` 3.12 eller
+nyare på maskinen (R9 punkt 9), oavsett domänkodens språk. `Makefile` är det gemensamma
+gränssnittet (`install`, `check`, `test`, `e2e`).
 
 **Licens**: All rätt förbehålls (Zappiamo AB). Repot är publikt men har ingen öppen licens
 (ägarens beslut 2026-12-22).
