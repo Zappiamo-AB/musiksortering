@@ -177,5 +177,14 @@ kopierar dem inte.
 - En uppstartslapp som får uppgifter i `specs/001-arbetssatt/tasks.md` är själv fas-kortet:
   titeln blir `[001] Fas N: …` och texten hänvisar till `avsnittet "Phase N: …"`, så att
   `bocka-av.yml` skriver framdriften i den.
+- Uppstartslapparna (`specs/001-arbetssatt`, med `research.md` i stället för spec och plan) kör
+  inte specify, clarify och plan. Huvudagenten flyttar ändå fas-kortet genom kolumnerna med
+  `efterarbetare`: till Tasks när fasen eller uppgifterna läggs i `tasks.md`, till Implement
+  vid första commiten med kod eller tester och till Review när PR:en öppnas. `/speckit-analyze`
+  körs mot `research.md` och `tasks.md` före implementationen.
+- Tills #7 är klar kontrollerar `efterarbetare` att kortet står på Review när PR:en har öppnats,
+  också när PR:en länkar issuen med `Closes #n`, och flyttar kortet om det inte står där.
+  Arbetsflödet "Pull request linked to issue" är påslaget (2026-12-23) och flyttade kortet i #32,
+  men ett kort har tidigare blivit kvar.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->

@@ -6,7 +6,8 @@ skriver en kommentar på PR:en med en tabell och trendgrafer i Mermaid. Kommenta
 markör, så att nästa push uppdaterar samma kommentar. *Bocka av* lägger efter varje merge till
 en rad i `docs/matt/historik.json` med måtten från PR:ens sista körning. Ett mått som saknas är
 `null` och står som "saknas". Måtten kommer från PR:ens kod, så bara tal och `null` för de
-kända måtten tas emot.
+kända måtten tas emot. Står merge-commiten redan i historiken hoppas raden över, så att
+*Bocka av* kan köras om utan dubbletter.
 
 Kommandona:
 
@@ -231,10 +232,13 @@ def las_historiken(fil: Path) -> list[dict[str, Any]]:
     return historiken
 
 
-def lagg_till_i_historiken(fil: Path, **raden: Any) -> None:
+def lagg_till_i_historiken(fil: Path, **raden: Any) -> bool:
     """Lägger till en rad i historiken. Raden anges med nyckelorden `commit` (merge-commiten),
-    `datum`, `pr` (PR:ens nummer) och `matten`."""
+    `datum`, `pr` (PR:ens nummer) och `matten`. Står merge-commiten redan i historiken är
+    filen oförändrad och svaret False."""
     historiken = las_historiken(fil)
+    if any(rad["commit"] == raden["commit"] for rad in historiken):
+        return False
     historiken.append(
         {
             "commit": raden["commit"],
@@ -245,6 +249,7 @@ def lagg_till_i_historiken(fil: Path, **raden: Any) -> None:
     )
     fil.parent.mkdir(parents=True, exist_ok=True)
     fil.write_text(json.dumps(historiken, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return True
 
 
 # --- Kommandona ------------------------------------------------------------------
@@ -281,13 +286,15 @@ def _kor_kommentar_id(args: argparse.Namespace) -> None:
 
 
 def _kor_historik(args: argparse.Namespace) -> None:
-    lagg_till_i_historiken(
+    tillagd = lagg_till_i_historiken(
         args.rot / HISTORIKEN,
         commit=args.commit,
         datum=args.datum,
         pr=args.pr,
         matten=las_matten(args.matten),
     )
+    if not tillagd:
+        print(f"Merge-commiten {args.commit} står redan i historiken. Raden hoppades över.")
 
 
 def tolken() -> argparse.ArgumentParser:
