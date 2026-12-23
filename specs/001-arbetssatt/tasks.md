@@ -133,3 +133,14 @@ förgranskningen). Orden mitt i en mening och ett längre ord som "uppgifterna" 
 - [ ] T018 `KLARA_RAD` i `scripts/uppgifter.py` godtar också kolonet utanför fetstilen, och
       kommentaren och docstringen nämner formen (#33)
 - [ ] T019 `bocka-av` i `scripts/uppgifter.py` skriver varningen enligt tabellen ovan (#33)
+
+Tillägg efter agentgranskningen av #35 (ägarens beslut 2026-12-24): lint för Python med ruff,
+utan formatering (R9 punkt 8).
+
+- [ ] T022 Prov i `tests/unit/` som visar att `make pythonlint` blir röd på en påhittad
+      Python-fil med ett lintfel och en rad över 100 tecken, och grön utan dem, och att
+      `make check` kör `pythonlint` på samma villkor som `pythonprov` (R9 punkt 8)
+- [ ] T023 `ruff.toml`, målet `pythonlint` i `Makefile` och steget i jobbet *verktyg* i
+      `.github/workflows/ci.yml`, med ruff 0.17.8 (R9 punkt 8)
+- [ ] T024 De befintliga fynden i repots Python-filer rättas, så att `make pythonlint` och
+      `make check` är gröna (R9 punkt 8)

@@ -60,6 +60,13 @@ motivering (III). Issue #9.
 7. **Grindarnas mål** i `Makefile` följer `docs/grindar.md` men står utanför `check` tills
    `config/grindar.json` finns (#10, #11).
 
+8. **Lint för Python** (ägarens beslut 2026-12-24, #35): ruff 0.17.8, låst som pytest
+   (`uv run --no-project --with ruff==0.17.8`), med ruffs standardregler och radlängd 100 i
+   `ruff.toml`. `make pythonlint` lintar alla Python-filer i repot, och `make check` kör målet
+   på samma villkor som `pythonprov`. I CI kör jobbet *verktyg* linten, eftersom det redan har
+   `uv`. Dependabot följer inte versionen, precis som pytest. Formateringen (`ruff format`)
+   ingår inte, den står som en egen issue.
+
 Underlag, kontrollerat 2026-12-22:
 
 | Vad | Iakttagelse | Källa |
@@ -68,6 +75,7 @@ Underlag, kontrollerat 2026-12-22:
 | Vitest | 5.1.2 kräver Node `^22.12.0 \|\| ^24.0.0 \|\| >=26.0.0` | npm |
 | ESLint | 10.17.0 kräver Node `^20.19.0 \|\| ^22.13.0 \|\| >=24` | npm |
 | Node 24 | v24.24.0 senaste | nodejs.org/dist/index.json |
+| ruff | 0.17.8 senaste, publicerad 2026-12-17. Standardreglerna och radlängd 100 gav 14 fynd i repot (2026-12-24) | pypi.org/pypi/ruff/json, provkört lokalt |
 | Ägarens maskin | nvm.fish finns, Node 24 är inte installerat (`nvm install 24`) | kontrollerat lokalt |
 
 **Alternativ som övervägdes**:
