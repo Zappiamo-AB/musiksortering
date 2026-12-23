@@ -384,6 +384,19 @@ def test_make_arkitektur_blir_rod_nar_adaptrar_importerar_en_annan_kontext(
         pytest.param(
             TYPIMPORT_FRAN_KOMPOSITIONSROTEN, id="kontext importerar en typ ur kompositionsroten"
         ),
+    ],
+)
+def test_make_arkitektur_ar_gron_utan_brott_och_nar_brottet_bara_ar_en_typimport(
+    tmp_path: Path, brott: Brott
+) -> None:
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
         pytest.param(ADAPTRAR_IMPORTERAR_EGEN_DOMAN, id="adaptrar importerar egen doman"),
         pytest.param(
             ADAPTRAR_IMPORTERAR_EGEN_TILLAMPNING, id="adaptrar importerar egen tillampning"
@@ -401,9 +414,10 @@ def test_make_arkitektur_blir_rod_nar_adaptrar_importerar_en_annan_kontext(
         ),
     ],
 )
-def test_make_arkitektur_ar_gron_utan_brott_och_nar_brottet_bara_ar_en_typimport(
+def test_make_arkitektur_ar_gron_nar_adaptrar_importerar_det_de_far(
     tmp_path: Path, brott: Brott
 ) -> None:
+    """Regeln `adaptrar-beror-bara-pa-egen-kontext-och-gemensamt` släpper importen (T020)."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
