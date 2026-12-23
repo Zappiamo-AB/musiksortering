@@ -376,6 +376,51 @@ def test_nono_godkanner_profilen(tmp_path: Path) -> None:
     assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
+# Starten kör skripten med /opt/homebrew/bin/python3.12, och skyddet mot att sessionen byter
+# tolk bygger på att den inte får skriva där (R9 punkt 9).
+HOMEBREW = "/opt/homebrew"
+SKRIVRATTER = ("allow", "write", "allow_file", "write_file")
+
+
+def _ger_skrivratt_under_homebrew(sokvag: str) -> bool:
+    """Sant för `/opt/homebrew`, en sökväg under den och en katalog ovanför den, som `/opt`."""
+    ovanfor = HOMEBREW.startswith(sokvag.rstrip("/") + "/")
+    return sokvag == HOMEBREW or sokvag.startswith(HOMEBREW + "/") or ovanfor
+
+
+def _skrivbara_i_profilen() -> list[str]:
+    filsystem = _profil()["filesystem"]
+    assert isinstance(filsystem, dict)
+    return [sokvag for nyckel in SKRIVRATTER for sokvag in filsystem.get(nyckel, [])]
+
+
+def test_profilen_ger_inte_skrivratt_under_opt_homebrew() -> None:
+    skrivbara = _skrivbara_i_profilen()
+    assert not [s for s in skrivbara if _ger_skrivratt_under_homebrew(s)], skrivbara
+
+
+def _skrivbara_enligt_nono(katalog: Path) -> list[str]:
+    """Sökvägarna som nonos upplösta profil, med bas och grupper, ger skrivrätt till."""
+    fil = katalog / "profil.json"
+    fil.write_text(json.dumps(_profil()))
+    svar = subprocess.run(
+        ("nono", "profile", "show", str(fil), "--format", "manifest"),
+        cwd=katalog,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    tillstand = json.loads(svar.stdout)["filesystem"]["grants"]
+    return [t["path"] for t in tillstand if t["access"] in ("write", "readwrite")]
+
+
+@pytest.mark.skipif(shutil.which("nono") is None, reason="nono är inte installerat")
+def test_nonos_upplosta_profil_ger_inte_skrivratt_under_opt_homebrew(tmp_path: Path) -> None:
+    skrivbara = _skrivbara_enligt_nono(tmp_path)
+    assert skrivbara, "nono gav inga skrivbara sökvägar alls"
+    assert not [s for s in skrivbara if _ger_skrivratt_under_homebrew(s)], skrivbara
+
+
 TJANSTEKONTOTS_VARIABLER = ("OP_SERVICE_ACCOUNT_TOKEN", "AGENT_TJANSTEKONTO_TOKEN")
 
 
