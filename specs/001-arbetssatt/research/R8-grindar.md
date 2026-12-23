@@ -40,6 +40,9 @@ Del av [research för 001-arbetssatt](../research.md).
    - Adaptern `scripts/adaptrar/typescript_beroenden.py` är skriven i Python med bara
      standardbiblioteket, som kärnan. Den kör dependency-cruiser med `npx --no-install` och
      översätter svaret till formatet i `docs/grindar.md`.
+   - `adaptrar` importerar bara kontextens egna `doman`, `tillampning` och `adaptrar` och
+     `src/gemensamt/index.ts`, inte andra kontexter, inte ens deras publicerade modul (ägarens
+     beslut 2026-12-23, #29).
    - Typimporter (`import type`) räknas inte som beroenden, varken i lagerreglerna eller i
      cyklerna, på samma sätt som Python-adaptern inte räknar importer under `TYPE_CHECKING`.
    - Dubbletterna letas bara i `src` (`.ts`) med grindens förvalda `min_tokens`.

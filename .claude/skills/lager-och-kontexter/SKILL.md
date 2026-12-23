@@ -25,7 +25,7 @@ R8 punkt 8). Fråga i den här ordningen:
    |-------|-----------|---------------|
    | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Standardbiblioteket, kontextens egen `doman` och `src/gemensamt/index.ts` |
    | `tillampning` | Användningsfall och portar (protokoll som adaptrarna uppfyller) | `doman`, och andra kontexter via deras publicerade modul |
-   | `adaptrar` | Externa tjänster, databaser, filer och HTTP ([PROJEKT: vilka]). Uppfyller portarna | `tillampning` och `doman` |
+   | `adaptrar` | Externa tjänster, databaser, filer och HTTP ([PROJEKT: vilka]). Uppfyller portarna | Kontextens egna `tillampning`, `doman` och `adaptrar` och `src/gemensamt/index.ts`, inte andra kontexter |
 
 3. **Kopplar koden ihop ett användningsfall med adaptrar?** Då hör den hemma i `src/ingangar/`
    (hanterare, kommandon, jobb, den lokala servern). Där ligger ingen affärslogik.

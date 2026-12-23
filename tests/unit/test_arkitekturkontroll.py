@@ -209,6 +209,75 @@ CYKEL_GENOM_EN_TYPIMPORT = _brott(
     ORDNING,
 )
 
+# Adaptrarna importerar bara kontextens egna doman, tillampning och adaptrar och
+# src/gemensamt/index.ts (ägarens beslut 2026-12-23, R8 punkt 8, #29).
+ADAPTRAR_IMPORTERAR_EN_ANNAN_KONTEXTS_PUBLICERADE_MODUL = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import { laggTill } from "../../bibliotek/index.js";',
+        "export const lagg = laggTill;",
+    )
+)
+ADAPTRAR_IMPORTERAR_ETT_INRE_LAGER_I_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import { ettSpar } from "../../bibliotek/doman/spar.js";',
+        "export const spar = ettSpar;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGEN_DOMAN = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettSpar } from "../doman/spar.js";',
+        "export const spar = ettSpar;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGEN_TILLAMPNING = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { laggTill } from "../tillampning/lagg-till.js";',
+        "export const lagg = laggTill;",
+    )
+)
+ADAPTRAR_IMPORTERAR_EGNA_ADAPTRAR = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettMinneslager } from "./minneslager.js";',
+        "export const lager = ettMinneslager;",
+    )
+)
+ADAPTRAR_IMPORTERAR_GEMENSAMT = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { ettId } from "../../gemensamt/index.js";',
+        "export const id = ettId;",
+    )
+)
+ADAPTRAR_IMPORTERAR_ETT_NPM_PAKET = _brott(
+    _fil(
+        "src/bibliotek/adaptrar/fillager.ts",
+        'import { Command } from "commander";',
+        "export const kommando = new Command();",
+    )
+)
+TYPIMPORT_I_ADAPTRAR_FRAN_EN_ANNAN_KONTEXT = _brott(
+    _fil(
+        "src/spellistor/adaptrar/bibliotekslager.ts",
+        'import type { Lager } from "../../bibliotek/index.js";',
+        "export type Bibliotekslager = Lager;",
+    )
+)
+# Kompositionsroten omfattas inte av lagren, också när en katalog där heter adaptrar.
+KOMPOSITIONSROTENS_ADAPTRAR_IMPORTERAR_KONTEXTERNA = _brott(
+    _fil(
+        "src/ingangar/adaptrar/koppla.ts",
+        'import { ettMinneslager } from "../../bibliotek/adaptrar/minneslager.js";',
+        'import { laggTill } from "../../bibliotek/index.js";',
+        'import { skapa } from "../../spellistor/index.js";',
+        "export const koppla = { ettMinneslager, laggTill, skapa };",
+    )
+)
+
 
 def _forutsattningarna() -> None:
     assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T008)"
@@ -281,6 +350,31 @@ def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> N
 @pytest.mark.parametrize(
     "brott",
     [
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_EN_ANNAN_KONTEXTS_PUBLICERADE_MODUL,
+            id="adaptrar importerar en annan kontexts publicerade modul",
+        ),
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_ETT_INRE_LAGER_I_EN_ANNAN_KONTEXT,
+            id="adaptrar importerar ett inre lager i en annan kontext",
+        ),
+    ],
+)
+def test_make_arkitektur_blir_rod_nar_adaptrar_importerar_en_annan_kontext(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Regeln `adaptrar-beror-bara-pa-egen-kontext-och-gemensamt` fäller brottet (T020)."""
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert "adaptrar-beror-bara-pa-egen-kontext-och-gemensamt" in utskrift, utskrift
+    assert brott.fil in utskrift, utskrift
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
         pytest.param(_brott(), id="utan brott"),
         pytest.param(TYPIMPORT_FRAN_ADAPTRAR, id="doman importerar en typ ur adaptrar"),
         pytest.param(
@@ -295,6 +389,35 @@ def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> N
 def test_make_arkitektur_ar_gron_utan_brott_och_nar_brottet_bara_ar_en_typimport(
     tmp_path: Path, brott: Brott
 ) -> None:
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
+        pytest.param(ADAPTRAR_IMPORTERAR_EGEN_DOMAN, id="adaptrar importerar egen doman"),
+        pytest.param(
+            ADAPTRAR_IMPORTERAR_EGEN_TILLAMPNING, id="adaptrar importerar egen tillampning"
+        ),
+        pytest.param(ADAPTRAR_IMPORTERAR_EGNA_ADAPTRAR, id="adaptrar importerar egna adaptrar"),
+        pytest.param(ADAPTRAR_IMPORTERAR_GEMENSAMT, id="adaptrar importerar gemensamt"),
+        pytest.param(ADAPTRAR_IMPORTERAR_ETT_NPM_PAKET, id="adaptrar importerar ett npm-paket"),
+        pytest.param(
+            TYPIMPORT_I_ADAPTRAR_FRAN_EN_ANNAN_KONTEXT,
+            id="adaptrar importerar en typ ur en annan kontext",
+        ),
+        pytest.param(
+            KOMPOSITIONSROTENS_ADAPTRAR_IMPORTERAR_KONTEXTERNA,
+            id="kompositionsrotens adaptrar importerar kontexterna",
+        ),
+    ],
+)
+def test_make_arkitektur_ar_gron_nar_adaptrar_importerar_det_de_far(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Regeln `adaptrar-beror-bara-pa-egen-kontext-och-gemensamt` släpper importen (T020)."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
