@@ -47,23 +47,36 @@ R9 punkt 3, constitution IV, `docs/grindar.md`).
 **Klart när**: `make check` är grön på grenen och i CI, och proven i T006 visar att kontrollen
 blir röd vid varje sorts brott.
 
-- [ ] T006 Prov i `tests/unit/` som visar att `make arkitektur` blir röd på ett påhittat projekt
+- [X] T006 Prov i `tests/unit/` som visar att `make arkitektur` blir röd på ett påhittat projekt
       i en temporär katalog när `doman` importerar `tillampning` eller `adaptrar`, när
       `tillampning` importerar `adaptrar`, när en kontext importerar en annan kontexts inre
       lager i stället för `src/<kontext>/index.ts` och när det finns en cykel, att den är grön
       på ett projekt utan brott och när brottet bara är en typimport (`import type`), att
       `make check` kör `arkitektur` och `arkitekturgrind`, och att agentskyddet nekar en
       autonom session att skriva `.dependency-cruiser.cjs` (R8 punkt 8)
-- [ ] T007 [P] Prov i `tests/unit/` för `scripts/adaptrar/typescript_beroenden.py`: JSON från
+- [X] T007 [P] Prov i `tests/unit/` för `scripts/adaptrar/typescript_beroenden.py`: JSON från
       dependency-cruiser blir formatet för beroenden i `docs/grindar.md`, med kompositionsroten
       som nyckel, utan filer utanför kontexterna, utan importer inom samma kontext och utan
       typimporter, och adaptern stannar med en slutkod skild från 0 när dependency-cruiser
       misslyckas (R8 punkt 2 och 8)
-- [ ] T008 [P] `dependency-cruiser` och `jscpd` i `package.json` och `package-lock.json` med
+- [X] T008 [P] `dependency-cruiser` och `jscpd` i `package.json` och `package-lock.json` med
       versionerna i R9 punkt 3
-- [ ] T009 `.dependency-cruiser.cjs` med reglerna i R8 punkt 8 och målet `make arkitektur`
-- [ ] T010 `scripts/adaptrar/typescript_beroenden.py`, bara standardbiblioteket (R8 punkt 8)
-- [ ] T011 Avsnittet `arkitektur` i `config/grindar.json`, den första
+- [X] T009 `.dependency-cruiser.cjs` med reglerna i R8 punkt 8 och målet `make arkitektur`
+- [X] T010 `scripts/adaptrar/typescript_beroenden.py`, bara standardbiblioteket (R8 punkt 8)
+- [X] T011 Avsnittet `arkitektur` i `config/grindar.json`, den första
       `config/arkitektur-baslinje.json`, `arkitektur` och `arkitekturgrind` i `check`, och
       `.dependency-cruiser.cjs` i `skyddat.filer` i `agent/projekt.json` (R8 punkt 8,
       `docs/grindar.md` avsnitten *Inställningen* och *Första baslinjen*)
+
+Tillägg efter #28 (#31): avbockningen efter merge känner inte igen PR-mallens rad, så T006–T011
+bockades inte av.
+
+- [ ] T012 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av uppgifterna
+      när PR-texten har PR-mallens rad ordagrant (`**Klara uppgifter:** T…`,
+      `.github/pull_request_template.md`) och när raden står utan `**` (#31)
+- [ ] T013 `KLARA_RAD` i `scripts/uppgifter.py` godtar raden med och utan `**` (#31)
+- [ ] T014 [P] Prov i `tests/unit/` som visar att `scripts/matt.py historik` inte lägger till en
+      rad när merge-commiten redan står i `docs/matt/historik.json`, att historiken då är
+      oförändrad och att kommandot säger att raden hoppades över (#31)
+- [ ] T015 [P] `scripts/matt.py historik` hoppar över en merge-commit som redan står i
+      historiken, så att *Bocka av* kan köras om (#31)
