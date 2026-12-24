@@ -60,9 +60,7 @@ echo "tolk $*" >>"${{FALSK_LOGG}}"
 exec "{sys.executable}" "$@"
 """
 
-INSTALLNINGAR = (
-    "AGENT_NYCKEL=op://agent/nyckel\nAGENT_CLAUDE_TOKEN=op://agent/claude\n"
-)
+INSTALLNINGAR = "AGENT_NYCKEL=op://agent/nyckel\nAGENT_CLAUDE_TOKEN=op://agent/claude\n"
 
 GIT_MILJO = {
     "GIT_CONFIG_NOSYSTEM": "1",

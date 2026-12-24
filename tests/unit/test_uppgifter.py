@@ -537,9 +537,7 @@ KLARA_I_MALLEN = "**Klara uppgifter:**"
 def _mallens_rad_med(id_text: str) -> str:
     """Raden `**Klara uppgifter:** <!-- ... -->` ur PR-mallen, med id:n i stället för
     kommentaren, som ägaren fyller i den."""
-    rad = next(
-        rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN)
-    )
+    rad = next(rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN))
     return rad[: rad.index("<!--")] + id_text
 
 
@@ -577,9 +575,7 @@ def test_bocka_av_bockar_av_uppgifterna_pa_raden_klara_uppgifter(
 
 def _mallens_rad() -> str:
     """Raden `**Klara uppgifter:** <!-- ... -->` ur PR-mallen, orörd."""
-    return next(
-        rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN)
-    )
+    return next(rad for rad in PR_MALLEN.read_text().splitlines() if rad.startswith(KLARA_I_MALLEN))
 
 
 def _id_i_mallens_kommentar() -> list[str]:
@@ -648,9 +644,7 @@ TABELLEN = [
     pytest.param("klara uppgifter: T1", True, False, id="sma_bokstaver"),
     pytest.param("Rättar raden **Klara uppgifter** i mallen.", False, False, id="mitt_i_mening"),
     pytest.param("2. Klara uppgifter: T1", False, True, id="numrerad_lista"),
-    pytest.param(
-        "Klara uppgifterna i Fas 2 bockades av för hand.", False, False, id="langre_ord"
-    ),
+    pytest.param("Klara uppgifterna i Fas 2 bockades av för hand.", False, False, id="langre_ord"),
     pytest.param(_mallens_rad(), False, False, id="mallens_rad_tom"),
     pytest.param("<!-- Klara uppgifter: T1 -->", False, False, id="bara_i_html_kommentar"),
     pytest.param("", False, False, id="ingen_rad"),
