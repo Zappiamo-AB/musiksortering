@@ -92,8 +92,9 @@ hur fynden rättas.
 
 - Efter en ändring: kör hela kodhälsogranskningen (`code_health_review`) på varje ändrad fil och
   läs hela svaret, inte bara betyget. Betyget i en fil får inte sjunka.
-- Före commit: kör `pre_commit_code_health_safeguard` på det som ligger i indexet.
-- Före PR: kör `analyze_change_set` på grenen mot `main`.
+- Före commit: huvudagenten, som committar, kör `pre_commit_code_health_safeguard` på det som
+  ligger i indexet.
+- Före PR: huvudagenten kör `analyze_change_set` på grenen mot `main`.
 - Går CodeScene inte att nå, säg det till ägaren. Hitta inte på ett betyg.
 
 ## Visuellt arbete och delning
