@@ -231,12 +231,12 @@ benchmarken.
 Ägarens beslut (2026-12-25, efter agentgranskningen av #42): DJ:arna får informationen i en
 README i roten av Drive och en påminnelse om att läsa den (R10 punkt 9).
 
-- [ ] T036 Beslut R10 i `specs/001-arbetssatt/research/R10-juridik.md` med källor:
+- [X] T036 Beslut R10 i `specs/001-arbetssatt/research/R10-juridik.md` med källor:
       personuppgifter i taggar och filnamn, personuppgiftsansvarig, personuppgiftsbiträden,
       rättslig grund, loggar och lagringstid, och en rad i `research.md` (#1)
-- [ ] T037 Beslut R11 i `specs/001-arbetssatt/research/R11-benchmark.md`: systemen, läsaren,
+- [X] T037 Beslut R11 i `specs/001-arbetssatt/research/R11-benchmark.md`: systemen, läsaren,
       formatet och strukturen för `specs/<nr>/benchmark.md`, och en rad i `research.md` (#2)
-- [ ] T038 Raderna om juridik och benchmark i avsnitt B i `docs/uppstartschecklista.md` bockas av
+- [X] T038 Raderna om juridik och benchmark i avsnitt B i `docs/uppstartschecklista.md` bockas av
       med datum och hänvisning till R10 och R11 (#1, #2)
-- [ ] T040 Texten till DJ:arna i `docs/information-till-djs.md` och steget i `docs/drift.md`
+- [X] T040 Texten till DJ:arna i `docs/information-till-djs.md` och steget i `docs/drift.md`
       där ägaren lägger den som README i roten av Drive och skickar påminnelsen (R10 punkt 9, #1)
