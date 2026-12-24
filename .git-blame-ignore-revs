@@ -1,0 +1,5 @@
+# Commits som git blame hoppar över (R9 punkt 8). GitHub läser filen själv,
+# lokalt: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Formateringen av Python-filerna med ruff format (#41, T032, T039)
+a28715f9e86e922234b199652224fb7825f8cc29
