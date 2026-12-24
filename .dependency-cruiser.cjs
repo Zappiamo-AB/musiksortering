@@ -5,6 +5,9 @@
 // `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i `src/gemensamt/`.
 // Adaptrarna når bara den egna kontextens doman, tillampning och adaptrar och
 // `src/gemensamt/index.ts`, inte andra kontexter.
+// `doman` och `src/gemensamt/` importerar inga moduler utanför `src/`: inga av Nodes inbyggda
+// moduler, med eller utan `node:`, och inga npm-paket. `src/gemensamt/` omfattas eftersom
+// `doman` får importera `src/gemensamt/index.ts`.
 // Kompositionsroten har inga lager: lagerreglerna gäller inte i `src/ingangar/`, inte heller
 // för en katalog där som heter `doman`, `tillampning` eller `adaptrar`.
 // Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
@@ -28,6 +31,14 @@ module.exports = {
         pathNot: ["^src/$1/doman/", "^src/gemensamt/index\\.ts$"],
         dependencyTypesNot: TYPIMPORTER,
       },
+    },
+    {
+      name: "doman-och-gemensamt-importerar-inget-utanfor-src",
+      comment:
+        "Domänen och src/gemensamt/ importerar inga av Nodes inbyggda moduler och inga npm-paket. Det som behövs utifrån nås via en port i tillampning.",
+      severity: "error",
+      from: { path: ["^src/[^/]+/doman/", "^src/gemensamt/"], pathNot: "^src/ingangar/" },
+      to: { pathNot: "^src/", dependencyTypesNot: TYPIMPORTER },
     },
     {
       name: "tillampning-beror-inte-pa-adaptrar",
