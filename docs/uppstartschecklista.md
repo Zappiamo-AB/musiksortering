@@ -20,10 +20,10 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] Teknikstack vald utifrån domänen: samma logik i webbläsare och server? kall start? tjänster? kostnad?
 - [ ] Arbetssättet i en egen spec, skild från domänens
 - [ ] Vem redigerar innehållet, hur ofta, och behövs CMS eller admin?
-- [ ] Juridik: juridisk person, integritet, personuppgiftsbiträden, villkor, moms
+- [x] Juridik: juridisk person, integritet, personuppgiftsbiträden, villkor, moms (2026-12-24, R10)
 - [ ] Miljöer: local, test, prod, och hur test skiljer sig från prod
 - [ ] Kostnadsmål per månad
-- [ ] Vilka liknande system ska benchmarkas, och vem ska läsa benchmarken?
+- [x] Vilka liknande system ska benchmarkas, och vem ska läsa benchmarken? (2026-12-24, R11)
 - [ ] Bildpolicy, om sajten har bilder
 - [ ] Designsystem: finns det, och vad är master? Stäm av mot specens flöde innan komponenter byggs
 

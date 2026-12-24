@@ -19,3 +19,5 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R7. Publika repon som förval](./research/R7-publika-repon.md)
 - [R8. Grindarna är oberoende av språk](./research/R8-grindar.md)
 - [R9. Verktygskedjan för TypeScript](./research/R9-verktygskedjan.md)
+- [R10. Juridik och personuppgifter](./research/R10-juridik.md)
+- [R11. Benchmark mot liknande system](./research/R11-benchmark.md)
