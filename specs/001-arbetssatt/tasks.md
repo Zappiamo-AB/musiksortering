@@ -98,11 +98,11 @@ Tillägg efter #36 (#37): reglerna `doman-beror-bara-pa-egen-doman-och-gemensamt
 `tillampning-beror-inte-pa-adaptrar` undantar inte kompositionsroten `src/ingangar/`, som inte
 har några lager (R8 punkt 8).
 
-- [ ] T025 Prov i `tests/unit/test_arkitekturkontroll.py` som visar att `make arkitektur` är
+- [X] T025 Prov i `tests/unit/test_arkitekturkontroll.py` som visar att `make arkitektur` är
       grön när `src/ingangar/doman/` importerar en kontexts `src/<kontext>/index.ts` och när
       `src/ingangar/tillampning/` importerar `src/ingangar/adaptrar/`, och att den fortfarande
       blir röd när en kontexts `doman` importerar en annan kontext (#37)
-- [ ] T026 Reglerna `doman-beror-bara-pa-egen-doman-och-gemensamt` och
+- [X] T026 Reglerna `doman-beror-bara-pa-egen-doman-och-gemensamt` och
       `tillampning-beror-inte-pa-adaptrar` i `.dependency-cruiser.cjs` undantar `src/ingangar/`
       (R8 punkt 8, #37)
 
