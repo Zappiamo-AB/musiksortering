@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from grindprojekt import (
     ADAPTRARNA,
     adapter_som_misslyckas,

@@ -29,11 +29,17 @@
 set -eu
 
 REGLER="$(cd "$(dirname "$0")/.." && pwd -P)"
+# Samma tolk med fast sökväg som starten (R9 punkt 9). Saknas den startar ingen session.
+PYTHON="/opt/homebrew/bin/python3.12"
+if [ ! -x "${PYTHON}" ]; then
+  echo "i_sandladan: ${PYTHON} saknas, ingen session startas (R9 punkt 9)." >&2
+  exit 1
+fi
 REVISIONSSPAR="$(dirname "${CLAUDE_CONFIG_DIR}")/revisionsspar.jsonl"
-INSTALLNINGAR="$(/usr/bin/python3 -E -s "${REGLER}/scripts/agentskydd.py" installningar "${PWD}" "${REVISIONSSPAR}")"
+INSTALLNINGAR="$("${PYTHON}" -E -s "${REGLER}/scripts/agentskydd.py" installningar "${PWD}" "${REVISIONSSPAR}")"
 [ -n "${INSTALLNINGAR}" ] || exit 1
 
-BETRODDA="$(/usr/bin/python3 -E -s "${REGLER}/scripts/agentskydd.py" betrodda "${PWD}")"
+BETRODDA="$("${PYTHON}" -E -s "${REGLER}/scripts/agentskydd.py" betrodda "${PWD}")"
 [ -n "${BETRODDA}" ] || exit 1
 
 mkdir -p "${CLAUDE_CONFIG_DIR}"

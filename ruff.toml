@@ -1,0 +1,8 @@
+# Lint för Python (R9 punkt 8): ruffs standardregler och radlängd 100. Regeln för radlängd
+# (E501) är inte en standardregel och väljs till uttryckligen. Formateringen ingår inte.
+line-length = 100
+# Skripten och hookarna kräver Python 3.12 eller nyare (R9 punkt 9).
+target-version = "py312"
+
+[lint]
+extend-select = ["E501"]

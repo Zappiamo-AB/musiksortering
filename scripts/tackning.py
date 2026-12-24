@@ -18,7 +18,7 @@ katalog eller ett annat CI-jobb. Med `--skriv-baslinjen` skrivs totalen till
     python3 scripts/tackning.py [--rot KATALOG] [--data KATALOG] [--skriv-baslinjen]
 """
 
-# Grindarna ska gå att köra med macOS `/usr/bin/python3`, som är Python 3.9.
+# Grindarna körs med `python3` först i PATH, Python 3.12 eller nyare (R9 punkt 9).
 from __future__ import annotations
 
 import argparse
@@ -196,8 +196,8 @@ class Tackningen:
         if total.alla == 0:
             raise SystemExit(
                 f"LCOV-filerna i {self.data} har inga rader i källorna "
-                f"{', '.join(self.installningen.kallor) or '(alla)'}. Kontrollera att testverktyget "
-                "skrev rätt fil och att sökvägarna börjar med en källkatalog."
+                f"{', '.join(self.installningen.kallor) or '(alla)'}. Kontrollera att "
+                "testverktyget skrev rätt fil och att sökvägarna börjar med en källkatalog."
             )
         return total
 

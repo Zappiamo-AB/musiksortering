@@ -21,7 +21,7 @@ av `main`. Skalskript får ett fält med:
 Skriptet använder bara standardbiblioteket.
 """
 
-# Starten kör skriptet med datorns egen `python3`. På macOS är det Python 3.9.
+# Starten kör skriptet med `/opt/homebrew/bin/python3.12 -E -s` (R9 punkt 9).
 from __future__ import annotations
 
 import argparse

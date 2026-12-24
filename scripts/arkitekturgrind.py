@@ -18,7 +18,7 @@ uppdatera baslinjen, men grinden ändrar den aldrig själv. Returkoden är 1 nä
     python3 scripts/arkitekturgrind.py [--rot KATALOG]
 """
 
-# Grindarna ska gå att köra med macOS `/usr/bin/python3`, som är Python 3.9.
+# Grindarna körs med `python3` först i PATH, Python 3.12 eller nyare (R9 punkt 9).
 from __future__ import annotations
 
 import json

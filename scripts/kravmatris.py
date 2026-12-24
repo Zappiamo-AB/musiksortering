@@ -19,7 +19,7 @@ Nivåerna står i ordningen från `tackning.nivaer`, när det avsnittet finns. M
     python3 scripts/kravmatris.py [--rot KATALOG] [--skriv-baslinjen]
 """
 
-# Grindarna ska gå att köra med macOS `/usr/bin/python3`, som är Python 3.9.
+# Grindarna körs med `python3` först i PATH, Python 3.12 eller nyare (R9 punkt 9).
 from __future__ import annotations
 
 import json

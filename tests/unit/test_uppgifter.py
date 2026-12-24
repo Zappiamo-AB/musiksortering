@@ -35,18 +35,17 @@ def test_uppgifter_i_text_raknar_bara_uppgiftsrader() -> None:
 
 
 def test_nya_uppgifter_i_diff_tar_bara_tillagda_rader_i_ratt_fil() -> None:
-    diff = "\n".join(
-        [
-            "diff --git a/specs/001/tasks.md b/specs/001/tasks.md",
-            "+++ b/specs/001/tasks.md",
-            "+- [ ] T170 Ny uppgift",
-            "-- [ ] T002 Borttagen rad",
-            " - [ ] T010 Oförändrad",
-            "diff --git a/specs/002/tasks.md b/specs/002/tasks.md",
-            "+++ b/specs/002/tasks.md",
-            "+- [ ] T180 Annan spec",
-        ]
-    )
+    rader = [
+        "diff --git a/specs/001/tasks.md b/specs/001/tasks.md",
+        "+++ b/specs/001/tasks.md",
+        "+- [ ] T170 Ny uppgift",
+        "-- [ ] T002 Borttagen rad",
+        " - [ ] T010 Oförändrad",
+        "diff --git a/specs/002/tasks.md b/specs/002/tasks.md",
+        "+++ b/specs/002/tasks.md",
+        "+- [ ] T180 Annan spec",
+    ]
+    diff = "\n".join(rader)
     assert skript.nya_uppgifter_i_diff(diff, "specs/001/tasks.md") == {"T170"}
 
 
@@ -621,3 +620,107 @@ def test_bocka_av_bockar_inte_av_id_i_mallens_kommentar(
 
     assert svar.returncode == 0, svar.stderr
     assert _avbockade((tmp_path / SPEC_002).read_text()) == ["T234", *bockade], svar.stdout
+
+
+# --- Kommandot bocka-av med fel form på raden Klara uppgifter (#33) -------------------------
+
+TASKS_MED_T1 = "## Fas 3\n\n- [ ] T1 Påhittad uppgift\n"
+
+
+def _pr_text_med(rad: str) -> str:
+    return f"## Vad och varför\n\nNågot.\n\n{rad}\n**Issue:** Refs #33\n"
+
+
+def _varningar(svar: subprocess.CompletedProcess[str]) -> list[str]:
+    """Raderna som börjar med `::warning::`, i stdout eller stderr."""
+    rader = (svar.stdout + "\n" + svar.stderr).splitlines()
+    return [rad for rad in rader if rad.startswith("::warning::")]
+
+
+# Tabellen i specs/001-arbetssatt/tasks.md, Phase 3: raden, Bockas av, Varning.
+TABELLEN = [
+    pytest.param("Klara uppgifter: T1", True, False, id="utan_fetstil"),
+    pytest.param("**Klara uppgifter:** T1", True, False, id="pr_mallen"),
+    pytest.param("**Klara uppgifter**: T1", True, False, id="kolon_utanfor_fetstilen"),
+    pytest.param("- Klara uppgifter: T1", False, True, id="punktlista"),
+    pytest.param("### Klara uppgifter", False, True, id="rubrik"),
+    pytest.param("Klara uppgifter T1", False, True, id="utan_kolon"),
+    pytest.param("klara uppgifter: T1", True, False, id="sma_bokstaver"),
+    pytest.param("Rättar raden **Klara uppgifter** i mallen.", False, False, id="mitt_i_mening"),
+    pytest.param("2. Klara uppgifter: T1", False, True, id="numrerad_lista"),
+    pytest.param(
+        "Klara uppgifterna i Fas 2 bockades av för hand.", False, False, id="langre_ord"
+    ),
+    pytest.param(_mallens_rad(), False, False, id="mallens_rad_tom"),
+    pytest.param("<!-- Klara uppgifter: T1 -->", False, False, id="bara_i_html_kommentar"),
+    pytest.param("", False, False, id="ingen_rad"),
+]
+
+
+@pytest.mark.parametrize(("rad", "bockas_av", "varning"), TABELLEN)
+def test_bocka_av_bockar_av_enligt_tabellen_for_raden_klara_uppgifter(
+    tmp_path: Path, rad: str, bockas_av: bool, varning: bool
+) -> None:
+    """T016: raden `**Klara uppgifter**: T…` bockar av, övriga rader som tabellen säger (#33)."""
+    _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
+
+    svar = _bocka_av_med(tmp_path, _pr_text_med(rad))
+
+    assert svar.returncode == 0, svar.stderr
+    assert _avbockade((tmp_path / SPEC_002).read_text()) == (["T1"] if bockas_av else []), (
+        svar.stdout
+    )
+
+
+@pytest.mark.parametrize(("rad", "bockas_av", "varning"), TABELLEN)
+def test_bocka_av_varnar_enligt_tabellen_for_raden_klara_uppgifter(
+    tmp_path: Path, rad: str, bockas_av: bool, varning: bool
+) -> None:
+    """T017: en rad `::warning::` för raderna med "ja" under Varning, ingen annars, slutkod 0."""
+    _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
+
+    svar = _bocka_av_med(tmp_path, _pr_text_med(rad))
+
+    assert svar.returncode == 0, svar.stderr
+    assert len(_varningar(svar)) == (1 if varning else 0), svar.stdout + svar.stderr
+
+
+def test_bocka_av_varnar_en_gang_for_varje_rad_som_inte_kanns_igen(tmp_path: Path) -> None:
+    """T017: tre rader i fel form ger tre varningar och slutkod 0 (#33)."""
+    _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
+    rader = "- Klara uppgifter: T1\n### Klara uppgifter\nKlara uppgifter T1"
+
+    svar = _bocka_av_med(tmp_path, _pr_text_med(rader))
+
+    assert svar.returncode == 0, svar.stderr
+    assert len(_varningar(svar)) == 3, svar.stdout + svar.stderr
+
+
+# Regeln i specs/001-arbetssatt/tasks.md, Phase 3: en rad nämner "Klara uppgifter" när den
+# börjar med orden efter blanksteg, `-`, `*`, `+`, `>`, `#`, ett nummer med punkt (`1.`, `2.`,
+# `10.`) och `**`, utan hänsyn till skiftläget. Påhittade rader i fel form efter de tecken som
+# tabellen inte prövar.
+FEL_FORM_EFTER_TECKEN = [
+    pytest.param("  Klara uppgifter: T1", id="blanksteg"),
+    pytest.param("* Klara uppgifter: T1", id="stjarna"),
+    pytest.param("+ Klara uppgifter: T1", id="plus"),
+    pytest.param("> Klara uppgifter: T1", id="citat"),
+    pytest.param("1. Klara uppgifter: T1", id="numrerad_lista"),
+    pytest.param("10. Klara uppgifter: T1", id="numrerad_lista_tva_siffror"),
+    pytest.param("**Klara uppgifter** T1", id="fetstil_utan_kolon"),
+    pytest.param("> klara uppgifter: T1", id="citat_sma_bokstaver"),
+]
+
+
+@pytest.mark.parametrize("rad", FEL_FORM_EFTER_TECKEN)
+def test_bocka_av_varnar_men_bockar_inte_av_rad_i_fel_form_efter_tecken(
+    tmp_path: Path, rad: str
+) -> None:
+    """T017: en rad i fel form efter tecknen i regeln ger en varning, ingen avbockning (#33)."""
+    _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
+
+    svar = _bocka_av_med(tmp_path, _pr_text_med(rad))
+
+    assert svar.returncode == 0, svar.stderr
+    assert _avbockade((tmp_path / SPEC_002).read_text()) == [], svar.stdout
+    assert len(_varningar(svar)) == 1, svar.stdout + svar.stderr

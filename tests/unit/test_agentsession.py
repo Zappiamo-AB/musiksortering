@@ -193,7 +193,7 @@ def test_hooken_nekar_nar_revisionssparet_inte_gar_att_skriva(
     [
         "python3 scripts/agentskydd.py fraga 'Ska priset ändras?'",
         'python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
-        "/usr/bin/python3 scripts/agentskydd.py fraga Ska priset ändras?",
+        "/opt/homebrew/bin/python3.12 scripts/agentskydd.py fraga Ska priset ändras?",
         "python3 ./scripts/agentskydd.py fraga 'Ska priset ändras?'",
         'git add -A && python3 scripts/agentskydd.py fraga "Ska priset ändras?"',
     ],
@@ -233,6 +233,8 @@ def test_fragan_efter_cd_till_worktreen_skrivs_aven_nar_bash_star_i_en_annan_kat
         "python3 scripts/annat.py fraga x",
         "python3 scripts/agentskydd.py fraga",
         "ls scripts/agentskydd.py fraga",
+        # Systemets Python 3.9 används inte längre, inte heller för frågan (R9 punkt 9).
+        "/usr/bin/python3 scripts/agentskydd.py fraga x",
         *INTE_KOMMANDOT_FRAGA,
     ],
 )

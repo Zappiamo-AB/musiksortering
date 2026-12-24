@@ -11,12 +11,19 @@ med exempelprojektets app, och katalogerna heter efter projektets namn.
 
 Den lägsta och den prövade versionen av nono är 0.84.0 (beslut R6): en äldre
 nono stoppar starten med ett fel innan sessionen startar, och en nyare ger en varning.
+
+Starten (`agent/start.sh` och `agent/i_sandladan.sh`) kör skripten med den fasta sökvägen
+`/opt/homebrew/bin/python3.12 -E -s` och avbryter med ett fel när tolken saknas (R9 punkt 9).
+Proven kör en kopia av skriptet där den sökvägen är bytt mot en falsk tolk, som skriver sina
+argument i loggen och kör provets egen Python, eller mot en sökväg som inte finns. Datorn
+behöver alltså inte ha Homebrew.
 """
 
 import json
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +31,8 @@ import pytest
 
 ROT = Path(__file__).resolve().parents[2]
 STARTEN = ROT / "agent" / "start.sh"
+I_SANDLADAN = ROT / "agent" / "i_sandladan.sh"
+TOLKEN = "/opt/homebrew/bin/python3.12"
 NAMN = json.loads((ROT / "agent" / "projekt.json").read_text(encoding="utf-8"))["namn"]
 APPEN = {
     "namn": "exempel-agent",
@@ -44,6 +53,11 @@ echo "PATH=${PATH}" >>"${FALSK_LOGG}"
 
 FALSK_OP = """#!/bin/sh
 echo "op $*" >>"${FALSK_LOGG}"
+"""
+
+FALSK_TOLK = f"""#!/bin/sh
+echo "tolk $*" >>"${{FALSK_LOGG}}"
+exec "{sys.executable}" "$@"
 """
 
 INSTALLNINGAR = (
@@ -67,12 +81,22 @@ class Starten:
     worktree: Path
     bin: Path
     logg: Path
+    tolk: Path
 
 
 def _skriv_programmet(fil: Path, text: str) -> None:
     fil.parent.mkdir(parents=True, exist_ok=True)
     fil.write_text(text, encoding="utf-8")
     fil.chmod(0o755)
+
+
+def _med_tolken(original: Path, kopia: Path, tolk: Path) -> Path:
+    """Kopian av skriptet, med den fasta sökvägen till Python 3.12 bytt mot provets tolk."""
+    text = original.read_text(encoding="utf-8").replace(TOLKEN, str(tolk))
+    kopia.parent.mkdir(parents=True, exist_ok=True)
+    kopia.write_text(text, encoding="utf-8")
+    kopia.chmod(0o755)
+    return kopia
 
 
 def _git(katalog: Path, hem: Path, *argument: str) -> None:
@@ -125,8 +149,15 @@ def starten(tmp_path: Path) -> Starten:
     bin_ = tmp_path / "bin"
     _skriv_programmet(bin_ / "nono", FALSK_NONO)
     _skriv_programmet(bin_ / "op", FALSK_OP)
+    _skriv_programmet(tmp_path / "tolk" / "python3.12", FALSK_TOLK)
     worktree = _skapa_worktreen(tmp_path, hem)
-    return Starten(hem=hem, worktree=worktree, bin=bin_, logg=tmp_path / "anrop.log")
+    return Starten(
+        hem=hem,
+        worktree=worktree,
+        bin=bin_,
+        logg=tmp_path / "anrop.log",
+        tolk=tmp_path / "tolk" / "python3.12",
+    )
 
 
 def _vanliga_kataloger(starten: Starten) -> list[str]:
@@ -148,10 +179,16 @@ def _miljon(starten: Starten, nono_version: str, kataloger: list[str]) -> dict[s
 
 
 def _starta(
-    starten: Starten, nono_version: str = LAGSTA, kataloger: list[str] | None = None
+    starten: Starten,
+    nono_version: str = LAGSTA,
+    kataloger: list[str] | None = None,
+    tolk: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    """Kör klonens kopia av starten, med provets tolk i stället för Python 3.12."""
+    kopian = _klonen(starten.hem) / "agent" / "start.sh"
+    _med_tolken(STARTEN, kopian, tolk or starten.tolk)
     return subprocess.run(
-        ["/bin/bash", str(STARTEN), "--tjanstekonto-ur-miljon", str(starten.worktree)],
+        ["/bin/bash", str(kopian), "--tjanstekonto-ur-miljon", str(starten.worktree)],
         env=_miljon(starten, nono_version, kataloger or _vanliga_kataloger(starten)),
         capture_output=True,
         text=True,
@@ -160,10 +197,14 @@ def _starta(
     )
 
 
-def _anropen(starten: Starten) -> list[str]:
-    if not starten.logg.exists():
+def _raderna(logg: Path) -> list[str]:
+    if not logg.exists():
         return []
-    return starten.logg.read_text(encoding="utf-8").splitlines()
+    return logg.read_text(encoding="utf-8").splitlines()
+
+
+def _anropen(starten: Starten) -> list[str]:
+    return _raderna(starten.logg)
 
 
 def _sessionen_startade(starten: Starten) -> bool:
@@ -270,3 +311,126 @@ def test_utan_appen_i_installningen_startar_ingen_session(starten: Starten) -> N
     assert resultat.returncode != 0
     assert not _sessionen_startade(starten), _anropen(starten)
     assert "anvandar_id" in resultat.stderr, resultat.stderr
+
+
+# --- Python 3.12 med fast sökväg (R9 punkt 9) ----------------------------------------------
+
+
+def _tolkens_anrop(logg: Path) -> list[str]:
+    return [rad for rad in _raderna(logg) if rad.startswith("tolk ")]
+
+
+def _skripten_som_kordes(anropen: list[str]) -> set[str]:
+    """Skriptens namn i anrop av formen `tolk -E -s <skript> ...`."""
+    return {Path(anrop.split()[3]).name for anrop in anropen}
+
+
+@pytest.mark.parametrize("skriptet", [STARTEN, I_SANDLADAN], ids=["start.sh", "i_sandladan.sh"])
+def test_starten_anropar_python_312_med_fast_sokvag_och_inte_systemets_python(
+    skriptet: Path,
+) -> None:
+    texten = skriptet.read_text(encoding="utf-8")
+    assert TOLKEN in texten
+    assert "/usr/bin/python3" not in texten
+
+
+def test_starten_kor_skripten_med_python_312_och_flaggorna_e_och_s(starten: Starten) -> None:
+    assert TOLKEN in STARTEN.read_text(encoding="utf-8")
+    resultat = _starta(starten)
+
+    assert resultat.returncode == 0, resultat.stderr
+    anropen = _tolkens_anrop(starten.logg)
+    assert anropen, _anropen(starten)
+    assert all(anrop.startswith("tolk -E -s ") for anrop in anropen), anropen
+    assert {"agentprojekt.py", "agentprofil.py"} <= _skripten_som_kordes(anropen), anropen
+
+
+def test_starten_avbryter_med_ett_tydligt_fel_nar_python_312_saknas(
+    starten: Starten, tmp_path: Path
+) -> None:
+    assert TOLKEN in STARTEN.read_text(encoding="utf-8")
+    saknas = tmp_path / "saknas" / "python3.12"
+    resultat = _starta(starten, tolk=saknas)
+
+    assert resultat.returncode != 0, resultat.stderr
+    assert not _sessionen_startade(starten), _anropen(starten)
+    assert str(saknas) in resultat.stderr, resultat.stderr
+
+
+FALSK_TOLK_I_SANDLADAN = """#!/bin/sh
+echo "tolk $*" >>"${FALSK_LOGG}"
+echo "{}"
+"""
+
+FALSK_CLAUDE = """#!/bin/sh
+echo "claude $*" >>"${FALSK_LOGG}"
+"""
+
+
+@dataclass(frozen=True)
+class Sandladan:
+    """Katalogerna och loggen för ett anrop av `agent/i_sandladan.sh` utanför sandlådan."""
+
+    rot: Path
+    bin: Path
+    logg: Path
+    tolk: Path
+
+
+@pytest.fixture
+def sandladan(tmp_path: Path) -> Sandladan:
+    """En falsk tolk som skriver `{}` på stdout, och en falsk `claude` först i PATH."""
+    bin_ = tmp_path / "bin"
+    _skriv_programmet(bin_ / "claude", FALSK_CLAUDE)
+    tolk = tmp_path / "tolk" / "python3.12"
+    _skriv_programmet(tolk, FALSK_TOLK_I_SANDLADAN)
+    return Sandladan(rot=tmp_path, bin=bin_, logg=tmp_path / "anrop.log", tolk=tolk)
+
+
+def _kor_i_sandladan(sandladan: Sandladan, tolk: Path) -> subprocess.CompletedProcess[str]:
+    regler = sandladan.rot / "regler"
+    kopian = _med_tolken(I_SANDLADAN, regler / "agent" / "i_sandladan.sh", tolk)
+    miljo = {
+        "PATH": f"{sandladan.bin}:/usr/bin:/bin",
+        "HOME": str(sandladan.rot),
+        "CLAUDE_CONFIG_DIR": str(sandladan.rot / "hem" / "claude"),
+        "FALSK_LOGG": str(sandladan.logg),
+    }
+    return subprocess.run(
+        ["/bin/sh", str(kopian)],
+        cwd=regler,
+        env=miljo,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def _claude_startade(sandladan: Sandladan) -> bool:
+    return any(rad.startswith("claude ") for rad in _raderna(sandladan.logg))
+
+
+def test_i_sandladan_kor_skripten_med_python_312_och_flaggorna_e_och_s(
+    sandladan: Sandladan,
+) -> None:
+    assert TOLKEN in I_SANDLADAN.read_text(encoding="utf-8")
+    resultat = _kor_i_sandladan(sandladan, sandladan.tolk)
+
+    assert resultat.returncode == 0, resultat.stderr
+    assert _claude_startade(sandladan), _raderna(sandladan.logg)
+    anropen = _tolkens_anrop(sandladan.logg)
+    assert anropen, _raderna(sandladan.logg)
+    assert all(anrop.startswith("tolk -E -s ") for anrop in anropen), anropen
+
+
+def test_i_sandladan_avbryter_med_ett_tydligt_fel_nar_python_312_saknas(
+    sandladan: Sandladan,
+) -> None:
+    assert TOLKEN in I_SANDLADAN.read_text(encoding="utf-8")
+    saknas = sandladan.rot / "saknas" / "python3.12"
+    resultat = _kor_i_sandladan(sandladan, saknas)
+
+    assert resultat.returncode != 0, resultat.stderr
+    assert not _claude_startade(sandladan), _raderna(sandladan.logg)
+    assert str(saknas) in resultat.stderr, resultat.stderr

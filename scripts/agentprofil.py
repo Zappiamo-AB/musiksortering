@@ -22,7 +22,7 @@ klonen av `main`, och skriver profilen som JSON på stdout:
 Skriptet använder bara standardbiblioteket, så att det går att köra utan `uv sync`.
 """
 
-# Starten kör skriptet med datorns egen `python3`. På macOS är det Python 3.9.
+# Starten kör skriptet med `/opt/homebrew/bin/python3.12 -E -s` (R9 punkt 9).
 from __future__ import annotations
 
 import argparse
@@ -34,7 +34,9 @@ from dataclasses import dataclass
 import agentprojekt
 import agentskyddat
 
-SYSTEMETS_PYTHON = "/usr/bin/python3"
+# Proxyn kör `scripts/agenttoken.py` med samma tolk, sökväg och flaggor som starten och
+# hookarna (R9 punkt 9, `SESSIONENS_PYTHON` i `scripts/agentskydd.py`).
+SESSIONENS_PYTHON = ("/opt/homebrew/bin/python3.12", "-E", "-s")
 MONSTERTECKEN = frozenset(".^$*+?()[]{}|")
 ARGUMENT = (
     "worktree",
@@ -258,8 +260,8 @@ def _hamtning(session: Session) -> dict[str, object]:
     skriptfil = f"{session.klon}/scripts/agenttoken.py"
     installningar = {"timeout_secs": HAMTNING_TIDSGRANS, "cache_ttl_secs": HAMTNING_SPARAS}
     return {
-        "github": {"command": [SYSTEMETS_PYTHON, skriptfil], **installningar},
-        "github_git": {"command": [SYSTEMETS_PYTHON, skriptfil, "--git"], **installningar},
+        "github": {"command": [*SESSIONENS_PYTHON, skriptfil], **installningar},
+        "github_git": {"command": [*SESSIONENS_PYTHON, skriptfil, "--git"], **installningar},
     }
 
 

@@ -93,3 +93,77 @@ publicerade modul, fast skillen `lager-och-kontexter` bara tillåter kontextens 
 - [X] T021 Regeln i `.dependency-cruiser.cjs` att `adaptrar` bara importerar kontextens egna
       `doman`, `tillampning` och `adaptrar` och `src/gemensamt/index.ts`, typimporter
       undantagna (R8 punkt 8, #29)
+
+---
+
+## Phase 3: Uppstart, avbockningen känner igen fel form på raden Klara uppgifter (#33)
+
+**Mål**: *Bocka av* godtar raden `**Klara uppgifter**: T…` med kolonet utanför fetstilen och
+varnar när en rad nämner "Klara uppgifter" men inte känns igen, så att jobbet inte blir grönt
+utan avbockning (R5, #33).
+
+**Klart när**: `make check` är grön på grenen och i CI, och proven i T016 och T017 visar
+tabellen nedan.
+
+Ägarens beslut (2026-12-23): både och, en varning (`::warning::`) i stället för ett rött jobb.
+HTML-kommentarerna tas bort först, som i dag. En rad nämner "Klara uppgifter" när den
+börjar med orden, utan hänsyn till skiftläget och efter blanksteg, `-`, `*`, `+`, `>`, `#`,
+ett nummer med punkt (`1.`, `2.`, `10.`) och `**` (ägarens beslut 2026-12-23, analysen B1 och
+förgranskningen). Orden mitt i en mening och ett längre ord som "uppgifterna" ger ingen varning:
+
+| Rad i PR-texten | Bockas av | Varning |
+|---|---|---|
+| `Klara uppgifter: T1` | ja | nej |
+| `**Klara uppgifter:** T1` (PR-mallen) | ja | nej |
+| `**Klara uppgifter**: T1` | ja | nej |
+| `- Klara uppgifter: T1`, `### Klara uppgifter`, `Klara uppgifter T1` | nej | ja |
+| `klara uppgifter: T1` | ja | nej |
+| `Rättar raden **Klara uppgifter** i mallen.` | nej | nej |
+| `2. Klara uppgifter: T1` | nej | ja |
+| `Klara uppgifterna i Fas 2 bockades av för hand.` | nej | nej |
+| PR-mallens rad står tom (PR utan uppgifter) | nej | nej |
+| "Klara uppgifter" står bara i en HTML-kommentar | nej | nej |
+| Ingen rad nämner "Klara uppgifter" | nej | nej |
+
+- [ ] T016 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av
+      uppgifterna när raden står som `**Klara uppgifter**: T…` (tabellen ovan, #33)
+- [ ] T017 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` skriver en rad som
+      börjar med `::warning::` för varje rad i tabellen ovan med "ja" under Varning, och ingen
+      sådan rad för raderna med "nej", och att slutkoden är 0 i båda fallen (#33)
+- [ ] T018 `KLARA_RAD` i `scripts/uppgifter.py` godtar också kolonet utanför fetstilen, och
+      kommentaren och docstringen nämner formen (#33)
+- [ ] T019 `bocka-av` i `scripts/uppgifter.py` skriver varningen enligt tabellen ovan (#33)
+
+Tillägg efter agentgranskningen av #35 (ägarens beslut 2026-12-24): lint för Python med ruff,
+utan formatering (R9 punkt 8).
+
+- [ ] T022 Prov i `tests/unit/` som visar att `make pythonlint` blir röd på en påhittad
+      Python-fil med ett lintfel och en rad över 100 tecken, och grön utan dem, och att
+      `make check` kör `pythonlint` på samma villkor som `pythonprov` (R9 punkt 8)
+- [ ] T023 `ruff.toml`, målet `pythonlint` i `Makefile` och steget i jobbet *verktyg* i
+      `.github/workflows/ci.yml`, med ruff 0.17.8 (R9 punkt 8)
+- [ ] T024 De befintliga fynden i repots Python-filer rättas, så att `make pythonlint` och
+      `make check` är gröna (R9 punkt 8)
+
+Tillägg efter förgranskningen av #35 (ägarens beslut 2026-12-24): Python 3.12 eller nyare för
+arbetssättets skript och hookar, utan undantag, och den autonoma starten med fast sökväg till
+`/opt/homebrew/bin/python3.12` (R9 punkt 9).
+
+- [ ] T027 Prov i `tests/unit/` som visar att `make install` och `make check` stannar med ett
+      fel som nämner 3.12 när `python3` först i PATH är äldre än 3.12, och går vidare med
+      3.12 eller nyare; att `agent/start.sh` och `agent/i_sandladan.sh` anropar
+      `/opt/homebrew/bin/python3.12 -E -s` och inte `/usr/bin/python3`, och att starten avbryter
+      med ett tydligt fel när den tolken saknas; att hookkommandona som
+      `scripts/agentskydd.py` skriver till sessionen och proxyns kommando för
+      `scripts/agenttoken.py` i `scripts/agentprofil.py` använder samma tolk och sökväg och
+      inte `/usr/bin/python3`; att sessionens profil från
+      `scripts/agentprofil.py` inte ger skrivrätt under `/opt/homebrew`; och att `ruff.toml` har
+      `target-version = "py312"` (R9 punkt 9)
+- [ ] T028 Kontrollen av versionen först i `make install` och `make check`, `target-version` i
+      `ruff.toml`, och den fasta sökvägen med kontroll i `agent/start.sh` och
+      `agent/i_sandladan.sh`, och samma tolk i hookkommandona i `scripts/agentskydd.py` och
+      proxyns kommando i `scripts/agentprofil.py` (R9 punkt 9)
+- [ ] T029 Kommentarerna och docstringarna om Python 3.9 och `/usr/bin/python3` i `scripts/` och
+      `tests/unit/` säger 3.12 och R9 punkt 9, och `.github/workflows/ci.yml:5` och `:71` rättas
+      efter förgranskningen av e45a52c (rader över 100 tecken, `PYTHONPROV=nej` hoppar också
+      över linten) (R9 punkt 9)
