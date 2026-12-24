@@ -39,8 +39,14 @@ personuppgiftsbiträden, villkor och moms. Beslutet återanvänder kraven i DJ P
 8. **Registerförteckningen** (art. 30): sorteringen sker regelbundet, så undantaget för
    företag med färre än 250 anställda gäller inte. Ägaren lägger in behandlingen i Zappiamos
    interna registerförteckning, utanför repot.
-9. **Integritetsinformation**: ett internt beslut räcker. DJ:arna får ingen egen text, och
-   ingen sida publiceras.
+9. **Information till de registrerade** (art. 13–14), utan publik sida:
+   - **DJ:arna** får informationen i en README i roten av den delade enheten i Drive, med
+     texten i `docs/information-till-djs.md`, och en påminnelse om att läsa den. Då har de
+     informationen (art. 13.4 och 14.5 a), och Zappiamo kan visa vad de fick och när
+     (påminnelsen loggas i `docs/drift.md`). Texten uppdateras när behandlingen ändras.
+   - **Artisterna** informeras inte: de går inte att nå, och deras namn är redan offentliga i
+     musiken (art. 14.5 b, oproportionerlig ansträngning). Undantaget tolkas snävt och gäller
+     bara namnen i taggar och filnamn.
 10. **Villkor och moms** gäller inte: verktyget är internt och inget säljs.
 
 Underlag, kontrollerat 2026-12-24:
@@ -52,6 +58,7 @@ Underlag, kontrollerat 2026-12-24:
 | Cloud Logging | `_Default` sparar loggposter i 30 dagar om inget annat sätts. En bucket kan spara i 1–3 650 dagar | docs.cloud.google.com/logging/docs/store-log-entries, docs.cloud.google.com/logging/docs/buckets |
 | Berättigat intresse (punkt 4) | Tre villkor: ett berättigat intresse finns, behandlingen är nödvändig för det och intresset väger tyngre än de registrerades. Avvägningen bör dokumenteras | imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/rattslig-grund/intresseavvagning/ |
 | Registerförteckning (punkt 8) | Undantaget för färre än 250 anställda gäller inte när behandlingen inte är tillfällig (art. 30.5) | imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/fora-register-over-behandling/ |
+| Informationsplikten (punkt 9) | Den som redan känner till informationen behöver inte få den igen, men den ansvarige ska kunna visa vad den registrerade fick och när. Oproportionerlig ansträngning (art. 14.5 b) tolkas snävt | imy.se/verksamhet/dataskydd/dataskydd-pa-olika-omraden/arbetsliv/tillaten-behandling--vilka-krav-galler/information-till-anstallda/, imy.se/globalassets/dokument/riktlinjer-om-oppenhet-och-information-till-registrerade.pdf |
 | Workspace dataregioner | Business Standard har dataregioner på grundnivå utan extra kostnad. Loggar och cache omfattas inte | knowledge.workspace.google.com/admin/compliance/data-covered-by-data-regions |
 | Workspace-utgåvan | Visas under Meny → Fakturering → Prenumerationer i admin.google.com | knowledge.workspace.google.com/admin/billing/which-edition-and-payment-plan-do-i-have |
 | DJ Piggvar | Zappiamo AB personuppgiftsansvarig, biträden listade per leverantör med plats, rätten att klaga hos IMY | DJ Piggvars spec (FR-043), R25 där, djpiggvar.zappiamo.se/integritet/ |
@@ -61,7 +68,8 @@ Underlag, kontrollerat 2026-12-24:
 - **Bara fil-id i loggarna**: minst personuppgifter, men en flytt går inte att följa eller
   förklara i efterhand. Ägaren vill ha en revisionslogg.
 - **Revisionsloggen i `_Default`**: 30 dagar räcker inte för att följa ett helt år bakåt.
-- **Integritetsinformation till DJ:arna** (som sidan för DJ Piggvar): DJ:arna arbetar för
-  Zappiamo och känner till sorteringen. Ett internt beslut räcker (ägaren).
+- **Bara ett internt beslut, utan text till DJ:arna**: undantaget i art. 13.4 kräver att
+  Zappiamo kan visa att DJ:arna har fått informationen (agentgranskningen av #42).
+- **En publik integritetssida** som för DJ Piggvar: mer än som behövs för ett internt verktyg.
 - **Samtycke** som rättslig grund: artisterna går inte att fråga, och ett samtycke från
   DJ:arna kan återkallas och skulle stoppa sorteringen av deras filer.
