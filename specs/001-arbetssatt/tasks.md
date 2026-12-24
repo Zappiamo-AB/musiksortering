@@ -260,3 +260,40 @@ funktion som bryter en kritisk regel har fått en röd kontroll från CodeScene 
       som bryter en kritisk regel får en röd kontroll från CodeScene (R12)
 - [X] T045 Beslut R12, raden i `docs/drift.md` och checklistans rad om CodeScene i
       `docs/uppstartschecklista.md` (R12)
+
+---
+
+## Phase 8: Uppstart, täckning och scenariomärkning (#11)
+
+**Mål**: `make check` kör täckningsgrinden och kravmatrisens grind, domänlagret i `src/*/doman/`
+kräver 100 % grentäckning och Vitest-testernas märkning av scenarier läses av en adapter
+(constitution II, R9 punkt 7, #11).
+
+**Klart när**: `make check` är grön på grenen och i CI, proven i T046–T048 visar att grindarna
+stoppar det förbjudna, och kommentaren med måtten i PR:en visar täckningen och kravmatrisen.
+
+- [ ] T046 [P] Prov i `tests/unit/test_typescript_tester.py` för
+      `scripts/adaptrar/typescript_tester.py`: JSON i formatet
+      för testerna i `docs/grindar.md`, med nivån ur katalogen under `tests/`, testets namn,
+      märkningen ur `// scenario: 001 us1_s1` på raden ovanför `test(…)` eller `it(…)`, ett test
+      utan kommentar utan märkning, namnet utan omgivande `describe(…)`, och en kommentar som
+      inte följs av ett test och ett märkt test vars namn är en template-sträng med `${` bland
+      `fel` (R9 punkt 7)
+- [ ] T047 [P] Prov i `tests/unit/test_tackning.py` som visar att `scripts/tackningsgrind.py` blir
+      röd och nämner filen när en fil under `src/*/doman/` har en gren som inte körs med grindens
+      nivåer, och grön när alla grenar körs, när filen saknar grenar och när den okörda grenen
+      ligger utanför domänlagret (R9 punkt 7)
+- [ ] T048 [P] Prov i `tests/unit/` som visar att `make check` blir röd på ett påhittat projekt
+      med en okörd gren i domänlagret och med ett Vitest-test vars märkning inte stämmer med
+      namnet, och att `config/grindar.json` har avsnitten `tackning` och `kravmatris`
+      (R9 punkt 7)
+- [ ] T049 `scripts/adaptrar/typescript_tester.py`, bara standardbiblioteket (R9 punkt 7)
+- [ ] T050 Nyckeln `krav` i avsnittet `tackning`, läst i `scripts/tackning.py` och prövad i
+      `scripts/tackningsgrind.py` (R9 punkt 7)
+- [ ] T051 Avsnitten `tackning` och `kravmatris` i `config/grindar.json`,
+      `config/tackning-baslinje.json` och `config/kravmatris-baslinje.json` skrivna med
+      `make tackningsbaslinje` och `make kravmatrisbaslinje`, och `tackningsgrind` och
+      `kravmatrisgrind` i målet `check` i `Makefile` (R9 punkt 7)
+- [ ] T052 `docs/grindar.md`: Vitest-raden i tabellen över adaptrar, nyckeln `krav` och
+      raden för täckningsgrinden, och checklistans rad om täckning i
+      `docs/uppstartschecklista.md` (R9 punkt 7)
