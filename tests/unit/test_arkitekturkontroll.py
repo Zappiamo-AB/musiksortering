@@ -504,6 +504,7 @@ def test_make_arkitektur_blir_rod_nar_doman_eller_gemensamt_importerar_utanfor_s
     svar = _make(tmp_path, "arkitektur")
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
+    assert "doman-och-gemensamt-importerar-inget-utanfor-src" in utskrift, utskrift
     assert brott.fil in utskrift, utskrift
 
 
