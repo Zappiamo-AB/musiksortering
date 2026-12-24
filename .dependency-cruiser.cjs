@@ -5,6 +5,8 @@
 // `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i `src/gemensamt/`.
 // Adaptrarna når bara den egna kontextens doman, tillampning och adaptrar och
 // `src/gemensamt/index.ts`, inte andra kontexter.
+// Kompositionsroten har inga lager: lagerreglerna gäller inte i `src/ingangar/`, inte heller
+// för en katalog där som heter `doman`, `tillampning` eller `adaptrar`.
 // Typimporter (`import type`) räknas inte, varken i lagren eller i cyklerna.
 //
 // Filen är kontraktet som kontrollen tillämpar. Ett brott rättas genom att flytta koden eller
@@ -20,7 +22,7 @@ module.exports = {
       comment:
         "Domänen importerar bara kontextens egen doman och src/gemensamt/index.ts, inte yttre lager eller andra kontexter.",
       severity: "error",
-      from: { path: "^src/([^/]+)/doman/" },
+      from: { path: "^src/([^/]+)/doman/", pathNot: "^src/ingangar/" },
       to: {
         path: "^src/",
         pathNot: ["^src/$1/doman/", "^src/gemensamt/index\\.ts$"],
@@ -31,7 +33,7 @@ module.exports = {
       name: "tillampning-beror-inte-pa-adaptrar",
       comment: "Tillämpningen importerar inte kontextens adaptrar. Vänd beroendet med en port.",
       severity: "error",
-      from: { path: "^src/([^/]+)/tillampning/" },
+      from: { path: "^src/([^/]+)/tillampning/", pathNot: "^src/ingangar/" },
       to: { path: "^src/$1/adaptrar/", dependencyTypesNot: TYPIMPORTER },
     },
     {
