@@ -179,3 +179,34 @@ arbetssättets skript och hookar, utan undantag, och den autonoma starten med fa
       `tests/unit/` säger 3.12 och R9 punkt 9, och `.github/workflows/ci.yml:5` och `:71` rättas
       efter förgranskningen av e45a52c (rader över 100 tecken, `PYTHONPROV=nej` hoppar också
       över linten) (R9 punkt 9)
+
+---
+
+## Phase 4: Uppstart, formatering av Python, domänens importer och kodhälsan i CLAUDE.md (#38)
+
+**Mål**: `make check` och CI kontrollerar formateringen av Python-filerna med `ruff format`
+(R9 punkt 8, #38), arkitekturkontrollen nekar `doman` och `src/gemensamt/` att importera Nodes inbyggda
+moduler och npm-paket (R8 punkt 8, #30), och `CLAUDE.md` har ett avsnitt om kodhälsan (#40).
+
+**Klart när**: `make check` är grön på grenen och i CI, och proven i T030 och T033 visar att
+kontrollerna stoppar det förbjudna.
+
+- [ ] T030 [P] Prov i `tests/unit/test_pythonlint.py` som visar att `make pythonlint` blir röd
+      på en påhittad Python-fil som inte är formaterad och grön när den är det, att
+      `make format` formaterar den, att en oformaterad Python-fil under `.specify/scripts/` och
+      ett oformaterat Python-block i en Markdown-fil inte fäller kontrollen, och att steget
+      *Lint för Python* i `.github/workflows/ci.yml` kör `ruff format --check` (R9 punkt 8)
+- [ ] T031 `[format]` med undantagen i `ruff.toml`, `ruff format --check` i målet `pythonlint`
+      och `ruff format` i målet `format` i `Makefile`, och steget i `.github/workflows/ci.yml`
+      (R9 punkt 8)
+- [ ] T032 De befintliga filerna i `tests/unit/` formateras med `make format`, i samma commit
+      som T039 (R9 punkt 8)
+- [ ] T033 [P] Prov i `tests/unit/test_arkitekturkontroll.py` som visar att `make arkitektur`
+      blir röd när en fil i `src/<kontext>/doman/` importerar en av Nodes inbyggda moduler med
+      och utan `node:` eller ett npm-paket, och grön för samma importer från `tillampning` och
+      `adaptrar` och för en typimport (`import type`) i `doman`, och på samma sätt röd när en
+      fil i `src/gemensamt/` importerar dem (R8 punkt 8)
+- [ ] T034 Regeln i `.dependency-cruiser.cjs` och kommentaren högst upp i filen (R8 punkt 8)
+- [ ] T035 Avsnittet *Kodhälsa (CodeScene)* i `CLAUDE.md` (#40)
+- [ ] T039 De befintliga filerna i `scripts/` formateras med `make format`, i samma commit som
+      T032, och den commiten läggs sedan i `.git-blame-ignore-revs` (R9 punkt 8)

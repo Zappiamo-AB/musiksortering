@@ -43,6 +43,12 @@ Del av [research för 001-arbetssatt](../research.md).
    - `adaptrar` importerar bara kontextens egna `doman`, `tillampning` och `adaptrar` och
      `src/gemensamt/index.ts`, inte andra kontexter, inte ens deras publicerade modul (ägarens
      beslut 2026-12-23, #29).
+   - `doman` och `src/gemensamt/` importerar inga moduler utanför `src/`: inga av Nodes
+     inbyggda moduler (med eller utan `node:`) och inga npm-paket, utan undantag. Domänen är
+     ren kod utan I/O (constitution IV), och det den behöver utifrån når den via en port i
+     `tillampning`. `src/gemensamt/` omfattas eftersom `doman` får importera
+     `src/gemensamt/index.ts` och annars kunde nå I/O den vägen (ägarens beslut 2026-12-24,
+     #30).
    - Kompositionsroten `src/ingangar/` har inga lager. Lagerreglerna gäller inte där, inte heller
      för en mapp i den som heter `doman`, `tillampning` eller `adaptrar` (ägarens beslut
      2026-12-24, #37).
