@@ -125,31 +125,31 @@ förgranskningen). Orden mitt i en mening och ett längre ord som "uppgifterna" 
 | "Klara uppgifter" står bara i en HTML-kommentar | nej | nej |
 | Ingen rad nämner "Klara uppgifter" | nej | nej |
 
-- [ ] T016 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av
+- [X] T016 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` bockar av
       uppgifterna när raden står som `**Klara uppgifter**: T…` (tabellen ovan, #33)
-- [ ] T017 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` skriver en rad som
+- [X] T017 Prov i `tests/unit/test_uppgifter.py` som visar att `bocka-av` skriver en rad som
       börjar med `::warning::` för varje rad i tabellen ovan med "ja" under Varning, och ingen
       sådan rad för raderna med "nej", och att slutkoden är 0 i båda fallen (#33)
-- [ ] T018 `KLARA_RAD` i `scripts/uppgifter.py` godtar också kolonet utanför fetstilen, och
+- [X] T018 `KLARA_RAD` i `scripts/uppgifter.py` godtar också kolonet utanför fetstilen, och
       kommentaren och docstringen nämner formen (#33)
-- [ ] T019 `bocka-av` i `scripts/uppgifter.py` skriver varningen enligt tabellen ovan (#33)
+- [X] T019 `bocka-av` i `scripts/uppgifter.py` skriver varningen enligt tabellen ovan (#33)
 
 Tillägg efter agentgranskningen av #35 (ägarens beslut 2026-12-24): lint för Python med ruff,
 utan formatering (R9 punkt 8).
 
-- [ ] T022 Prov i `tests/unit/` som visar att `make pythonlint` blir röd på en påhittad
+- [X] T022 Prov i `tests/unit/` som visar att `make pythonlint` blir röd på en påhittad
       Python-fil med ett lintfel och en rad över 100 tecken, och grön utan dem, och att
       `make check` kör `pythonlint` på samma villkor som `pythonprov` (R9 punkt 8)
-- [ ] T023 `ruff.toml`, målet `pythonlint` i `Makefile` och steget i jobbet *verktyg* i
+- [X] T023 `ruff.toml`, målet `pythonlint` i `Makefile` och steget i jobbet *verktyg* i
       `.github/workflows/ci.yml`, med ruff 0.17.8 (R9 punkt 8)
-- [ ] T024 De befintliga fynden i repots Python-filer rättas, så att `make pythonlint` och
+- [X] T024 De befintliga fynden i repots Python-filer rättas, så att `make pythonlint` och
       `make check` är gröna (R9 punkt 8)
 
 Tillägg efter förgranskningen av #35 (ägarens beslut 2026-12-24): Python 3.12 eller nyare för
 arbetssättets skript och hookar, utan undantag, och den autonoma starten med fast sökväg till
 `/opt/homebrew/bin/python3.12` (R9 punkt 9).
 
-- [ ] T027 Prov i `tests/unit/` som visar att `make install` och `make check` stannar med ett
+- [X] T027 Prov i `tests/unit/` som visar att `make install` och `make check` stannar med ett
       fel som nämner 3.12 när `python3` först i PATH är äldre än 3.12, och går vidare med
       3.12 eller nyare; att `agent/start.sh` och `agent/i_sandladan.sh` anropar
       `/opt/homebrew/bin/python3.12 -E -s` och inte `/usr/bin/python3`, och att starten avbryter
@@ -159,11 +159,11 @@ arbetssättets skript och hookar, utan undantag, och den autonoma starten med fa
       inte `/usr/bin/python3`; att sessionens profil från
       `scripts/agentprofil.py` inte ger skrivrätt under `/opt/homebrew`; och att `ruff.toml` har
       `target-version = "py312"` (R9 punkt 9)
-- [ ] T028 Kontrollen av versionen först i `make install` och `make check`, `target-version` i
+- [X] T028 Kontrollen av versionen först i `make install` och `make check`, `target-version` i
       `ruff.toml`, och den fasta sökvägen med kontroll i `agent/start.sh` och
       `agent/i_sandladan.sh`, och samma tolk i hookkommandona i `scripts/agentskydd.py` och
       proxyns kommando i `scripts/agentprofil.py` (R9 punkt 9)
-- [ ] T029 Kommentarerna och docstringarna om Python 3.9 och `/usr/bin/python3` i `scripts/` och
+- [X] T029 Kommentarerna och docstringarna om Python 3.9 och `/usr/bin/python3` i `scripts/` och
       `tests/unit/` säger 3.12 och R9 punkt 9, och `.github/workflows/ci.yml:5` och `:71` rättas
       efter förgranskningen av e45a52c (rader över 100 tecken, `PYTHONPROV=nej` hoppar också
       över linten) (R9 punkt 9)
