@@ -210,3 +210,28 @@ kontrollerna stoppar det förbjudna.
 - [X] T035 Avsnittet *Kodhälsa (CodeScene)* i `CLAUDE.md` (#40)
 - [X] T039 De befintliga filerna i `scripts/` formateras med `make format`, i samma commit som
       T032, och den commiten läggs sedan i `.git-blame-ignore-revs` (R9 punkt 8)
+
+---
+
+## Phase 5: Uppstart, juridik och benchmark (#1, #2)
+
+**Mål**: Beslut med källor om personuppgifter i ljudfilerna, personuppgiftsbiträden och loggar
+(#1), och om vilka system som benchmarkas i domänens spec, vem som läser benchmarken och i
+vilket format (#2).
+
+**Klart när**: besluten står i `research/` med en rad var i `research.md`, och raderna om juridik
+och benchmark i avsnitt B i `docs/uppstartschecklista.md` är avbockade.
+
+Ägarens beslut (2026-12-24): juridiken återanvänder kraven i DJ Piggvars spec (FR-043 med
+flera, R25) och integritetssidan på djpiggvar.zappiamo.se. Ett internt beslut räcker, DJ:arna
+får ingen egen integritetsinformation. Benchmarken jämför Seratos och Rekordbox
+bibliotekshantering (viktig input), Beets, MusicBrainz Picard och Lexicon DJ. Ägaren läser
+benchmarken.
+
+- [ ] T036 Beslut R10 i `specs/001-arbetssatt/research/R10-juridik.md` med källor:
+      personuppgifter i taggar och filnamn, personuppgiftsansvarig, personuppgiftsbiträden,
+      rättslig grund, loggar och lagringstid, och en rad i `research.md` (#1)
+- [ ] T037 Beslut R11 i `specs/001-arbetssatt/research/R11-benchmark.md`: systemen, läsaren,
+      formatet och strukturen för `specs/<nr>/benchmark.md`, och en rad i `research.md` (#2)
+- [ ] T038 Raderna om juridik och benchmark i avsnitt B i `docs/uppstartschecklista.md` bockas av
+      med datum och hänvisning till R10 och R11 (#1, #2)
