@@ -89,7 +89,7 @@ def test_en_trasig_nyckel_ger_ett_fel_utan_nyckeln_i_texten() -> None:
 
 def test_forfragan_galler_installationen_och_bara_det_har_repot() -> None:
     forfragan = skript.tokenforfragan("jwt-text")
-    assert forfragan.full_url == ("https://api.github.com/app/installations/2000/access_tokens")
+    assert forfragan.full_url == "https://api.github.com/app/installations/2000/access_tokens"
     assert forfragan.get_method() == "POST"
     assert forfragan.get_header("Authorization") == "Bearer jwt-text"
     assert isinstance(forfragan.data, bytes)
