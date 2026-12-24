@@ -89,9 +89,7 @@ def kor_dependency_cruiser(kommando: list[str], rot: Path) -> dict[str, Any]:
     except OSError as fel:
         raise SystemExit(f"{' '.join(kommando)} gick inte att starta: {fel}") from fel
     if resultat.returncode != 0:
-        raise SystemExit(
-            f"{' '.join(kommando)} misslyckades:\n{resultat.stdout}{resultat.stderr}"
-        )
+        raise SystemExit(f"{' '.join(kommando)} misslyckades:\n{resultat.stdout}{resultat.stderr}")
     try:
         data: dict[str, Any] = json.loads(resultat.stdout)
     except ValueError as fel:
