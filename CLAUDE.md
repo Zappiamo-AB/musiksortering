@@ -66,7 +66,6 @@ den här filen. Lägg projektets egna regler under "Projektet" längst ner.
 
 - Efter installation av en MCP-server: be ägaren starta om sessionen och bekräfta att verktygen
   finns innan implementationen börjar.
-- Kör hela kodhälsogranskningen (CodeScene) på ändrade filer innan commit.
 - I en ny worktree: kör `make install` och `make check` och kontrollera att `main` är grön innan
   du börjar. Använd `npx --no-install`, aldrig `npx` som kan hämta okända paket.
 - Subagenter: uppdraget pekar ut task-id och fil:rad, verktygen följer behovet och svaret börjar
@@ -85,6 +84,18 @@ den här filen. Lägg projektets egna regler under "Projektet" längst ner.
   PR:en är mergad.
 - Prestandaarbete har en tidsgräns som bestäms i förväg. En tillfällig avvikelse blir en uppgift.
 - Värden som ska klistras in någon annanstans (DNS-poster, ARN, nycklar) ges i kodblock.
+
+## Kodhälsa (CodeScene)
+
+Gränserna står i konstitutionen, princip III. Skillen `kodhalsa` säger hur granskningen körs och
+hur fynden rättas.
+
+- Efter en ändring: kör hela kodhälsogranskningen (`code_health_review`) på varje ändrad fil och
+  läs hela svaret, inte bara betyget. Betyget i en fil får inte sjunka.
+- Före commit: huvudagenten, som committar, kör `pre_commit_code_health_safeguard` på det som
+  ligger i indexet.
+- Före PR: huvudagenten kör `analyze_change_set` på grenen mot `main`.
+- Går CodeScene inte att nå, säg det till ägaren. Hitta inte på ett betyg.
 
 ## Visuellt arbete och delning
 

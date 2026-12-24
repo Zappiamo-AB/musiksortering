@@ -47,7 +47,9 @@ jobs:
       - name: npm ci
         run: npm ci
       - name: Lint för Python
-        run: uv run --no-project --with ruff==0.17.8 ruff check .
+        run: |
+          uv run --no-project --with ruff==0.17.8 ruff check .
+          uv run --no-project --with ruff==0.17.8 ruff format --check .
       - name: Proven för hookarna och skripten
         run: >-
           uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4

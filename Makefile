@@ -40,8 +40,9 @@ pythonversion:  ## python3 först i PATH ska vara Python 3.12 eller nyare (R9 pu
 install: pythonversion  ## De låsta beroendena ur package-lock.json
 	npm ci
 
-format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier
+format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier, och Python med ruff
 	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
+	$(RUFF) format .
 
 formatkontroll:  ## Formateringen, utan att ändra något
 	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
@@ -73,9 +74,10 @@ e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 
 	mkdir -p .tackning
 	$(TIDSGRANS) $(GRANS_E2E) -- sh -c '$(call vitest_med_tackning,e2e)'
 
-# Reglerna och radlängden står i ruff.toml (R9 punkt 8). Formateringen ingår inte.
-pythonlint:  ## Lint för repots Python-filer med ruff
+# Reglerna, radlängden och formateringens undantag står i ruff.toml (R9 punkt 8).
+pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 	$(RUFF) check .
+	$(RUFF) format --check .
 
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit

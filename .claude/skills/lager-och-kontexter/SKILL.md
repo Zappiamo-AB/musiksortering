@@ -23,7 +23,7 @@ R8 punkt 8). Fråga i den här ordningen:
 
    | Lager | Här ligger | Får importera |
    |-------|-----------|---------------|
-   | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Standardbiblioteket, kontextens egen `doman` och `src/gemensamt/index.ts` |
+   | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Kontextens egen `doman` och `src/gemensamt/index.ts`. Inga av Nodes inbyggda moduler och inga npm-paket (R8 punkt 8) |
    | `tillampning` | Användningsfall och portar (protokoll som adaptrarna uppfyller) | `doman`, och andra kontexter via deras publicerade modul |
    | `adaptrar` | Externa tjänster, databaser, filer och HTTP ([PROJEKT: vilka]). Uppfyller portarna | Kontextens egna `tillampning`, `doman` och `adaptrar` och `src/gemensamt/index.ts`, inte andra kontexter |
 
@@ -31,6 +31,8 @@ R8 punkt 8). Fråga i den här ordningen:
    (hanterare, kommandon, jobb, den lokala servern). Där ligger ingen affärslogik.
 4. **Delas det av alla kontexter?** `src/gemensamt/` är litet med avsikt. Lägg något där bara om
    det redan används av minst två kontexter och inte är ett domänbegrepp som en av dem äger.
+   Samma förbud som för `doman` gäller där: inga av Nodes inbyggda moduler och inga
+   npm-paket, eftersom `doman` får importera `src/gemensamt/index.ts`.
 
 ## Mellan kontexter
 

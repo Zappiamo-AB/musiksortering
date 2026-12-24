@@ -67,7 +67,15 @@ motivering (III). Issue #9.
    standardregel och väljs till uttryckligen. `make pythonlint` lintar alla Python-filer i
    repot, och `make check` kör målet på samma villkor som `pythonprov`. I CI kör jobbet
    *verktyg* linten, eftersom det redan har `uv`. Dependabot följer inte versionen, precis som
-   pytest. Formateringen (`ruff format`) ingår inte, den står som en egen issue (#38).
+   pytest.
+   - **Formateringen** (ägarens beslut 2026-12-24, #38): `make pythonlint` kör också
+     `ruff format --check`, med samma version och radlängd, och `make format` formaterar
+     Python-filerna med `ruff format`. Steget *Lint för Python* i jobbet *verktyg* kör båda.
+     `ruff.toml` undantar Markdown-filerna (ruff formaterar annars Python-blocken i dem, också
+     i `CLAUDE.md` och konstitutionen) och `.specify/scripts/`, som kommer från Spec Kit och
+     ska kunna bytas ut vid en uppgradering utan konflikter. Linten gäller fortfarande alla
+     Python-filer. Commiten som formaterar de befintliga filerna står i
+     `.git-blame-ignore-revs`.
 9. **Python 3.12 eller nyare** för arbetssättets skript och hookar (ägarens beslut 2026-12-24,
    #35). Kravet på macOS `/usr/bin/python3` (3.9) släpps, utan undantag: 3.9 får inga
    säkerhetsrättelser, löftet kontrollerades inte i CI och var redan brutet

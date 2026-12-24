@@ -1,8 +1,15 @@
-# Lint för Python (R9 punkt 8): ruffs standardregler och radlängd 100. Regeln för radlängd
-# (E501) är inte en standardregel och väljs till uttryckligen. Formateringen ingår inte.
+# Lint och formatering för Python (R9 punkt 8): ruffs standardregler och radlängd 100. Regeln
+# för radlängd (E501) är inte en standardregel och väljs till uttryckligen. `ruff format` använder
+# samma radlängd.
 line-length = 100
 # Skripten och hookarna kräver Python 3.12 eller nyare (R9 punkt 9).
 target-version = "py312"
 
 [lint]
 extend-select = ["E501"]
+
+# Formateringen undantar Markdown-filerna, där ruff annars formaterar Python-blocken (också i
+# CLAUDE.md och konstitutionen), och Spec Kits skript, som ska kunna bytas ut vid en uppgradering
+# utan konflikter. Linten gäller fortfarande alla Python-filer.
+[format]
+exclude = ["*.md", ".specify/scripts/**"]

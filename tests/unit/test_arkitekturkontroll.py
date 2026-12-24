@@ -7,7 +7,8 @@ att inga paket hämtas under provet.
 
 Strukturen (R8 punkt 8): `src/<kontext>/{doman,tillampning,adaptrar}/`, kontextens publicerade
 modul `src/<kontext>/index.ts`, kompositionsroten `src/ingangar/` och det delade i
-`src/gemensamt/`. Importerna skrivs med `.js`, som `moduleResolution: nodenext` i
+`src/gemensamt/`. `doman` och `src/gemensamt/` importerar inga av Nodes inbyggda moduler och inga
+npm-paket (T033, #30). Importerna skrivs med `.js`, som `moduleResolution: nodenext` i
 `tsconfig.json` kräver.
 
 Proven förutsätter:
@@ -299,6 +300,30 @@ KOMPOSITIONSROTENS_TILLAMPNING_IMPORTERAR_KOMPOSITIONSROTENS_ADAPTRAR = _brott(
     ),
 )
 
+# doman och src/gemensamt/ importerar inga moduler utanför src/: inga av Nodes inbyggda moduler,
+# med eller utan `node:`, och inga npm-paket (ägarens beslut 2026-12-24, R8 punkt 8, #30).
+# Importerna i den ordningen: inbyggd med `node:`, inbyggd utan `node:` och ett npm-paket.
+IMPORTER_UTANFOR_SRC = (
+    ('import { readFileSync } from "node:fs";', "export const las = readFileSync;"),
+    ('import { readFileSync } from "fs";', "export const las = readFileSync;"),
+    ('import { Command } from "commander";', "export const kommando = new Command();"),
+)
+TYPIMPORT_UTANFOR_SRC = ('import type { Stats } from "node:fs";', "export type Status = Stats;")
+
+
+def _importer_utanfor_src(sokvag: str) -> list[Brott]:
+    return [_brott(_fil(sokvag, *rader)) for rader in IMPORTER_UTANFOR_SRC]
+
+
+def _id(sokvag: str) -> list[str]:
+    return [f"{sokvag} importerar {namn}" for namn in ("node:fs", "fs", "ett npm-paket")]
+
+
+DOMAN_UTANFOR_SRC = "src/bibliotek/doman/las.ts"
+GEMENSAMT_UTANFOR_SRC = "src/gemensamt/las.ts"
+TILLAMPNING_UTANFOR_SRC = "src/bibliotek/tillampning/las.ts"
+ADAPTRAR_UTANFOR_SRC = "src/bibliotek/adaptrar/las.ts"
+
 
 def _forutsattningarna() -> None:
     assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T008)"
@@ -461,6 +486,47 @@ def test_make_arkitektur_ar_gron_nar_kompositionsrotens_kataloger_heter_som_lagr
     tmp_path: Path, brott: Brott
 ) -> None:
     """Lagerreglerna gäller inte i kompositionsroten `src/ingangar/` (T025, #37)."""
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize(
+    "brott",
+    _importer_utanfor_src(DOMAN_UTANFOR_SRC) + _importer_utanfor_src(GEMENSAMT_UTANFOR_SRC),
+    ids=_id("doman") + _id("gemensamt"),
+)
+def test_make_arkitektur_blir_rod_nar_doman_eller_gemensamt_importerar_utanfor_src(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Nodes inbyggda moduler och npm-paketen är förbjudna i `doman` och `gemensamt` (T033)."""
+    _projekt_med(tmp_path, brott)
+    svar = _make(tmp_path, "arkitektur")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert "doman-och-gemensamt-importerar-inget-utanfor-src" in utskrift, utskrift
+    assert brott.fil in utskrift, utskrift
+
+
+@pytest.mark.parametrize(
+    "brott",
+    [
+        *_importer_utanfor_src(TILLAMPNING_UTANFOR_SRC),
+        *_importer_utanfor_src(ADAPTRAR_UTANFOR_SRC),
+        _brott(_fil(DOMAN_UTANFOR_SRC, *TYPIMPORT_UTANFOR_SRC)),
+        _brott(_fil(GEMENSAMT_UTANFOR_SRC, *TYPIMPORT_UTANFOR_SRC)),
+    ],
+    ids=[
+        *_id("tillampning"),
+        *_id("adaptrar"),
+        "doman importerar en typ ur node:fs",
+        "gemensamt importerar en typ ur node:fs",
+    ],
+)
+def test_make_arkitektur_ar_gron_for_samma_importer_utanfor_doman_och_gemensamt(
+    tmp_path: Path, brott: Brott
+) -> None:
+    """Tillämpningen och adaptrarna får importera dem, och typimporter räknas inte (T033)."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
