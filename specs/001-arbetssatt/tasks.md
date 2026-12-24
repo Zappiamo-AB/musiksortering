@@ -240,3 +240,23 @@ README i roten av Drive och en påminnelse om att läsa den (R10 punkt 9).
       med datum och hänvisning till R10 och R11 (#1, #2)
 - [X] T040 Texten till DJ:arna i `docs/information-till-djs.md` och steget i `docs/drift.md`
       där ägaren lägger den som README i roten av Drive och skickar påminnelsen (R10 punkt 9, #1)
+
+---
+
+## Phase 6: Uppstart, CodeScene i PR:erna (#8)
+
+**Mål**: Varje PR som ändrar kod får en kontroll från CodeScene med grindarna i R12, grindarna
+står som kod i repot, och kontrollen är obligatorisk när den är relevant (R12).
+
+**Klart när**: `make check` är grön på grenen och i CI, provet i T041 är grönt, och en påhittad
+funktion som bryter en kritisk regel har fått en röd kontroll från CodeScene (T044).
+
+- [ ] T041 [P] Prov i `tests/unit/` som visar att `.codescene/custom-quality-gates.json` är giltig
+      JSON och har grindarna i R12 punkt 2, påslagna och avslagna som där (R12)
+- [ ] T042 `.codescene/custom-quality-gates.json` med grindarna i R12 punkt 2 (R12)
+- [ ] T043 Ägaren slår på PR-integrationen för projektet i CodeScene. Kontrollens namn och hur
+      den beter sig på en PR utan kod skrivs i R12 punkt 3 och i `docs/drift.md` (R12)
+- [ ] T044 Kontrollen blir obligatorisk enligt R12 punkt 3, med ett prov där en påhittad funktion
+      som bryter en kritisk regel får en röd kontroll från CodeScene (R12)
+- [ ] T045 Beslut R12, raden i `docs/drift.md` och checklistans rad om CodeScene i
+      `docs/uppstartschecklista.md` (R12)
