@@ -27,6 +27,11 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [ ] Budgetlarm
 - [ ] Prenumeration på larm bekräftad
 
+## 5. Drive
+
+- [ ] README med texten i `docs/information-till-djs.md` i roten av den delade enheten, och en
+      påminnelse till DJ:arna om att läsa den. Skriv datumet i loggen (R10 punkt 9)
+
 ## Logg
 
 | Datum | Steg | Vem | Anteckning |
