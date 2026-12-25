@@ -1,0 +1,45 @@
+"""Miljöns id ligger aldrig i repot (T055, R13 punkt 6).
+
+Variablerna och backendens inställningar läses från `*.tfvars` och `*.backend.hcl` under
+`infra/`, som git ignorerar. En exempelfil utan riktiga värden, `*.tfvars.example`, ignoreras
+inte, så att den kan committas. Provet frågar git med `git check-ignore --no-index`, så att
+det bara är reglerna som prövas och filerna inte behöver finnas.
+"""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+REPOT = Path(__file__).resolve().parents[2]
+
+
+def _ignoreras(sokvag: str) -> bool:
+    svar = subprocess.run(
+        ["git", "check-ignore", "-q", "--no-index", sokvag],
+        cwd=REPOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert svar.returncode in (0, 1), svar.stderr
+    return svar.returncode == 0
+
+
+@pytest.mark.parametrize(
+    "sokvag",
+    [
+        "infra/fakturering/terraform.tfvars",
+        "infra/fakturering/prod.tfvars",
+        "infra/fakturering/prod.backend.hcl",
+        "infra/annan/test.tfvars",
+        "infra/annan/test.backend.hcl",
+    ],
+)
+def test_git_ignorerar_miljons_filer_under_infra(sokvag: str) -> None:
+    assert _ignoreras(sokvag), f"git ignorerar inte {sokvag} (R13 punkt 6)"
+
+
+def test_git_ignorerar_inte_exempelfilen_for_variablerna() -> None:
+    sokvag = "infra/fakturering/exempel.tfvars.example"
+    assert not _ignoreras(sokvag), f"git ignorerar {sokvag}, som ska kunna committas"
