@@ -37,6 +37,18 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Budgetlarm: 10 kr per månad för test och prod tillsammans, larm vid 50 % och 100 % till
   driftgruppen och faktureringsadministratörerna (R13 punkt 4–5, 2026-12-26)
 - [x] Prenumeration på larm bekräftad: driftgruppen tog emot ett provmejl utifrån (2026-12-26)
+  Faktureringsadministratörerna som mottagare är inte kontrollerade utifrån (issue i inkorgen).
+
+Budgeten ändras i `infra/fakturering/` med OpenTofu. Värdena står i de lokala filerna
+`fakturering.tfvars` och `fakturering.backend.hcl`, som skapas ur exempelfilerna och som git
+ignorerar, liksom den sparade planen:
+
+```fish
+tofu -chdir=infra/fakturering init -backend-config=fakturering.backend.hcl
+tofu -chdir=infra/fakturering plan -var-file=fakturering.tfvars -out=fakturering.tfplan
+tofu -chdir=infra/fakturering apply fakturering.tfplan
+rm infra/fakturering/fakturering.tfplan
+```
 
 ## 5. Drive
 

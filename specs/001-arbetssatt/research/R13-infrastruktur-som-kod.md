@@ -9,13 +9,16 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
 
 **Beslut** (ägarens beslut 2026-12-25):
 
-1. **Verktyget** är OpenTofu 1.13.13 med providern `hashicorp/google`. `required_version` och
-   providerns version låses i koden, och `.terraform.lock.hcl` committas. OpenTofu installeras
+1. **Verktyget** är OpenTofu, lägst 1.13.13, med providern `hashicorp/google`.
+   `required_version = ">= 1.13.13"` anger den lägsta versionen, providerns version låses i
+   koden, och `.terraform.lock.hcl` committas. En lägsta version i stället för en exakt version,
+   eftersom Homebrew alltid installerar den senaste versionen och inte kan välja en äldre. OpenTofu installeras
    utanför projektet med Homebrew (`brew install opentofu`), eftersom det är ett fristående
    program och inte ett npm-paket. I CI installeras det med `opentofu/setup-opentofu` v2.0.2, låst med commitens
-   SHA som organisationen kräver, och samma version. Actionen är tillagd bland Zappiamo-AB:s
-   tillåtna actions (`docs/drift.md`). `make install` och `make check` kontrollerar att `tofu` finns i den versionen,
-   på samma sätt som för Python (R9 punkt 9).
+   SHA som organisationen kräver, och exakt 1.13.13. Actionen är tillagd bland Zappiamo-AB:s
+   tillåtna actions (`docs/drift.md`). `make install` och `make check` kontrollerar att `tofu` finns i lägst
+   den versionen, på samma sätt som för Python (R9 punkt 9). Den lägsta versionen höjs i
+   `Makefile`, `versions.tf` och `ci.yml` samtidigt.
 2. **Tillståndet** lagras i en GCS-bucket i `europe-north2` i varje projekt, en för test och en
    för prod. Inget tredje projekt skapas. Bucketarna har enhetlig åtkomst på bucketnivå, skydd
    mot publik åtkomst och versionshantering, eftersom tillståndet innehåller gruppadressen.
@@ -48,8 +51,9 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
    inte har något provmejl för mejlkanaler.
 6. **Miljöns id ligger aldrig i repot**: organisationens, faktureringskontots och projektens id,
    bucketnamnen och gruppadressen läses från lokala filer som git ignorerar (`*.tfvars` och
-   `*.backend.hcl` under `infra/`), och i CI från variabler. Ett prov visar att git ignorerar
-   filerna.
+   `*.backend.hcl` under `infra/`), och i CI från variabler. En sparad plan (`*.tfplan` under
+   `infra/`) innehåller samma värden i klartext och ignoreras också. Ett prov visar att git
+   ignorerar filerna.
 7. **Prov**: `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test` med en
    mockad provider, så att CI inte behöver nå GCP. Testerna kontrollerar budgetens belopp,
    gränser, filter och kanal. De ligger i `tests/infra/fakturering/`, som är testskrivarens

@@ -290,7 +290,7 @@ båda projekten och larm till en gruppadress (R13).
       Huvudagenten skriver modulen (undantaget för infrastruktur som kod) (#14)
 - [ ] T057 `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test
       -test-directory=…` för `infra/`, med `tofu test` under `scripts/tidsgrans.py`, och ett
-      mål som kontrollerar att `tofu` finns i version 1.13.13 i `install` och `check`. CI
+      mål som kontrollerar att `tofu` finns i lägst version 1.13.13 i `install` och `check`. CI
       installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu` v2.0.2, låst med SHA, och
       sandlådans nätverk släpper fram providerns värdar (R13 punkt 1 och 7) (#14)
 - [ ] T058 Gruppadressen provad med ett mejl utifrån, därefter budgeten skapad med

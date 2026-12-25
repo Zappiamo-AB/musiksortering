@@ -72,7 +72,7 @@ lägger på dem utanför sandlådan.
 ## Installera på datorn (en gång per dator och projekt)
 
 1. Verktyg: `brew install nono 1password-cli python@3.12 opentofu`. Starten kör skripten med
-   `/opt/homebrew/bin/python3.12` (R9 punkt 9). `make check` kräver OpenTofu 1.13.13
+   `/opt/homebrew/bin/python3.12` (R9 punkt 9). `make check` kräver OpenTofu 1.13.13 eller nyare
    (R13 punkt 1). I 1Password-appen: Inställningar → Utvecklare →
    *Integrera med 1Password CLI*. nono ska vara minst den version som står i `LAGSTA_NONO`
    i `agent/start.sh`. Starten stannar med en äldre, se *Starta en session*.
