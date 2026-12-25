@@ -12,7 +12,9 @@ Issue #8.
 **Beslut** (ägarens beslut 2026-12-25):
 
 1. **PR-integrationen är påslagen** för projektet i CodeScene. Ägaren gör det i CodeScenes
-   webbgränssnitt, under *Project configuration → Pull Request Integration*: "Enable pull request integration for this project" och "Configuration as code". Källan nedan beskriver inget API för det.
+   webbgränssnitt, under *Project configuration → Pull Request Integration*: "Enable pull
+   request integration for this project" och "Configuration as code". Källan nedan beskriver
+   inget API för det.
 2. **Grindarna står som kod** i `.codescene/custom-quality-gates.json`. CodeScene läser filen
    från grenen som granskas, så en ändring på `main` gäller en gren först efter en ombasering.
 
@@ -34,8 +36,10 @@ Issue #8.
    brott mot de kritiska reglerna gav en röd kontroll med profilen *Custom Configuration* (#45),
    så CodeScene läser filen i punkt 2.
 
-**Motivering**: Grindarna i CI fångar det som MCP-grinden missar när en session hoppar över den,
-och agentgranskningen läser redan CodeScenes läge (`.github/workflows/agentgranskning.yml`).
+**Motivering**: Grindarna i CI fångar en del av det som MCP-grinden missar när en session hoppar
+över den: kritiska regler, nya filer under 10,0 och hotspots med lägre betyg. Resten (≥ 9 för
+ändrad kod och lägre betyg i filer som inte är hotspots) hålls bara lokalt, se tabellen i punkt 2.
+Agentgranskningen läser redan CodeScenes läge (`.github/workflows/agentgranskning.yml`).
 Grindarna som kod går att granska i en PR och följer grenen.
 
 **Alternativ som övervägdes**:
