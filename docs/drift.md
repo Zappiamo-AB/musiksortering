@@ -6,7 +6,12 @@ Skriv aldrig hemligheter här.
 ## 1. Molnkonto
 
 - [x] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (2026-12-25, R1, R13, #14)
-- [ ] GCP-projekt för test och prod i `europe-north2` (R1, #14)
+- [x] GCP-projekt för test och prod, kopplade till faktureringskontot, med loggarna i
+      `europe-north2` (2026-12-25, R1, R13, #14)
+- [x] State-bucket för OpenTofu i varje projekt, i `europe-north2`, med enhetlig åtkomst, skydd
+      mot publik åtkomst och versionshantering (2026-12-25, R13 punkt 2, #14)
+- [x] API:erna för lagring (båda projekten), budgetar, fakturering och Monitoring (prod), och
+      ADC:s kvotprojekt satt till prod-projektet (2026-12-25, R13 punkt 3, #14)
 
 ## 2. Domän och certifikat
 
@@ -47,3 +52,6 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 | 2026-12-22 | `PROJEKT_TOKEN` i miljön `bocka-av` och repo-variabeln `PROJEKT_NUMMER` = 2 | ägaren, Claude Code | Fine-grained token med Zappiamo-AB som ägare och Projects läs och skriv. Går ut 2027-12-12: rotera innan dess (#5) |
 | 2026-12-25 | CodeScenes PR-integration påslagen med grindarna som kod, och kontrollen `CodeScene Code Health Review (main)` krävd i rulesetet `main`, knuten till appen `codescene-access` | ägaren, Claude Code | Provat: en PR utan kod fick en grön kontroll (#47), ett påhittat brott mot de kritiska reglerna fick en röd kontroll (#45). Projektet i CodeScene ska ha "Configuration as code" valt, annars läses inte `.codescene/custom-quality-gates.json` (R12) |
 | 2026-12-25 | Organisationens förvalda plats för loggar satt till `europe-north2` | ägaren, Claude Code | Ägaren gav sig själv Organization Administrator och Logs Configuration Writer på organisationen i konsolen. Därefter `gcloud logging settings update --organization=… --storage-location=europe-north2`, kontrollerat med `gcloud logging settings describe`. Gäller projekt som skapas efteråt (R13 punkt 3.1) |
+| 2026-12-25 | Faktureringskonto i SEK öppnat | ägaren | I konsolen. Ägaren är faktureringsadministratör. Kontots id står inte i repot |
+| 2026-12-25 | Projekten för test och prod skapade under organisationen och kopplade till faktureringskontot | Claude Code | `gcloud projects create … --organization=…` och `gcloud billing projects link`. `gcloud logging buckets list` visar `_Default` och `_Required` i `europe-north2` i båda (R13 punkt 3.2–3.3). Projektens id står bara i de lokala filerna under `infra/` |
+| 2026-12-25 | State-bucketarna och API:erna | Claude Code | `gcloud storage buckets create … --location=europe-north2 --uniform-bucket-level-access --public-access-prevention` och `gcloud storage buckets update … --versioning`, kontrollerat med `describe`. `gcloud services enable` för `storage`, `billingbudgets`, `cloudbilling` och `monitoring`. `gcloud auth application-default set-quota-project` med prod-projektet (R13 punkt 3.4–3.5) |
