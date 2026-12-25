@@ -55,7 +55,9 @@ lägger på dem utanför sandlådan.
      beroendena (`go.mod`, `Cargo.toml`, `pyproject.toml`, `uv.lock`), verktygens
      konfiguration, domänregler och infrastrukturen.
    - `natverk.vardar`: språkets paketregister. `pypi.org` och `files.pythonhosted.org`
-     behövs för arbetssättets prov (`uv run … pytest`).
+     behövs för arbetssättets prov (`uv run … pytest`). `registry.opentofu.org` och
+     `release-assets.githubusercontent.com` behövs för `tofu init` i `make infrakontroll`
+     (R13 punkt 7).
    - `nono`: basprofilen för språket. `nono profile list` visar vilka som finns.
 3. **Repo-variabeln `AGENT_APP`** med appens namn, så att agentgranskningen granskar appens
    PR:er (`.github/workflows/agentgranskning.yml`).
