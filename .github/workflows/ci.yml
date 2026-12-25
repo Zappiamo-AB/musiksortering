@@ -46,6 +46,12 @@ jobs:
           node-version-file: .nvmrc
       - name: npm ci
         run: npm ci
+      # Provet för infrastrukturens kontroller kör make infrakontroll (beslut R13 punkt 1 och 7).
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.13
+          # Utan omslaget, som lägger till rader i utskriften som tofuversion läser.
+          tofu_wrapper: false
       - name: Lint för Python
         run: |
           uv run --no-project --with ruff==0.17.8 ruff check .
@@ -71,6 +77,12 @@ jobs:
           node-version-file: .nvmrc
       - name: npm ci
         run: npm ci
+      # make check kör tofu fmt, validate och test för infra/ (beslut R13 punkt 1 och 7).
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.13
+          # Utan omslaget, som lägger till rader i utskriften som tofuversion läser.
+          tofu_wrapper: false
       # Lint för Python och hookarnas Python-prov körs redan i jobbet Arbetssättets verktyg, så
       # PYTHONPROV=nej hoppar över båda (beslut R9 punkt 6 och 8).
       - name: make check
