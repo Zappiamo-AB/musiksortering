@@ -1,10 +1,11 @@
 """Miljöns id ligger aldrig i repot (T055, R13 punkt 6).
 
 Variablerna och backendens inställningar läses från `*.tfvars` och `*.backend.hcl` under
-`infra/`, som git ignorerar. Exempelfilerna utan riktiga värden, `*.tfvars.example` och
-`*.backend.hcl.example`, ignoreras inte, så att de kan committas. Provet frågar git med
-`git check-ignore --no-index`, så att det bara är reglerna som prövas och filerna inte behöver
-finnas.
+`infra/`, som git ignorerar. En sparad plan från `tofu plan -out=<fil>.tfplan` har
+variablernas värden i klartext, så git ignorerar också `*.tfplan` under `infra/`.
+Exempelfilerna utan riktiga värden, `*.tfvars.example` och `*.backend.hcl.example`,
+ignoreras inte, så att de kan committas. Provet frågar git med `git check-ignore --no-index`,
+så att det bara är reglerna som prövas och filerna inte behöver finnas.
 """
 
 import subprocess
@@ -35,6 +36,8 @@ def _ignoreras(sokvag: str) -> bool:
         "infra/fakturering/prod.backend.hcl",
         "infra/annan/test.tfvars",
         "infra/annan/test.backend.hcl",
+        "infra/fakturering/fakturering.tfplan",
+        "infra/annan/test.tfplan",
     ],
 )
 def test_git_ignorerar_miljons_filer_under_infra(sokvag: str) -> None:
