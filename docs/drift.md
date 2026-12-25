@@ -34,8 +34,9 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 
 ## 4. Larm
 
-- [ ] Budgetlarm
-- [ ] Prenumeration på larm bekräftad
+- [x] Budgetlarm: 10 kr per månad för test och prod tillsammans, larm vid 50 % och 100 % till
+  driftgruppen och faktureringsadministratörerna (R13 punkt 4–5, 2026-12-26)
+- [x] Prenumeration på larm bekräftad: driftgruppen tog emot ett provmejl utifrån (2026-12-26)
 
 ## 5. Drive
 
@@ -57,3 +58,4 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 | 2026-12-25 | Projekten för test och prod skapade under organisationen och kopplade till faktureringskontot | Claude Code | `gcloud projects create … --organization=…` och `gcloud billing projects link`. `gcloud logging buckets list` visar `_Default` och `_Required` i `europe-north2` i båda (R13 punkt 3.2–3.3). Projektens id står bara i de lokala filerna under `infra/` |
 | 2026-12-25 | State-bucketarna och API:erna | Claude Code | `gcloud storage buckets create … --location=europe-north2 --uniform-bucket-level-access --public-access-prevention` och `gcloud storage buckets update … --versioning`, kontrollerat med `describe`. `gcloud services enable` för `storage`, `billingbudgets`, `cloudbilling` och `monitoring`. `gcloud auth application-default set-quota-project` med prod-projektet (R13 punkt 3.4–3.5) |
 | 2026-12-25 | `opentofu/setup-opentofu@*` tillagd bland Zappiamo-AB:s tillåtna actions | ägaren, Claude Code | Listan sätts på organisationsnivå och gäller alla repon. `gh api -X PUT orgs/Zappiamo-AB/actions/permissions/selected-actions` med de tidigare mönstren och det nya, kontrollerat med `gh api`. Organisationen kräver fortfarande SHA-låsning. Utan den stoppades CI-flödet med `startup_failure` i #49 |
+| 2026-12-26 | Budgetlarmet skapat med OpenTofu | ägaren, Claude Code | Ägaren provade driftgruppens adress med ett mejl utifrån. Därefter `tofu init -backend-config=…`, `tofu plan -out=…` (2 att skapa) och `tofu apply` med den sparade planen. Kontrollerat med `gcloud billing budgets list --billing-project=…` (10 SEK, 0,5 och 1,0 av faktisk kostnad) och en tom `tofu plan`. Adressen och kontots id står bara i de lokala filerna under `infra/fakturering/` (R13 punkt 4–6) |

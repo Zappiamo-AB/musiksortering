@@ -39,7 +39,9 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
    faktureringskontots. Om kontot inte är i SEK beslutar ägaren beloppet innan budgeten skapas.
    Budgeten och mejlkanalen ligger i en egen rotmodul, `infra/fakturering/`, med tillståndet i
    prod-bucketen. Kanalen ligger i prod-projektet.
-5. **Mottagaren** av larmet är en gruppadress i Zappiamos Workspace. Larmet skickas via en
+5. **Mottagaren** av larmet är driftgruppens adress i Zappiamos Workspace, eftersom ett
+   överskridet budgetlarm oftast betyder att något i molnet beter sig fel och driften kan
+   åtgärda det. Ekonomins frågor (fakturor och bokföring) hör inte hit. Larmet skickas via en
    mejlkanal i Cloud Monitoring, och faktureringsadministratörerna får det också (förvalet).
    Gruppen måste ta emot mejl utifrån. Adressen provas med ett mejl från en adress utanför
    Zappiamo innan budgeten skapas med `tofu apply` (constitution VII), eftersom Cloud Monitoring
