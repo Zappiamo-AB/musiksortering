@@ -5,7 +5,7 @@ Skriv aldrig hemligheter här.
 
 ## 1. Molnkonto
 
-- [ ] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (R1, #14)
+- [x] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (2026-12-25, R1, R13, #14)
 - [ ] GCP-projekt för test och prod i `europe-north2` (R1, #14)
 
 ## 2. Domän och certifikat
@@ -46,3 +46,4 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 | 2026-12-22 | Deploy-nyckeln *bocka-av* med skrivrätt, privata delen som `BOCKA_AV_NYCKEL` i miljön `bocka-av` | Claude Code | ed25519, skapad lokalt och raderad efter `gh secret set`. Rulesetet `main` låter deploy-nycklar gå förbi. Provad: avbockningen av #26 pushades till `main` |
 | 2026-12-22 | `PROJEKT_TOKEN` i miljön `bocka-av` och repo-variabeln `PROJEKT_NUMMER` = 2 | ägaren, Claude Code | Fine-grained token med Zappiamo-AB som ägare och Projects läs och skriv. Går ut 2027-12-12: rotera innan dess (#5) |
 | 2026-12-25 | CodeScenes PR-integration påslagen med grindarna som kod, och kontrollen `CodeScene Code Health Review (main)` krävd i rulesetet `main`, knuten till appen `codescene-access` | ägaren, Claude Code | Provat: en PR utan kod fick en grön kontroll (#47), ett påhittat brott mot de kritiska reglerna fick en röd kontroll (#45). Projektet i CodeScene ska ha "Configuration as code" valt, annars läses inte `.codescene/custom-quality-gates.json` (R12) |
+| 2026-12-25 | Organisationens förvalda plats för loggar satt till `europe-north2` | ägaren, Claude Code | Ägaren gav sig själv Organization Administrator och Logs Configuration Writer på organisationen i konsolen. Därefter `gcloud logging settings update --organization=… --storage-location=europe-north2`, kontrollerat med `gcloud logging settings describe`. Gäller projekt som skapas efteråt (R13 punkt 3.1) |
