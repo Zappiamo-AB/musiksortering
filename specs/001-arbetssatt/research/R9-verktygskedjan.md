@@ -75,9 +75,12 @@ motivering (III). Issue #9.
      Kravet står som nyckeln `krav` i avsnittet `tackning`
      (`[{"filer": "src/*/doman/", "grenar": 100}]`), och täckningsgrinden fallerar och nämner
      filen när kravet inte nås. Adaptrarnas täckning mäts och visas men har inget krav.
-   - **Baslinjerna**: totalen skrivs som 100 % medan `src/` är tom (en tom täckning räknas som
-     100 %). Den första PR:en med kod i `src/` skriver en ny baslinje och motiverar den. Kravmatrisens
-     baslinje är tom tills en spec har acceptansscenarier.
+   - **Baslinjerna** (ägarens beslut 2026-12-25, alternativ A): täckningsgrinden räknar aldrig en
+     tom täckning som 100 %, och `make tackningsgrind` hoppar därför över med ett meddelande så
+     länge `src/` saknas, som `make arkitektur`. Den första PR:en med kod i `src/` skriver
+     `config/tackning-baslinje.json` och motiverar den. Kravet på domänlagret gäller från den
+     första raden kod. Kravmatrisens grind körs alltid, och dess baslinje är tom tills en spec
+     har acceptansscenarier.
    - **E2E**: `make e2e` mäter täckningen för e2e, men CI kör den inte än. Den kommer in i CI
      och i måtten i PR:en med testmiljön och röktestet (#17).
    - Täckningen för frontend tas med när en webbvy tillkommer. Ändringen i täckningsgrinden förs

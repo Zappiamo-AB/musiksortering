@@ -291,9 +291,9 @@ stoppar det förbjudna, och kommentaren med måtten i PR:en visar täckningen oc
 - [ ] T050 Nyckeln `krav` i avsnittet `tackning`, läst i `scripts/tackning.py` och prövad i
       `scripts/tackningsgrind.py` (R9 punkt 7)
 - [ ] T051 Avsnitten `tackning` och `kravmatris` i `config/grindar.json`,
-      `config/tackning-baslinje.json` och `config/kravmatris-baslinje.json` skrivna med
-      `make tackningsbaslinje` och `make kravmatrisbaslinje`, och `tackningsgrind` och
-      `kravmatrisgrind` i målet `check` i `Makefile` (R9 punkt 7)
+      `config/kravmatris-baslinje.json` skriven med `make kravmatrisbaslinje`, `tackningsgrind`
+      och `kravmatrisgrind` i målet `check` i `Makefile`, och `tackningsgrind` som hoppar över
+      med ett meddelande när `src/` saknas (R9 punkt 7)
 - [ ] T052 `docs/grindar.md`: Vitest-raden i tabellen över adaptrar, nyckeln `krav` och
       raden för täckningsgrinden, och checklistans rad om täckning i
       `docs/uppstartschecklista.md` (R9 punkt 7)
