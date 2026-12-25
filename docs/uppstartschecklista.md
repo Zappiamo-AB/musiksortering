@@ -79,8 +79,9 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] `config/grindar.json` ifylld för språket, adaptrar för språk utan adapter i mallen, och
       grindarna i `make check` (`docs/grindar.md`)
 - [ ] Arkitekturgrind med baslinje (cykler, dubbletter, filer som ändras ihop)
-- [ ] Täckning på alla testnivåer (LCOV per nivå) och scenariomärkning av tester, med
-      täckningens och kravmatrisens baslinjer
+- [ ] Täckning på alla testnivåer (LCOV per nivå), kravet på grentäckning i domänlagret
+      (`tackning.krav`) och scenariomärkning av tester, med täckningens och kravmatrisens
+      baslinjer
 - [ ] Tidsgräns på varje testkommando
 - [ ] Alla worktrees under en gemensam katalog som sessionerna har behörighet till
 - [ ] Ägarens skal och operativsystem i CLAUDE.md

@@ -59,6 +59,34 @@ motivering (III). Issue #9.
    också Node från `.nvmrc` och `npm ci`.
 7. **Grindarnas mål** i `Makefile` följer `docs/grindar.md` men står utanför `check` tills
    `config/grindar.json` finns (#10, #11).
+   - **Täckningen och kravmatrisen** (ägarens beslut 2026-12-25, #11): `make check` kör
+     `tackningsgrind` och `kravmatrisgrind` efter `test`. `config/grindar.json` får avsnitten
+     `tackning` (data `.tackning`, nivåerna unit, integration och e2e, grindens nivåer unit och
+     integration, källan `src`) och `kravmatris`.
+   - **Märkningen i Vitest**: ett test som hör till ett acceptansscenario har kommentaren
+     `// scenario: 001 us1_s1` på raden direkt ovanför `test(…)` eller `it(…)`, och scenariots
+     id i testets namn (`"us1_s1: …"`). Kravmatrisens grind kontrollerar att de stämmer, som
+     för Python. Adaptern `scripts/adaptrar/typescript_tester.py` är Python med bara
+     standardbiblioteket och läser `tests/**/*.test.ts` som text. Testets namn är strängen i
+     `test(…)` eller `it(…)` utan omgivande `describe(…)`. Ett märkt test vars namn är en
+     template-sträng med `${` hamnar bland `fel`. Adaptern läser bara en märkning per test, så två
+     märkningsrader i följd hamnar också bland `fel` (förgranskningen av #48). Adaptern läser inga
+     bevis (`bevis` är tom), eftersom bevis är skärmbilder från en webbvy (constitution II).
+   - **Domänlagret** (constitution II): varje fil under `src/*/doman/` ska ha 100 %
+     grentäckning (`BRDA`) med grindens nivåer tillsammans. En fil utan grenar godkänns.
+     Kravet står som nyckeln `krav` i avsnittet `tackning`
+     (`[{"filer": "src/*/doman/", "grenar": 100}]`), och täckningsgrinden fallerar och nämner
+     filen när kravet inte nås. Adaptrarnas täckning mäts och visas men har inget krav.
+   - **Baslinjerna** (ägarens beslut 2026-12-25, alternativ A): täckningsgrinden räknar aldrig en
+     tom täckning som 100 %, och `make tackningsgrind` hoppar därför över med ett meddelande så
+     länge `src/` saknas, som `make arkitektur`. Den första PR:en med kod i `src/` skriver
+     `config/tackning-baslinje.json` och motiverar den. Kravet på domänlagret gäller från den
+     första raden kod. Kravmatrisens grind körs alltid, och dess baslinje är tom tills en spec
+     har acceptansscenarier.
+   - **E2E**: `make e2e` mäter täckningen för e2e, men CI kör den inte än. Den kommer in i CI
+     och i måtten i PR:en med testmiljön och röktestet (#17).
+   - Täckningen för frontend tas med när en webbvy tillkommer. Ändringen i täckningsgrinden förs
+     tillbaka till projektmallen som en lärdom.
 
 8. **Lint för Python** (ägarens beslut 2026-12-24, #35): ruff 0.17.8, låst som pytest
    (`uv run --no-project --with ruff==0.17.8`), med ruffs standardregler och radlängd 100 i

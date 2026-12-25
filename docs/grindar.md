@@ -7,7 +7,7 @@ till när något blir bättre och ändrar aldrig baslinjen själva.
 | Grind | Fallerar när | Baslinje |
 |-------|--------------|----------|
 | `scripts/arkitekturgrind.py` | en ny kontext, en ny kontext i fan-in eller fan-out, en ny cykel, ett nytt filpar med dubbletter, en kommentar `jscpd:ignore`, ett nytt par filer i olika kontexter som ändras ihop | `config/arkitektur-baslinje.json` |
-| `scripts/tackningsgrind.py` | den totala täckningen (rader och grenar) är lägre | `config/tackning-baslinje.json` |
+| `scripts/tackningsgrind.py` | den totala täckningen (rader och grenar) är lägre, eller en fil som ett krav i `tackning.krav` gäller har för få grenar körda (kravet jämförs inte med baslinjen) | `config/tackning-baslinje.json` |
 | `scripts/kravmatrisgrind.py` | ett acceptansscenario utan test som inte står bland de kända luckorna, eller ett test vars märkning eller namn inte stämmer med specen | `config/kravmatris-baslinje.json` |
 
 Kärnan är Python med bara standardbiblioteket, som hookarna, och kräver Python 3.12
@@ -39,7 +39,8 @@ ett kommando byts `{rot}` mot projektets rot, och kommandot körs i roten.
     "data": ".tackning",
     "nivaer": ["unit", "integration", "e2e"],
     "grindens_nivaer": ["unit", "integration"],
-    "kallor": ["src", "scripts"]
+    "kallor": ["src", "scripts"],
+    "krav": [{"filer": "src/*/doman/", "grenar": 100}]
   },
   "kravmatris": {
     "tester": ["uv", "run", "python", "scripts/adaptrar/python_tester.py"]
@@ -57,6 +58,10 @@ ett kommando byts `{rot}` mot projektets rot, och kommandot körs i roten.
 - `tackning.grindens_nivaer`: nivåerna som grinden jämför tillsammans. E2E brukar stå utanför,
   eftersom den inte körs i varje jobb.
 - `tackning.kallor`: katalogerna som räknas. En tom lista räknar alla filer i LCOV-filerna.
+- `tackning.krav`: får saknas. Varje fil under katalogerna i `filer` ska ha minst `grenar` procent
+  av sina grenar (`BRDA`) körda med grindens nivåer tillsammans, annars fallerar grinden och
+  nämner filen. `*` står för en hel katalog, så `src/*/doman/` är domänlagret i varje kontext
+  (constitution II, R9 punkt 7). En fil utan grenar når kravet.
 
 ## Formaten
 
@@ -82,6 +87,16 @@ kunde läsa, och då fallerar grinden.
 Testets namn ska ha scenariots id (`test_us1_s1_…`, eller `test_001_us1_s1_…` med specen), och id:t
 i namnet ska stämma med märkningen.
 
+För Vitest märks ett test med kommentaren `// scenario: 001 us1_s1` på raden direkt ovanför
+`test(…)` eller `it(…)`, och namnet börjar med scenariots id (`"us1_s1: …"`). Namnet är strängen i
+`test(…)` eller `it(…)`, utan omgivande `describe(…)`, och testets `id` är filen och namnet:
+`tests/unit/spara.test.ts::us1_s1: sparar en lat`. En märkning som inte följs av ett test på
+nästa rad, eller ett märkt test vars namn är en template-sträng med `${`, ger filen under `fel`.
+Adaptern läser bara en märkning per test. Två märkningsrader i följd ger filen under `fel`,
+eftersom den första inte följs av ett test.
+Adaptern läser inga bevis, så `bevis` är alltid tom. Kravmatrisen visar därför `bevis=nej` för
+ett scenario som bara har Vitest-tester, tills en webbvy med skärmbilder tillkommer.
+
 **Täckningen** är en LCOV-fil per testnivå i datakatalogen: `.tackning/<niva>.lcov`. Grinden
 räknar raderna (`DA`) och grenarna (`BRDA`).
 
@@ -90,7 +105,7 @@ räknar raderna (`DA`) och grenarna (`BRDA`).
 | Språk | Beroenden | Tester med märkning | LCOV |
 |-------|-----------|---------------------|------|
 | Python | `scripts/adaptrar/python_beroenden.py` (följer med, bara standardbiblioteket) | `scripts/adaptrar/python_tester.py` (följer med, kräver pytest) med `@pytest.mark.scenario("001", "us1_s1")` | `pytest --cov --cov-branch` och sedan `coverage lcov -o .tackning/<niva>.lcov` |
-| TypeScript (musiksortering) | `scripts/adaptrar/typescript_beroenden.py` (Python, bara standardbiblioteket) kör dependency-cruiser och räknar inte typimporter (R8 punkt 8) | kommer i #11 (Vitest) | `vitest run --coverage` med `@vitest/coverage-v8`, en LCOV-fil per nivå (`make test`) |
+| TypeScript (musiksortering) | `scripts/adaptrar/typescript_beroenden.py` (Python, bara standardbiblioteket) kör dependency-cruiser och räknar inte typimporter (R8 punkt 8) | `scripts/adaptrar/typescript_tester.py` (Python, bara standardbiblioteket) läser `tests/**/*.test.ts` som text, med `// scenario: 001 us1_s1` på raden ovanför `test(…)` eller `it(…)` | `vitest run --coverage` med `@vitest/coverage-v8`, en LCOV-fil per nivå (`make test`) |
 | Go | skriv en adapter som läser `go list -json ./...` och för varje paket under kontexternas katalog tar `Imports` som ligger i en annan kontext | skriv en adapter som läser en kommentar `// scenario: 001 us1_s1` ovanför varje `func Test…` | `go test -coverprofile` och `gcov2lcov` |
 | Rust | skriv en adapter som läser `use crate::<kontext>` i varje fil under `src/<kontext>/` | skriv en adapter som läser en kommentar `// scenario: 001 us1_s1` ovanför varje `#[test]` | `cargo llvm-cov --lcov --branch` |
 
@@ -135,6 +150,11 @@ tackningsbaslinje:
 kravmatrisbaslinje:
 	python3 scripts/kravmatris.py --skriv-baslinjen
 ```
+
+I musiksortering kör `make check` täckningsgrinden och kravmatrisens grind efter `test`. Eftersom
+grinden aldrig räknar en tom täckning som 100 % hoppar `make tackningsgrind` över med ett
+meddelande så länge `src/` saknas, som `make arkitektur`. Den första PR:en med kod i `src/` skriver
+`config/tackning-baslinje.json` (R9 punkt 7).
 
 Arkitekturgrindens historik behöver hela gitloggen och `origin/main`. Jobbet *Projektets
 kontroller* i `.github/workflows/ci.yml` hämtar därför med `fetch-depth: 0`. Grenens commits

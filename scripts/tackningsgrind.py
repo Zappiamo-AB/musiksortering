@@ -6,6 +6,10 @@ lägre fallerar grinden och skriver båda värdena. Är den högre skriver grind
 aldrig baslinjen själv. Saknas data för en nivå fallerar grinden med ett tydligt fel i stället
 för att jämföra en för låg siffra.
 
+Grinden prövar också kraven i nyckeln `krav` (R9 punkt 7): varje fil som ett krav gäller ska ha
+minst kravets andel av grenarna körda med grindens nivåer tillsammans, annars fallerar grinden
+och nämner filen. Kraven jämförs exakt, utan avrundning, och inte med baslinjen.
+
     python3 scripts/tackningsgrind.py [--rot KATALOG] [--data KATALOG]
 """
 
@@ -14,7 +18,7 @@ from __future__ import annotations
 
 import sys
 
-from tackning import BASLINJEN, Andelen, las_baslinjen, tackningen, tolken
+from tackning import BASLINJEN, Andelen, Tackningen, las_baslinjen, tackningen, tolken
 
 UPPDATERA = "Uppdatera baslinjen med `make tackningsbaslinje` och motivera ändringen i PR:en."
 
@@ -33,14 +37,30 @@ def jamfor(total: Andelen, baslinjen: float) -> tuple[bool, str]:
     return True, f"Täckningsgrinden: {varden}, som förut."
 
 
+def brister_mot_kraven(underlaget: Tackningen) -> list[str]:
+    """En mening per fil som inte når ett krav i nyckeln `krav`."""
+    installningen = underlaget.installningen
+    grenarna = underlaget.grenarnas_andelar(installningen.grindens_nivaer)
+    return [
+        f"Kravet nås inte: {fil} har {andel.text()} av grenarna körda "
+        f"({andel.korda} av {andel.alla}), kravet är {_som_text(kravet.grenar)}. "
+        "Skriv tester för grenarna som inte körs."
+        for kravet in installningen.krav
+        for fil, andel in grenarna.items()
+        if kravet.galler(fil) and not kravet.nas_av(andel)
+    ]
+
+
 def main() -> None:
     args = tolken("Jämför den totala täckningen med baslinjen (beslut R8).").parse_args()
     baslinjen = las_baslinjen(args.rot).get("total")
     if not isinstance(baslinjen, (int, float)):
         raise SystemExit(f"{BASLINJEN} saknar totalen. Skriv den med make tackningsbaslinje.")
-    lyckas, meningen = jamfor(tackningen(args).grindens_total(), float(baslinjen))
-    print(meningen)
-    sys.exit(0 if lyckas else 1)
+    underlaget = tackningen(args)
+    lyckas, meningen = jamfor(underlaget.grindens_total(), float(baslinjen))
+    brister = brister_mot_kraven(underlaget)
+    print("\n".join([meningen, *brister]))
+    sys.exit(0 if lyckas and not brister else 1)
 
 
 if __name__ == "__main__":
