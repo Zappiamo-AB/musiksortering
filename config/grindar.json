@@ -9,5 +9,15 @@
       "filandelser": [".ts"],
       "jscpd": ["npx", "--prefix", "{rot}", "--no-install", "jscpd"]
     }
+  },
+  "tackning": {
+    "data": ".tackning",
+    "nivaer": ["unit", "integration", "e2e"],
+    "grindens_nivaer": ["unit", "integration"],
+    "kallor": ["src"],
+    "krav": [{ "filer": "src/*/doman/", "grenar": 100 }]
+  },
+  "kravmatris": {
+    "tester": ["python3", "scripts/adaptrar/typescript_tester.py"]
   }
 }

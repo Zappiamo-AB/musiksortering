@@ -1,9 +1,10 @@
 # Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
 #
 # `make check` kör formateringen, den strikta typkontrollen, lint, arkitekturkontrollen, testerna,
-# arkitekturgrinden, lint för Python och hookarnas Python-prov, i den ordningen. Varje
-# testkommando har en total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen
-# körs med `npx --no-install`, som aldrig hämtar paket: kör `make install` först.
+# täckningsgrinden, kravmatrisens grind, arkitekturgrinden, lint för Python och hookarnas
+# Python-prov, i den ordningen. Varje testkommando har en total tidsgräns som
+# scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`, som aldrig
+# hämtar paket: kör `make install` först.
 #
 # Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
@@ -82,15 +83,17 @@ pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
 
-check: pythonversion formatkontroll typkontroll lint arkitektur test arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+check: pythonversion formatkontroll typkontroll lint arkitektur test tackningsgrind \
+	kravmatrisgrind arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
 
-# Grindarna (docs/grindar.md). Arkitekturgrinden står i check sedan config/grindar.json fick
-# avsnittet arkitektur (R8 punkt 8). Täckningen och kravmatrisen kommer i #11 (R9 punkt 7).
+# Grindarna (docs/grindar.md), alla i check (R8 punkt 8, R9 punkt 7). Täckningsgrinden räknar
+# aldrig en tom täckning som 100 %, så utan src/ hoppar den över, som arkitekturkontrollen.
 arkitekturgrind:  ## Arkitekturmåtten mot config/arkitektur-baslinje.json
 	python3 scripts/arkitekturgrind.py
 
-tackningsgrind: test  ## Den totala täckningen mot config/tackning-baslinje.json
-	python3 scripts/tackningsgrind.py
+tackningsgrind: test  ## Den totala täckningen mot config/tackning-baslinje.json och kraven
+	@if [ -d src ]; then python3 scripts/tackningsgrind.py; \
+	else echo "src/ finns inte än, ingen täckning att jämföra."; fi
 
 kravmatrisgrind:  ## Luckorna och avvikelserna i kravmatrisen mot baslinjen
 	python3 scripts/kravmatrisgrind.py

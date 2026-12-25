@@ -9,6 +9,9 @@ Skriptet läser en LCOV-fil per testnivå i datakatalogen (`<niva>.lcov`, som pr
 - `nivaer`: testnivåerna i rapportens ordning,
 - `grindens_nivaer`: nivåerna som grinden jämför tillsammans, till exempel utan e2e,
 - `kallor`: katalogerna som räknas, som `src` och `scripts`. Tom lista räknar alla filer.
+- `krav`: får saknas. Varje krav säger att varje fil under katalogerna i `filer` (där `*` är en
+  katalog, som `src/*/doman/`) ska ha minst andelen `grenar` i procent av sina grenar körda
+  med grindens nivåer tillsammans. En fil utan grenar når kravet.
 
 Täckningen räknar rader (`DA`) och grenar (`BRDA`). En rad eller gren är körd när någon nivå
 har kört den. Sökvägarna görs om till projektets rot, också när datan skrevs i en annan
@@ -25,6 +28,7 @@ import argparse
 import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +64,41 @@ def summan(andelar: Iterable[Andelen]) -> Andelen:
 
 
 @dataclass(frozen=True)
+class Kravet:
+    """Den lägsta andelen körda grenar för varje fil under katalogerna i `filer`."""
+
+    filer: str
+    grenar: float
+
+    def galler(self, fil: str) -> bool:
+        """Om filen ligger under katalogerna. `*` står för en hel katalog i sökvägen."""
+        monstret = self.filer.strip("/").split("/")
+        delarna = fil.split("/")
+        if len(delarna) <= len(monstret):
+            return False
+        return all(fnmatchcase(del_, monster) for del_, monster in zip(delarna, monstret))
+
+
+def _kraven(avsnittet: dict[str, Any]) -> list[Kravet]:
+    """Nyckeln `krav`, eller en tom lista när den saknas."""
+    kraven = avsnittet.get("krav", [])
+    if not isinstance(kraven, list) or not all(_ar_ett_krav(krav) for krav in kraven):
+        raise SystemExit(
+            f"{grindinstallning.INSTALLNINGEN} har krav som inte är "
+            '[{"filer": "...", "grenar": procent}]. Se docs/grindar.md.'
+        )
+    return [Kravet(krav["filer"], float(krav["grenar"])) for krav in kraven]
+
+
+def _ar_ett_krav(krav: Any) -> bool:
+    return (
+        isinstance(krav, dict)
+        and isinstance(krav.get("filer"), str)
+        and isinstance(krav.get("grenar"), (int, float))
+    )
+
+
+@dataclass(frozen=True)
 class Installningen:
     """Avsnittet `tackning` i `config/grindar.json`."""
 
@@ -67,6 +106,7 @@ class Installningen:
     nivaer: list[str]
     grindens_nivaer: list[str]
     kallor: list[str]
+    krav: list[Kravet]
 
     @classmethod
     def las(cls, rot: Path) -> Installningen:
@@ -77,6 +117,7 @@ class Installningen:
             nivaer=grindinstallning.kravda_texter(avsnittet, "nivaer"),
             grindens_nivaer=grindinstallning.kravda_texter(avsnittet, "grindens_nivaer"),
             kallor=grindinstallning.texterna(avsnittet, "kallor", []),
+            krav=_kraven(avsnittet),
         )
 
 
@@ -92,6 +133,10 @@ class Filen:
 
     def andelen(self) -> Andelen:
         korda = [*self.rader.values(), *self.grenar.values()]
+        return Andelen(sum(1 for kord in korda if kord), len(korda))
+
+    def grenarnas_andel(self) -> Andelen:
+        korda = list(self.grenar.values())
         return Andelen(sum(1 for kord in korda if kord), len(korda))
 
 
@@ -149,14 +194,19 @@ def las_lcov(rot: Path, fil: Path, kallor: list[str], filerna: dict[str, Filen])
             _las_posten(rad, aktuell)
 
 
+def filerna(rot: Path, filer: list[Path], kallor: list[str]) -> dict[str, Filen]:
+    """Raderna och grenarna per fil relativt roten, med datan i alla filerna ihopslagen."""
+    filerna: dict[str, Filen] = {}
+    for fil in filer:
+        las_lcov(rot, fil, kallor, filerna)
+    return dict(sorted(filerna.items()))
+
+
 def andelarna(rot: Path, filer: list[Path], kallor: list[str] | None = None) -> dict[str, Andelen]:
     """Andelen per fil relativt roten, med datan i alla filerna ihopslagen."""
     if kallor is None:
         kallor = Installningen.las(rot).kallor
-    filerna: dict[str, Filen] = {}
-    for fil in filer:
-        las_lcov(rot, fil, kallor, filerna)
-    return {namn: filen.andelen() for namn, filen in sorted(filerna.items())}
+    return {namn: filen.andelen() for namn, filen in filerna(rot, filer, kallor).items()}
 
 
 # --- Nivåerna och totalen --------------------------------------------------------
@@ -178,6 +228,10 @@ class Tackningen:
 
     def andelarna(self, nivaer: Iterable[str]) -> dict[str, Andelen]:
         return andelarna(self.rot, self.datafilerna(nivaer), self.installningen.kallor)
+
+    def grenarnas_andelar(self, nivaer: Iterable[str]) -> dict[str, Andelen]:
+        per_fil = filerna(self.rot, self.datafilerna(nivaer), self.installningen.kallor)
+        return {namn: filen.grenarnas_andel() for namn, filen in per_fil.items()}
 
     def saknade_nivaer(self) -> list[str]:
         nivaer = self.installningen.grindens_nivaer
