@@ -19,7 +19,7 @@ Issue #8.
    | Grind | Läge | Skäl |
    |-------|------|------|
    | `critical_health_rules` | på | En kritisk regel fäller grinden även vid hög poäng (III) |
-   | `new_code_health` | på | Ny kod ska ha 10,0 (III) |
+   | `new_code_health` | på | Nya filer ska ha 10,0 (III). Grinden fäller en ny fil under 10,00 (CodeScenes kontroll i #45). Kravet på ≥ 9 för ändrad kod håller MCP-grinden lokalt |
    | `hotspot_decline` | på | Ingen fil får lägre betyg (III). CodeScene har bara grinden för hotspots, så sänkningar i andra filer fångas av MCP-grinden lokalt |
    | `advisory_health_rules` | av | Strängare än ≥ 9: varje ny rådgivande anmärkning skulle fälla. Ägaren kan slå på den senare |
    | `refactoring_goals`, `supervise_goals` | av | Projektet har inga mål i CodeScene |
@@ -47,7 +47,8 @@ Grindarna som kod går att granska i en PR och följer grenen.
 
 **Följd**: Går CodeScene inte att nå kan ingen PR mergas, eftersom bara deploy-nycklar får gå
 förbi rulesetet. Då tar ägaren tillfälligt bort kravet och skriver det i loggen i
-`docs/drift.md`.
+`docs/drift.md`. Samma sak gäller om CodeScene inte rapporterar på PR:er från
+Dependabot. Det är inte provat än, eftersom ingen sådan PR har funnits, och prövas på den första.
 
 **Källa**: CodeScenes guide för PR-integrationen,
 https://codescene.io/docs/guides/pr-integration/integrate-into-ci-cd.html (läst 2026-12-25).
