@@ -128,7 +128,7 @@ def _testerna(rot: Path) -> dict[str, Any]:
 
 
 def _utan_id(test: dict[str, Any]) -> dict[str, Any]:
-    """Nivån, namnet och märkningarna. Formatet säger inte hur id:t ser ut för Vitest."""
+    """Nivån, namnet och märkningarna. Id:t prövas för sig i `test_id_ar_filen_och_namnet`."""
     return {"niva": test["niva"], "namn": test["namn"], "markningar": test["markningar"]}
 
 
@@ -143,13 +143,24 @@ def test_testerna_med_niva_namn_och_markningar(tmp_path: Path) -> None:
     _projektet(tmp_path)
     data = _testerna(tmp_path)
     assert data["fel"] == []
-    assert all(isinstance(test["id"], str) for test in data["tester"])
     assert sorted((_utan_id(test) for test in data["tester"]), key=lambda t: t["namn"]) == [
         {"niva": "unit", "namn": "raknar langden", "markningar": []},
         {"niva": "unit", "namn": "regeln galler", "markningar": []},
         {"niva": "unit", "namn": "us1_s1: sparar en lat", "markningar": [["001", "us1_s1"]]},
         {"niva": "unit", "namn": "us1_s2: lagger till en lat", "markningar": [["001", "us1_s2"]]},
         {"niva": "integration", "namn": "us3_s1: laser lagret", "markningar": [["002", "us3_s1"]]},
+    ]
+
+
+def test_id_ar_filen_och_namnet(tmp_path: Path) -> None:
+    """Formatet i docs/grindar.md: `tests/unit/spara.test.ts::us1_s1: sparar en lat`."""
+    _projektet(tmp_path)
+    assert sorted(test["id"] for test in _testerna(tmp_path)["tester"]) == [
+        "tests/integration/lagret.test.ts::us3_s1: laser lagret",
+        "tests/unit/doman/regler.test.ts::regeln galler",
+        "tests/unit/spara.test.ts::raknar langden",
+        "tests/unit/spara.test.ts::us1_s1: sparar en lat",
+        "tests/unit/spara.test.ts::us1_s2: lagger till en lat",
     ]
 
 
