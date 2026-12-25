@@ -263,6 +263,39 @@ funktion som bryter en kritisk regel har fått en röd kontroll från CodeScene 
 
 ---
 
+## Phase 7: Uppstart, GCP-projekt för test och prod och budgetlarm (#14)
+
+**Mål**: Loggarnas förvalda plats är `europe-north2` för organisationen, projekten för test och
+prod finns, och en budget på 10 kr per månad larmar vid 50 % och 100 % till en gruppadress som
+har provats utifrån (R1, R13, constitution VII).
+
+**Klart när**: engångsstegen står med datum och vem i `docs/drift.md`, budgeten är skapad med
+`tofu apply` från `infra/fakturering/`, `make check` kör OpenTofus prov lokalt och i CI, och
+raden "Budgetlarm skapat" i `docs/uppstartschecklista.md` är avbockad.
+
+Ägarens beslut (2026-12-25): OpenTofu, en state-bucket per projekt, en gemensam budget för
+båda projekten och larm till en gruppadress (R13).
+
+- [ ] T053 Beslut R13 i `specs/001-arbetssatt/research/R13-infrastruktur-som-kod.md` och en
+      rad i `research.md` (#14)
+- [ ] T054 Engångsstegen i R13 punkt 3 i `docs/drift.md`, avsnitt 1, utförda med gcloud och
+      loggade med datum och vem, utan id (#14)
+- [ ] T055 [P] Prov i `infra/fakturering/tests/` med `tofu test` och mockad provider:
+      budgetens belopp, valuta, gränser, projektfilter och mejlkanal (R13 punkt 4, 5 och 7),
+      och ett prov på att git ignorerar `*.tfvars` och `*.backend.hcl` under `infra/`
+      (R13 punkt 6) (#14)
+- [ ] T056 Rotmodulen `infra/fakturering/` med låsta versioner och `.terraform.lock.hcl`, en
+      exempelfil för variablerna utan riktiga värden, och raderna i `.gitignore` (R13 punkt 1, 4–6).
+      Huvudagenten skriver modulen (undantaget för infrastruktur som kod) (#14)
+- [ ] T057 `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test` för
+      `infra/`, och CI installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu@v2`
+      (R13 punkt 1 och 7) (#14)
+- [ ] T058 Budgeten skapad med `tofu apply`, gruppadressen provad med ett mejl utifrån, och
+      avsnitt 1 och 4 i `docs/drift.md` och raden "Budgetlarm skapat" i
+      `docs/uppstartschecklista.md` avbockade med datum (R13 punkt 4 och 5) (#14)
+
+---
+
 ## Phase 8: Uppstart, täckning och scenariomärkning (#11)
 
 **Mål**: `make check` kör täckningsgrinden och kravmatrisens grind, domänlagret i `src/*/doman/`
