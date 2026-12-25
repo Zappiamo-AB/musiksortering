@@ -1,9 +1,10 @@
 """Miljöns id ligger aldrig i repot (T055, R13 punkt 6).
 
 Variablerna och backendens inställningar läses från `*.tfvars` och `*.backend.hcl` under
-`infra/`, som git ignorerar. En exempelfil utan riktiga värden, `*.tfvars.example`, ignoreras
-inte, så att den kan committas. Provet frågar git med `git check-ignore --no-index`, så att
-det bara är reglerna som prövas och filerna inte behöver finnas.
+`infra/`, som git ignorerar. Exempelfilerna utan riktiga värden, `*.tfvars.example` och
+`*.backend.hcl.example`, ignoreras inte, så att de kan committas. Provet frågar git med
+`git check-ignore --no-index`, så att det bara är reglerna som prövas och filerna inte behöver
+finnas.
 """
 
 import subprocess
@@ -40,6 +41,12 @@ def test_git_ignorerar_miljons_filer_under_infra(sokvag: str) -> None:
     assert _ignoreras(sokvag), f"git ignorerar inte {sokvag} (R13 punkt 6)"
 
 
-def test_git_ignorerar_inte_exempelfilen_for_variablerna() -> None:
-    sokvag = "infra/fakturering/exempel.tfvars.example"
+@pytest.mark.parametrize(
+    "sokvag",
+    [
+        "infra/fakturering/exempel.tfvars.example",
+        "infra/fakturering/exempel.backend.hcl.example",
+    ],
+)
+def test_git_ignorerar_inte_exempelfilerna(sokvag: str) -> None:
     assert not _ignoreras(sokvag), f"git ignorerar {sokvag}, som ska kunna committas"
