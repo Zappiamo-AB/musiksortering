@@ -1,14 +1,20 @@
-"""`make tofuversion` kräver OpenTofu 1.13.13 i PATH (T057, R13 punkt 1).
+"""`make tofuversion` kräver OpenTofu 1.13.13 eller nyare i PATH (T057, R13 punkt 1).
 
-Målet är ett skydd, och proven försöker göra det förbjudna: köra målet utan `tofu` i PATH och
-med en `tofu` av fel version. Båda ska misslyckas med ett fel som nämner 1.13.13. Med rätt
-version ska målet lyckas.
+Den lägsta versionen gäller, som för Python i R9 punkt 9 (ägarens beslut "Lägsta version").
+Målet är ett skydd, och proven försöker göra det förbjudna: köra målet utan `tofu` i PATH, med
+en `tofu` som är äldre än 1.13.13 och med en versionsrad som inte är OpenTofus. Alla ska
+misslyckas med ett fel som nämner 1.13.13. Med 1.13.13 eller nyare ska målet lyckas.
+
+Den lägsta versionen står på tre ställen som höjs samtidigt: `TOFUVERSION` i `Makefile`,
+`required_version` i rotmodulens `versions.tf` (som `>= 1.13.13`) och `tofu_version` i
+`ci.yml`. Ett prov läser filerna och kontrollerar att alla har samma version.
 
 Proven kör målet i en tillfällig katalog med en kopia av `Makefile` och PATH satt till en
 katalog med en påhittad `tofu` (eller ingen alls), följd av `/usr/bin:/bin`. Den påhittade
 `tofu` skriver bara en versionsrad.
 """
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -63,15 +69,51 @@ def test_make_tofuversion_misslyckas_nar_tofu_saknas_i_path(tmp_path: Path) -> N
     _misslyckas_med_versionen(_make_tofuversion(tmp_path))
 
 
-@pytest.mark.parametrize("rad", ["OpenTofu v1.0.0", "OpenTofu v1.13.12", "OpenTofu v1.13.130"])
-def test_make_tofuversion_misslyckas_nar_tofu_har_fel_version(tmp_path: Path, rad: str) -> None:
+@pytest.mark.parametrize(
+    "rad",
+    [
+        "OpenTofu v1.0.0",
+        "OpenTofu v1.13.12",
+        "OpenTofu v1.12.99",
+        "Terraform v1.13.13",
+    ],
+)
+def test_make_tofuversion_misslyckas_nar_tofu_ar_aldre_eller_inte_opentofu(
+    tmp_path: Path, rad: str
+) -> None:
     _projekt(tmp_path)
     _falsk_tofu(tmp_path, rad)
     _misslyckas_med_versionen(_make_tofuversion(tmp_path))
 
 
-def test_make_tofuversion_lyckas_med_opentofu_1_13_13(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "rad",
+    [
+        "OpenTofu v1.13.13",
+        "OpenTofu v1.13.14",
+        "OpenTofu v1.13.130",
+        "OpenTofu v1.14.0",
+        "OpenTofu v2.0.0",
+    ],
+)
+def test_make_tofuversion_lyckas_med_opentofu_1_13_13_eller_nyare(tmp_path: Path, rad: str) -> None:
     _projekt(tmp_path)
-    _falsk_tofu(tmp_path, f"OpenTofu v{VERSIONEN}")
+    _falsk_tofu(tmp_path, rad)
     svar = _make_tofuversion(tmp_path)
     assert svar.returncode == 0, svar.stdout + svar.stderr
+
+
+@pytest.mark.parametrize(
+    ("fil", "monster", "forvantat"),
+    [
+        ("Makefile", r"^TOFUVERSION := (.+)$", VERSIONEN),
+        ("infra/fakturering/versions.tf", r"^\s*required_version\s*=\s*(.+)$", f'">= {VERSIONEN}"'),
+        (".github/workflows/ci.yml", r"^\s*tofu_version: (.+)$", VERSIONEN),
+    ],
+)
+def test_samma_lagsta_tofuversion_star_i_makefile_versions_tf_och_ci(
+    fil: str, monster: str, forvantat: str
+) -> None:
+    varden = re.findall(monster, (REPOT / fil).read_text(encoding="utf-8"), re.MULTILINE)
+    assert varden, f"{fil} saknar raden för OpenTofus version"
+    assert set(varden) == {forvantat}, f"{fil}: {varden}"
