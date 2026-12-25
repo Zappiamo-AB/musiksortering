@@ -1,6 +1,6 @@
 # Versionerna låses här och i .terraform.lock.hcl (R13 punkt 1).
 terraform {
-  required_version = "1.13.13"
+  required_version = ">= 1.13.13"
 
   required_providers {
     google = {
