@@ -12,8 +12,9 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
 1. **Verktyget** är OpenTofu 1.13.13 med providern `hashicorp/google`. `required_version` och
    providerns version låses i koden, och `.terraform.lock.hcl` committas. OpenTofu installeras
    utanför projektet med Homebrew (`brew install opentofu`), eftersom det är ett fristående
-   program och inte ett npm-paket. I CI installeras det med `opentofu/setup-opentofu@v2` och
-   samma version. `make install` och `make check` kontrollerar att `tofu` finns i den versionen,
+   program och inte ett npm-paket. I CI installeras det med `opentofu/setup-opentofu` v2.0.2, låst med commitens
+   SHA som organisationen kräver, och samma version. Actionen är tillagd bland Zappiamo-AB:s
+   tillåtna actions (`docs/drift.md`). `make install` och `make check` kontrollerar att `tofu` finns i den versionen,
    på samma sätt som för Python (R9 punkt 9).
 2. **Tillståndet** lagras i en GCS-bucket i `europe-north2` i varje projekt, en för test och en
    för prod. Inget tredje projekt skapas. Bucketarna har enhetlig åtkomst på bucketnivå, skydd
@@ -52,7 +53,10 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
    gränser, filter och kanal. De ligger i `tests/infra/fakturering/`, som är testskrivarens
    område, och körs med `tofu test -test-directory=…`. `tofu test` har en total tidsgräns
    genom `scripts/tidsgrans.py` (constitution II). Ett prov visar att `make check` faller på
-   en felformaterad fil.
+   en felformaterad fil. `tofu init` hämtar providern från `registry.opentofu.org` och
+   `github.com`, som skickar vidare till `release-assets.githubusercontent.com`. Värdarna står i
+   `natverk.vardar` i `agent/projekt.json`, så att `make check` kan bli grön i en autonom
+   session.
 8. **Per miljö** skrivs ingen rotmodul i #14 (YAGNI). Den kommer med Cloud Run-jobbet och OIDC
    i #16 och #17.
 
@@ -66,7 +70,8 @@ Underlag, kontrollerat 2026-12-25:
 | Mottagare | Bara mejlkanaler i Cloud Monitoring, högst fem per budget. Ett mejl som inte kan levereras ger inget fel | docs.cloud.google.com/billing/docs/how-to/budgets-notification-recipients |
 | Prov av mejlkanal | Mejlkanaler har inget steg för verifiering och ingen knapp för provmeddelande (sådana finns bara för SMS, Slack, Pub/Sub och webhooks) | docs.cloud.google.com/monitoring/support/notification-options |
 | OpenTofu | 1.13.13 är den senaste versionen (2026-12-22). Homebrew-formeln `opentofu` har samma version. GCS-backenden har låsning. `tofu test` har `mock_provider` och `override_resource` | github.com/opentofu/opentofu/releases, formulae.brew.sh/formula/opentofu, opentofu.org/docs/language/settings/backends/gcs, opentofu.org/docs/cli/commands/test |
-| CI | `opentofu/setup-opentofu@v2` låser versionen med `tofu_version` och underhålls av communityn | github.com/opentofu/setup-opentofu |
+| CI | `opentofu/setup-opentofu` låser versionen med `tofu_version` och underhålls av communityn. v2.0.2 är den senaste versionen | github.com/opentofu/setup-opentofu |
+| Providerns nedladdning | `tofu init` frågar `registry.opentofu.org` och laddar ner `opentofu/terraform-provider-google` från `github.com`, som skickar vidare till `release-assets.githubusercontent.com` | `TF_LOG=debug tofu init` och `curl -I` 2026-12-25 |
 | Providern | `hashicorp/google` 8.12.0 (2026-11-17) | github.com/hashicorp/terraform-provider-google/releases |
 | Dependabot | Har ekosystemet `opentofu`, men inga säkerhetsuppdateringar. Om det också uppdaterar `.terraform.lock.hcl` är inte kontrollerat. Det hör till #3 | docs.github.com: supported-ecosystems-and-repositories |
 | Testkatalogen | `tofu test -test-directory=path` sätter katalogen för testerna, förval `tests` | `tofu test -help` i OpenTofu 1.13.13 |

@@ -291,7 +291,8 @@ båda projekten och larm till en gruppadress (R13).
 - [ ] T057 `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test
       -test-directory=…` för `infra/`, med `tofu test` under `scripts/tidsgrans.py`, och ett
       mål som kontrollerar att `tofu` finns i version 1.13.13 i `install` och `check`. CI
-      installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu@v2` (R13 punkt 1 och 7) (#14)
+      installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu` v2.0.2, låst med SHA, och
+      sandlådans nätverk släpper fram providerns värdar (R13 punkt 1 och 7) (#14)
 - [ ] T058 Gruppadressen provad med ett mejl utifrån, därefter budgeten skapad med
       `tofu apply`, och avsnitt 1 och 4 i `docs/drift.md` och raden "Budgetlarm skapat" i
       `docs/uppstartschecklista.md` avbockade med datum (R13 punkt 4 och 5) (#14)
