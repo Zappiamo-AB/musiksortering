@@ -3,3 +3,10 @@ __pycache__/
 .pytest_cache/
 .tackning/
 node_modules/
+
+# OpenTofu: miljöns id och tillståndet stannar utanför repot (R13 punkt 6).
+infra/**/.terraform/
+infra/**/*.tfvars
+infra/**/*.backend.hcl
+infra/**/*.tfstate
+infra/**/*.tfstate.*

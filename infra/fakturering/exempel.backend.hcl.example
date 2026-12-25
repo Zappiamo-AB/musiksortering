@@ -1,0 +1,2 @@
+# Kopiera till fakturering.backend.hcl och fyll i prod-projektets state-bucket.
+bucket = "exempel-prod-tfstate"

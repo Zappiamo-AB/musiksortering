@@ -1,0 +1,5 @@
+# Kopiera till fakturering.tfvars och fyll i de riktiga värdena. Den filen ignoreras av git.
+faktureringskonto = "000000-AAAAAA-BBBBBB"
+projektnummer     = ["111111111111", "222222222222"]
+kanalprojekt      = "exempel-prod"
+gruppadress       = "larm@example.com"
