@@ -8,7 +8,7 @@ för att jämföra en för låg siffra.
 
 Grinden prövar också kraven i nyckeln `krav` (R9 punkt 7): varje fil som ett krav gäller ska ha
 minst kravets andel av grenarna körda med grindens nivåer tillsammans, annars fallerar grinden
-och nämner filen. Kraven jämförs inte med baslinjen.
+och nämner filen. Kraven jämförs exakt, utan avrundning, och inte med baslinjen.
 
     python3 scripts/tackningsgrind.py [--rot KATALOG] [--data KATALOG]
 """
@@ -47,7 +47,7 @@ def brister_mot_kraven(underlaget: Tackningen) -> list[str]:
         "Skriv tester för grenarna som inte körs."
         for kravet in installningen.krav
         for fil, andel in grenarna.items()
-        if kravet.galler(fil) and andel.procent < kravet.grenar
+        if kravet.galler(fil) and not kravet.nas_av(andel)
     ]
 
 

@@ -78,6 +78,10 @@ class Kravet:
             return False
         return all(fnmatchcase(del_, monster) for del_, monster in zip(delarna, monstret))
 
+    def nas_av(self, andel: Andelen) -> bool:
+        """Om andelen når kravet, jämfört exakt och utan avrundning (R9 punkt 7)."""
+        return 100 * andel.korda >= self.grenar * andel.alla
+
 
 def _kraven(avsnittet: dict[str, Any]) -> list[Kravet]:
     """Nyckeln `krav`, eller en tom lista när den saknas."""
