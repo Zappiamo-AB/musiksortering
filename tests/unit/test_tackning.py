@@ -210,7 +210,19 @@ def test_grinden_fallerar_och_namner_domanfilen_med_en_gren_som_inte_kors(
 ) -> None:
     kod, text = _kravet(tmp_path, unit, integration, e2e)
     assert kod != 0, text
-    assert DOMANFILEN in text
+    assert f"Kravet nås inte: {DOMANFILEN} har" in text, text
+
+
+def test_grinden_fallerar_nar_en_av_tvatusen_grenar_i_domanlagret_inte_kors(
+    tmp_path: Path,
+) -> None:
+    """Kravet är 100 % och exakt: 1 999 av 2 000 körda grenar räcker inte, fast andelen
+    avrundad till en decimal blir 100,0 %."""
+    grenarna = [(1, "1")] * 1999 + [(1, "0")]
+    lcov = _lcov(_fil(DOMANFILEN, grenarna))
+    kod, text = _kravet(tmp_path, lcov, lcov)
+    assert kod != 0, text
+    assert f"Kravet nås inte: {DOMANFILEN} har" in text, text
 
 
 @pytest.mark.parametrize(

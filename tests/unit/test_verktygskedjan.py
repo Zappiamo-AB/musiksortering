@@ -195,7 +195,7 @@ def test_make_check_blir_rod_vid_en_okord_gren_i_domanlagret(tmp_path: Path) -> 
     svar = _make(tmp_path, "check")
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
-    assert DOMANFILEN in utskrift, utskrift
+    assert f"Kravet nås inte: {DOMANFILEN} har" in utskrift, utskrift
 
 
 def test_make_check_blir_rod_nar_markningen_inte_stammer_med_namnet(tmp_path: Path) -> None:
