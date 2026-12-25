@@ -25,6 +25,7 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [ ] Boardens inbyggda arbetsflöden (#7)
 - [x] Miljön `bocka-av`, bara för `main`, med `BOCKA_AV_NYCKEL` och `PROJEKT_TOKEN`, och
       variabeln `PROJEKT_NUMMER` (2026-12-22, #6)
+- [x] `opentofu/setup-opentofu@*` bland organisationens tillåtna actions (2026-12-25, R13 punkt 1, #14)
 - [ ] Repo-variabler för OIDC
 - [x] CodeScene i PR:erna: under *Project configuration → Pull Request Integration* är
       "Enable pull request integration for this project" och "Configuration as code"
@@ -55,3 +56,4 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 | 2026-12-25 | Faktureringskonto i SEK öppnat | ägaren | I konsolen. Ägaren är faktureringsadministratör. Kontots id står inte i repot |
 | 2026-12-25 | Projekten för test och prod skapade under organisationen och kopplade till faktureringskontot | Claude Code | `gcloud projects create … --organization=…` och `gcloud billing projects link`. `gcloud logging buckets list` visar `_Default` och `_Required` i `europe-north2` i båda (R13 punkt 3.2–3.3). Projektens id står bara i de lokala filerna under `infra/` |
 | 2026-12-25 | State-bucketarna och API:erna | Claude Code | `gcloud storage buckets create … --location=europe-north2 --uniform-bucket-level-access --public-access-prevention` och `gcloud storage buckets update … --versioning`, kontrollerat med `describe`. `gcloud services enable` för `storage`, `billingbudgets`, `cloudbilling` och `monitoring`. `gcloud auth application-default set-quota-project` med prod-projektet (R13 punkt 3.4–3.5) |
+| 2026-12-25 | `opentofu/setup-opentofu@*` tillagd bland Zappiamo-AB:s tillåtna actions | ägaren, Claude Code | Listan sätts på organisationsnivå och gäller alla repon. `gh api -X PUT orgs/Zappiamo-AB/actions/permissions/selected-actions` med de tidigare mönstren och det nya, kontrollerat med `gh api`. Organisationen kräver fortfarande SHA-låsning. Utan den stoppades CI-flödet med `startup_failure` i #49 |
