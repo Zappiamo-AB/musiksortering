@@ -13,17 +13,23 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
    providerns version låses i koden, och `.terraform.lock.hcl` committas. OpenTofu installeras
    utanför projektet med Homebrew (`brew install opentofu`), eftersom det är ett fristående
    program och inte ett npm-paket. I CI installeras det med `opentofu/setup-opentofu@v2` och
-   samma version.
+   samma version. `make install` och `make check` kontrollerar att `tofu` finns i den versionen,
+   på samma sätt som för Python (R9 punkt 9).
 2. **Tillståndet** lagras i en GCS-bucket i `europe-north2` i varje projekt, en för test och en
-   för prod. Inget tredje projekt skapas.
+   för prod. Inget tredje projekt skapas. Bucketarna har enhetlig åtkomst på bucketnivå, skydd
+   mot publik åtkomst och versionshantering, eftersom tillståndet innehåller gruppadressen.
 3. **Engångssteg med gcloud**, i den här ordningen, med datum och vem i `docs/drift.md`:
    1. Organisationens förvalda plats för loggar sätts till `europe-north2`
       (`gcloud logging settings update --organization=… --storage-location=europe-north2`).
    2. Projekten för test och prod skapas och kopplas till faktureringskontot.
    3. Att projektens `_Default` och `_Required` ligger i `europe-north2` kontrolleras
       (`gcloud logging buckets list`).
-   4. State-bucketen skapas i varje projekt, och de API:er som koden behöver slås på
-      (bland annat `billingbudgets.googleapis.com` och `monitoring.googleapis.com`).
+   4. State-bucketen skapas i varje projekt med `gcloud storage buckets create` (inte
+      `gsutil`, som inte längre ingår i gcloud efter mars 2027), och de API:er som koden behöver
+      slås på (bland annat `billingbudgets.googleapis.com` och `monitoring.googleapis.com`).
+   5. ADC:s kvotprojekt sätts till prod-projektet
+      (`gcloud auth application-default set-quota-project`), eftersom budget-API:t med
+      användarens ADC kräver ett projekt att debitera anropen mot.
 
    Stegen görs för hand eftersom tillståndet inte kan ligga i en bucket som ännu inte finns, och
    eftersom organisationsinställningen gäller hela Zappiamo, inte bara det här projektet.
@@ -35,15 +41,18 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
 5. **Mottagaren** av larmet är en gruppadress i Zappiamos Workspace. Larmet skickas via en
    mejlkanal i Cloud Monitoring, och faktureringsadministratörerna får det också (förvalet).
    Gruppen måste ta emot mejl utifrån. Adressen provas med ett mejl från en adress utanför
-   Zappiamo innan larmet räknas som klart (constitution VII), eftersom Cloud Monitoring inte har
-   något provmejl för mejlkanaler.
+   Zappiamo innan budgeten skapas med `tofu apply` (constitution VII), eftersom Cloud Monitoring
+   inte har något provmejl för mejlkanaler.
 6. **Miljöns id ligger aldrig i repot**: organisationens, faktureringskontots och projektens id,
    bucketnamnen och gruppadressen läses från lokala filer som git ignorerar (`*.tfvars` och
    `*.backend.hcl` under `infra/`), och i CI från variabler. Ett prov visar att git ignorerar
    filerna.
 7. **Prov**: `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test` med en
    mockad provider, så att CI inte behöver nå GCP. Testerna kontrollerar budgetens belopp,
-   gränser, filter och kanal.
+   gränser, filter och kanal. De ligger i `tests/infra/fakturering/`, som är testskrivarens
+   område, och körs med `tofu test -test-directory=…`. `tofu test` har en total tidsgräns
+   genom `scripts/tidsgrans.py` (constitution II). Ett prov visar att `make check` faller på
+   en felformaterad fil.
 8. **Per miljö** skrivs ingen rotmodul i #14 (YAGNI). Den kommer med Cloud Run-jobbet och OIDC
    i #16 och #17.
 
@@ -59,8 +68,10 @@ Underlag, kontrollerat 2026-12-25:
 | OpenTofu | 1.13.13 är den senaste versionen (2026-12-22). Homebrew-formeln `opentofu` har samma version. GCS-backenden har låsning. `tofu test` har `mock_provider` och `override_resource` | github.com/opentofu/opentofu/releases, formulae.brew.sh/formula/opentofu, opentofu.org/docs/language/settings/backends/gcs, opentofu.org/docs/cli/commands/test |
 | CI | `opentofu/setup-opentofu@v2` låser versionen med `tofu_version` och underhålls av communityn | github.com/opentofu/setup-opentofu |
 | Providern | `hashicorp/google` 8.12.0 (2026-11-17) | github.com/hashicorp/terraform-provider-google/releases |
-| Dependabot | Har ekosystemet `opentofu`, men inga säkerhetsuppdateringar. Om det också uppdaterar `.terraform.lock.hcl` är inte kontrollerat | docs.github.com: supported-ecosystems-and-repositories |
-| gcloud | Den senaste versionen är 596.0.2 (2026-12-23). Ägarens maskin har 462.0.0 och uppdateras före engångsstegen | docs.cloud.google.com/sdk/docs/release-notes |
+| Dependabot | Har ekosystemet `opentofu`, men inga säkerhetsuppdateringar. Om det också uppdaterar `.terraform.lock.hcl` är inte kontrollerat. Det hör till #3 | docs.github.com: supported-ecosystems-and-repositories |
+| Testkatalogen | `tofu test -test-directory=path` sätter katalogen för testerna, förval `tests` | `tofu test -help` i OpenTofu 1.13.13 |
+| gsutil | Ingår inte i gcloud efter mars 2027. `gcloud storage` ersätter det | docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud |
+| gcloud | Den senaste versionen är 596.0.2 (2026-12-23). Ägarens maskin har uppdaterats från 462.0.0 till 596.0.2 (2026-12-25) | docs.cloud.google.com/sdk/docs/release-notes |
 
 **Motivering**: OpenTofu använder samma språk och samma provider som Terraform, och Googles
 provider täcker projekt, budgetar, Cloud Run, Scheduler och federerade identiteter. Licensen

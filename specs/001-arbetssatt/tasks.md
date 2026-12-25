@@ -279,19 +279,21 @@ båda projekten och larm till en gruppadress (R13).
 - [ ] T053 Beslut R13 i `specs/001-arbetssatt/research/R13-infrastruktur-som-kod.md` och en
       rad i `research.md` (#14)
 - [ ] T054 Engångsstegen i R13 punkt 3 i `docs/drift.md`, avsnitt 1, utförda med gcloud och
-      loggade med datum och vem, utan id (#14)
-- [ ] T055 [P] Prov i `infra/fakturering/tests/` med `tofu test` och mockad provider:
+      loggade med datum och vem, utan id. Bucketarna med de inställningar som R13 punkt 2 anger (#14)
+- [ ] T055 Prov i `tests/infra/fakturering/` med `tofu test` och mockad provider:
       budgetens belopp, valuta, gränser, projektfilter och mejlkanal (R13 punkt 4, 5 och 7),
-      och ett prov på att git ignorerar `*.tfvars` och `*.backend.hcl` under `infra/`
-      (R13 punkt 6) (#14)
+      ett prov på att git ignorerar `*.tfvars` och `*.backend.hcl` under `infra/`
+      (R13 punkt 6) och ett prov på att `make check` faller på en felformaterad fil under
+      `infra/` (R13 punkt 7). Proven är röda innan T056 (#14)
 - [ ] T056 Rotmodulen `infra/fakturering/` med låsta versioner och `.terraform.lock.hcl`, en
       exempelfil för variablerna utan riktiga värden, och raderna i `.gitignore` (R13 punkt 1, 4–6).
       Huvudagenten skriver modulen (undantaget för infrastruktur som kod) (#14)
-- [ ] T057 `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test` för
-      `infra/`, och CI installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu@v2`
-      (R13 punkt 1 och 7) (#14)
-- [ ] T058 Budgeten skapad med `tofu apply`, gruppadressen provad med ett mejl utifrån, och
-      avsnitt 1 och 4 i `docs/drift.md` och raden "Budgetlarm skapat" i
+- [ ] T057 `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test
+      -test-directory=…` för `infra/`, med `tofu test` under `scripts/tidsgrans.py`, och ett
+      mål som kontrollerar att `tofu` finns i version 1.13.13 i `install` och `check`. CI
+      installerar OpenTofu 1.13.13 med `opentofu/setup-opentofu@v2` (R13 punkt 1 och 7) (#14)
+- [ ] T058 Gruppadressen provad med ett mejl utifrån, därefter budgeten skapad med
+      `tofu apply`, och avsnitt 1 och 4 i `docs/drift.md` och raden "Budgetlarm skapat" i
       `docs/uppstartschecklista.md` avbockade med datum (R13 punkt 4 och 5) (#14)
 
 ---
