@@ -238,3 +238,19 @@ def test_grinden_lyckas_nar_domanlagrets_grenar_kors(
 ) -> None:
     kod, text = _kravet(tmp_path, unit, integration)
     assert kod == 0, text
+
+
+@pytest.mark.parametrize(
+    "krav",
+    [
+        pytest.param({"filer": "src/*/doman/", "grenar": 100}, id="inte en lista"),
+        pytest.param([{"grenar": 100}], id="filer saknas"),
+        pytest.param([{"filer": "src/*/doman/", "grenar": "100"}], id="grenar ar en text"),
+        pytest.param(["src/*/doman/"], id="kravet ar inte ett objekt"),
+    ],
+)
+def test_ett_ogiltigt_krav_fallerar_tydligt(tmp_path: Path, krav: object) -> None:
+    installningen(tmp_path, tackning={**TACKNING, "krav": krav})
+    resultat = kor("tackning.py", tmp_path)
+    assert resultat.returncode == 1
+    assert "config/grindar.json" in resultat.stderr and "krav" in resultat.stderr

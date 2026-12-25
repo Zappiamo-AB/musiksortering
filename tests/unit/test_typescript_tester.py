@@ -91,6 +91,22 @@ test(`us1_s1: sparar ${lat}`, () => {
 });
 """
 
+NAMNET_AVSLUTAS_ALDRIG = """import { expect, test } from "vitest";
+
+// scenario: 001 us1_s1
+test("us1_s1: sparar en lat, () => {
+  expect(1).toBe(1);
+});
+"""
+
+MARKNINGEN_PA_SISTA_RADEN = """import { expect, test } from "vitest";
+
+test("raknar langden", () => {
+  expect(1).toBe(1);
+});
+
+// scenario: 001 us1_s1"""
+
 
 def _kor(rot: Path) -> subprocess.CompletedProcess[str]:
     """Kör adaptern i roten, som grindarna kör kommandot i `kravmatris.tester`."""
@@ -143,6 +159,8 @@ def test_testerna_med_niva_namn_och_markningar(tmp_path: Path) -> None:
         pytest.param(KOMMENTAREN_FOLJS_AV_DESCRIBE, id="kommentaren foljs av describe"),
         pytest.param(KOMMENTAREN_FOLJS_AV_KOD, id="kommentaren foljs av annan kod"),
         pytest.param(NAMNET_AR_EN_TEMPLATE_STRANG, id="markt namn ar en template-strang"),
+        pytest.param(NAMNET_AVSLUTAS_ALDRIG, id="markt namn avslutas aldrig"),
+        pytest.param(MARKNINGEN_PA_SISTA_RADEN, id="markningen star pa sista raden"),
     ],
 )
 def test_filen_star_bland_felen(tmp_path: Path, texten: str) -> None:
