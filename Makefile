@@ -13,8 +13,8 @@
 # `make check PYTHONPROV=nej`.
 #
 # `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
-# eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13
-# (R13 punkt 1): `make install` efter paketen och `make check` före infrastrukturens kontroller.
+# eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13 eller
+# nyare (R13 punkt 1): `make install` efter paketen och `make check` före infrastrukturens kontroller.
 # OpenTofu installeras utanför projektet, med `brew install opentofu`.
 
 NPX := npx --no-install
@@ -27,15 +27,18 @@ GRANS_TEST := 120
 GRANS_E2E := 300
 GRANS_PYTHONPROV := 180
 GRANS_TOFUTEST := 120
+GRANS_TOFUINIT := 120
 
-# OpenTofus version, samma som required_version i rotmodulerna (R13 punkt 1).
+# OpenTofus lägsta version, samma som required_version (`>= ...`) i rotmodulerna och exakt den
+# version som CI installerar (R13 punkt 1).
 TOFUVERSION := 1.13.13
 # Rotmodulerna är katalogerna direkt under infra/ som har .tf-filer. Proven för infra/<modul>
 # ligger i tests/infra/<modul> (R13 punkt 7).
 INFRAMODULER := $(patsubst %/,%,$(sort $(dir $(wildcard infra/*/*.tf))))
 # Initieringen utan backend och valideringen, och proven, för varje rotmodul efter varandra.
-TOFU_VALIDERA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) init -backend=false \
-  -input=false && tofu -chdir=$(modul) validate && ) true
+# Initieringen hämtar providern över nätet och har därför en egen gräns per rotmodul.
+TOFU_VALIDERA = $(foreach modul,$(INFRAMODULER),$(TIDSGRANS) $(GRANS_TOFUINIT) -- \
+  tofu -chdir=$(modul) init -backend=false -input=false && tofu -chdir=$(modul) validate && ) true
 TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
   -test-directory=../../tests/$(modul) && ) true
 
@@ -54,14 +57,19 @@ pythonversion:  ## python3 först i PATH ska vara Python 3.12 eller nyare (R9 pu
 	    "Python 3.12 eller nyare (R9 punkt 9)." >&2; \
 	  exit 1; }
 
-tofuversion:  ## tofu i PATH ska vara OpenTofu 1.13.13 (R13 punkt 1)
+# Versionsraden ska vara `OpenTofu vX.Y.Z`. Den lägsta versionen och den installerade sorteras
+# numeriskt per del, och den lägsta ska komma först.
+tofuversion:  ## tofu i PATH ska vara OpenTofu 1.13.13 eller nyare (R13 punkt 1)
 	@command -v tofu > /dev/null 2>&1 || { \
-	  echo "tofu finns inte i PATH, men infrastrukturen kräver OpenTofu $(TOFUVERSION)" \
-	    "(R13 punkt 1). Installera med: brew install opentofu" >&2; \
+	  echo "tofu finns inte i PATH, men infrastrukturen kräver OpenTofu $(TOFUVERSION) eller" \
+	    "nyare (R13 punkt 1). Installera med: brew install opentofu" >&2; \
 	  exit 1; }
-	@test "$$(tofu version | head -n 1)" = "OpenTofu v$(TOFUVERSION)" || { \
-	  echo "tofu i PATH är $$(tofu version | head -n 1), men infrastrukturen kräver" \
-	    "OpenTofu $(TOFUVERSION) (R13 punkt 1)." >&2; \
+	@rad="$$(tofu version | head -n 1)"; version="$${rad#OpenTofu v}"; \
+	echo "$$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' && \
+	  [ "$$(printf '%s\n%s\n' "$(TOFUVERSION)" "$$version" \
+	    | sort -t . -k1,1n -k2,2n -k3,3n | head -n 1)" = "$(TOFUVERSION)" ] || { \
+	  echo "tofu i PATH är $$rad, men infrastrukturen kräver" \
+	    "OpenTofu $(TOFUVERSION) eller nyare (R13 punkt 1)." >&2; \
 	  exit 1; }
 
 # OpenTofu kontrolleras efter paketen, så att en saknad tofu inte hindrar npm ci.

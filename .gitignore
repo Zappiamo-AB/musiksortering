@@ -10,3 +10,4 @@ infra/**/*.tfvars
 infra/**/*.backend.hcl
 infra/**/*.tfstate
 infra/**/*.tfstate.*
+infra/**/*.tfplan
