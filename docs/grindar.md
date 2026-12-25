@@ -92,6 +92,8 @@ För Vitest märks ett test med kommentaren `// scenario: 001 us1_s1` på raden 
 `test(…)` eller `it(…)`, utan omgivande `describe(…)`, och testets `id` är filen och namnet:
 `tests/unit/spara.test.ts::us1_s1: sparar en lat`. En märkning som inte följs av ett test på
 nästa rad, eller ett märkt test vars namn är en template-sträng med `${`, ger filen under `fel`.
+Adaptern läser bara en märkning per test. Två märkningsrader i följd ger filen under `fel`,
+eftersom den första inte följs av ett test.
 
 **Täckningen** är en LCOV-fil per testnivå i datakatalogen: `.tackning/<niva>.lcov`. Grinden
 räknar raderna (`DA`) och grenarna (`BRDA`).

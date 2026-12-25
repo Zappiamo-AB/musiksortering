@@ -69,7 +69,8 @@ motivering (III). Issue #9.
      för Python. Adaptern `scripts/adaptrar/typescript_tester.py` är Python med bara
      standardbiblioteket och läser `tests/**/*.test.ts` som text. Testets namn är strängen i
      `test(…)` eller `it(…)` utan omgivande `describe(…)`. Ett märkt test vars namn är en
-     template-sträng med `${` hamnar bland `fel`.
+     template-sträng med `${` hamnar bland `fel`. Adaptern läser bara en märkning per test, så två
+     märkningsrader i följd hamnar också bland `fel` (förgranskningen av #48).
    - **Domänlagret** (constitution II): varje fil under `src/*/doman/` ska ha 100 %
      grentäckning (`BRDA`) med grindens nivåer tillsammans. En fil utan grenar godkänns.
      Kravet står som nyckeln `krav` i avsnittet `tackning`
