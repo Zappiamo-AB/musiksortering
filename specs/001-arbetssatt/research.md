@@ -21,3 +21,4 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R9. Verktygskedjan för TypeScript](./research/R9-verktygskedjan.md)
 - [R10. Juridik och personuppgifter](./research/R10-juridik.md)
 - [R11. Benchmark mot liknande system](./research/R11-benchmark.md)
+- [R12. CodeScene i PR:erna](./research/R12-codescene-i-pr.md)
