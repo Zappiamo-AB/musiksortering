@@ -94,6 +94,8 @@ För Vitest märks ett test med kommentaren `// scenario: 001 us1_s1` på raden 
 nästa rad, eller ett märkt test vars namn är en template-sträng med `${`, ger filen under `fel`.
 Adaptern läser bara en märkning per test. Två märkningsrader i följd ger filen under `fel`,
 eftersom den första inte följs av ett test.
+Adaptern läser inga bevis, så `bevis` är alltid tom. Kravmatrisen visar därför `bevis=nej` för
+ett scenario som bara har Vitest-tester, tills en webbvy med skärmbilder tillkommer.
 
 **Täckningen** är en LCOV-fil per testnivå i datakatalogen: `.tackning/<niva>.lcov`. Grinden
 räknar raderna (`DA`) och grenarna (`BRDA`).
