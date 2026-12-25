@@ -251,12 +251,12 @@ står som kod i repot, och kontrollen är obligatorisk när den är relevant (R1
 **Klart när**: `make check` är grön på grenen och i CI, provet i T041 är grönt, och en påhittad
 funktion som bryter en kritisk regel har fått en röd kontroll från CodeScene (T044).
 
-- [ ] T041 [P] Prov i `tests/unit/` som visar att `.codescene/custom-quality-gates.json` är giltig
+- [X] T041 [P] Prov i `tests/unit/` som visar att `.codescene/custom-quality-gates.json` är giltig
       JSON och har grindarna i R12 punkt 2, påslagna och avslagna som där (R12)
-- [ ] T042 `.codescene/custom-quality-gates.json` med grindarna i R12 punkt 2 (R12)
-- [ ] T043 Ägaren slår på PR-integrationen för projektet i CodeScene. Kontrollens namn och hur
+- [X] T042 `.codescene/custom-quality-gates.json` med grindarna i R12 punkt 2 (R12)
+- [X] T043 Ägaren slår på PR-integrationen för projektet i CodeScene. Kontrollens namn och hur
       den beter sig på en PR utan kod skrivs i R12 punkt 3 och i `docs/drift.md` (R12)
-- [ ] T044 Kontrollen blir obligatorisk enligt R12 punkt 3, med ett prov där en påhittad funktion
+- [X] T044 Kontrollen blir obligatorisk enligt R12 punkt 3, med ett prov där en påhittad funktion
       som bryter en kritisk regel får en röd kontroll från CodeScene (R12)
-- [ ] T045 Beslut R12, raden i `docs/drift.md` och checklistans rad om CodeScene i
+- [X] T045 Beslut R12, raden i `docs/drift.md` och checklistans rad om CodeScene i
       `docs/uppstartschecklista.md` (R12)
