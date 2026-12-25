@@ -1,5 +1,6 @@
-"""`make check` blir röd vid varje sorts fel i TypeScript-koden, och `make e2e` mäter
-täckningen (T001, R9, constitution II).
+"""`make check` blir röd vid varje sorts fel i TypeScript-koden, vid en okörd gren i
+domänlagret och vid en Vitest-märkning som inte stämmer med namnet, och `make e2e` mäter
+täckningen (T001, T048, R9 punkt 7, constitution II).
 
 Proven kör `make check` i en tillfällig kopia av projektet. Kopian har repots filer utom
 `tests/`, en symbolisk länk till repots `node_modules` (inga paket hämtas under provet) och
@@ -10,10 +11,12 @@ Proven förutsätter:
 
 - att `make install` har körts, så att `node_modules/` finns i repot,
 - en `Makefile` med målet `check` som kör Vitest, lint, formateringen (`--check`) och den
-  strikta typkontrollen på `tests/**/*.ts`,
+  strikta typkontrollen på `tests/**/*.ts`, och efter testerna täckningsgrinden och
+  kravmatrisens grind,
 - och målet `e2e` som skriver täckningen i `.tackning/e2e.lcov` (docs/grindar.md, "Formaten").
 """
 
+import json
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -136,3 +139,80 @@ def test_make_e2e_skriver_tackningen_ocksa_nar_e2e_ar_tom(tmp_path: Path) -> Non
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode == 0, utskrift
     assert (tmp_path / ".tackning/e2e.lcov").is_file(), utskrift
+
+
+# --- Täckningen och kravmatrisen i `make check` (T048, R9 punkt 7) ---------------------
+
+DOMANFILEN = "src/bibliotek/doman/tecken.ts"
+DOMANEN = (
+    "export function tecken(tal: number): string {\n"
+    '  if (tal < 0) {\n    return "negativt";\n  }\n'
+    '  return "positivt";\n}\n'
+)
+# Testet kör bara grenen för positiva tal, så grenen för negativa körs inte.
+DOMANENS_TEST = (
+    'import { expect, test } from "vitest";\n\n'
+    'import { tecken } from "../../src/bibliotek/doman/tecken.js";\n\n'
+    'test("tecknet for ett positivt tal", () => {\n'
+    '  expect(tecken(1)).toBe("positivt");\n});\n'
+)
+FEL_MARKNING = (
+    'import { expect, test } from "vitest";\n\n'
+    "// scenario: 001 us1_s1\n"
+    'test("us1_s2: sparar en lat", () => {\n  expect(1).toBe(1);\n});\n'
+)
+
+
+def _git(kopia: Path, *argument: str) -> None:
+    """Git i kopian med en påhittad författare. Arkitekturgrinden läser ändringshistoriken."""
+    namnet = ["-c", "user.name=Testaren", "-c", "user.email=testaren@example.invalid"]
+    subprocess.run(["git", *namnet, *argument], cwd=kopia, capture_output=True, check=True)
+
+
+def _projekt_med_filerna(kopia: Path, filerna: dict[str, str]) -> None:
+    """Kopian med de formaterade filerna, incheckad i ett eget git-repo."""
+    _forutsattningarna()
+    _kopiera(kopia)
+    for fil, text in filerna.items():
+        skriv(kopia, fil, text)
+        _formatera(kopia, fil)
+    _git(kopia, "init", "-q")
+    _git(kopia, "add", "-A")
+    _git(kopia, "commit", "-q", "-m", "Det påhittade projektet")
+
+
+def _projekt_med_okord_gren_i_domanen(kopia: Path) -> None:
+    """Kopian med en domänfil vars ena gren inte körs. Arkitekturens baslinje får den nya
+    kontexten och täckningens baslinje är 0 %, så att bara kravet på domänlagret kan fälla."""
+    _projekt_med_filerna(kopia, {DOMANFILEN: DOMANEN, "tests/unit/tecken.test.ts": DOMANENS_TEST})
+    baslinjen = _make(kopia, "arkitekturbaslinje")
+    assert baslinjen.returncode == 0, baslinjen.stdout + baslinjen.stderr
+    skriv(kopia, "config/tackning-baslinje.json", '{\n  "total": 0.0\n}\n')
+
+
+def test_make_check_blir_rod_vid_en_okord_gren_i_domanlagret(tmp_path: Path) -> None:
+    _projekt_med_okord_gren_i_domanen(tmp_path)
+    svar = _make(tmp_path, "check")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert DOMANFILEN in utskrift, utskrift
+
+
+def test_make_check_blir_rod_nar_markningen_inte_stammer_med_namnet(tmp_path: Path) -> None:
+    _projekt_med_filerna(tmp_path, {"tests/unit/spara.test.ts": FEL_MARKNING})
+    svar = _make(tmp_path, "check")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert "stämmer inte med märkningen" in utskrift, utskrift
+
+
+def test_installningen_har_avsnitten_tackning_och_kravmatris() -> None:
+    installningen = json.loads((REPOT / "config/grindar.json").read_text(encoding="utf-8"))
+    assert installningen["tackning"] == {
+        "data": ".tackning",
+        "nivaer": ["unit", "integration", "e2e"],
+        "grindens_nivaer": ["unit", "integration"],
+        "kallor": ["src"],
+        "krav": [{"filer": "src/*/doman/", "grenar": 100}],
+    }
+    assert "scripts/adaptrar/typescript_tester.py" in installningen["kravmatris"]["tester"]

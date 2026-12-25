@@ -167,3 +167,74 @@ def test_grinden_fallerar_nar_grindens_nivaer_saknar_rader(rot: Path, innehall: 
     resultat = kor("tackningsgrind.py", rot)
     assert resultat.returncode == 1
     assert "inga rader" in resultat.stderr
+
+
+# --- Kravet på domänlagret (T047, R9 punkt 7) ----------------------------------------
+
+DOMANLAGRET = {**TACKNING, "krav": [{"filer": "src/*/doman/", "grenar": 100}]}
+DOMANFILEN = "src/bibliotek/doman/regler.ts"
+ADAPTERFILEN = "src/bibliotek/adaptrar/fillager.ts"
+
+Grenarna = list[tuple[int, str]]
+
+
+def _fil(fil: str, grenar: Grenarna) -> tuple[str, list[tuple[int, int]], Grenarna]:
+    """En fil vars rader alla körs, med grenarna och deras `taken`."""
+    return (fil, [(1, 1), (2, 1)], grenar)
+
+
+def _kravet(rot: Path, unit: str, integration: str, e2e: str = "") -> tuple[int, str]:
+    """Grinden med kravet på domänlagret, och en baslinje som totalen alltid når."""
+    installningen(rot, tackning=DOMANLAGRET)
+    skriv_json(rot, "config/tackning-baslinje.json", {"total": 0.0})
+    skriv(rot, ".tackning/unit.lcov", unit)
+    skriv(rot, ".tackning/integration.lcov", integration)
+    skriv(rot, ".tackning/e2e.lcov", e2e)
+    resultat = kor("tackningsgrind.py", rot)
+    return resultat.returncode, resultat.stdout + resultat.stderr
+
+
+ALDRIG_KORD = _lcov(_fil(DOMANFILEN, [(1, "1"), (1, "0")]))
+BARA_I_E2E = _lcov(_fil(DOMANFILEN, [(1, "0"), (1, "1")]))
+
+
+@pytest.mark.parametrize(
+    ("unit", "integration", "e2e"),
+    [
+        pytest.param(ALDRIG_KORD, ALDRIG_KORD, "", id="grenen kors inte"),
+        pytest.param(ALDRIG_KORD, ALDRIG_KORD, BARA_I_E2E, id="grenen kors bara i e2e"),
+    ],
+)
+def test_grinden_fallerar_och_namner_domanfilen_med_en_gren_som_inte_kors(
+    tmp_path: Path, unit: str, integration: str, e2e: str
+) -> None:
+    kod, text = _kravet(tmp_path, unit, integration, e2e)
+    assert kod != 0, text
+    assert DOMANFILEN in text
+
+
+@pytest.mark.parametrize(
+    ("unit", "integration"),
+    [
+        pytest.param(
+            _lcov(_fil(DOMANFILEN, [(1, "1"), (1, "0")])),
+            _lcov(_fil(DOMANFILEN, [(1, "0"), (1, "1")])),
+            id="alla grenar kors med grindens nivaer tillsammans",
+        ),
+        pytest.param(
+            _lcov(_fil(DOMANFILEN, [])),
+            _lcov(_fil(DOMANFILEN, [])),
+            id="filen saknar grenar",
+        ),
+        pytest.param(
+            _lcov(_fil(DOMANFILEN, [(1, "1")]), _fil(ADAPTERFILEN, [(1, "1"), (1, "0")])),
+            _lcov(_fil(ADAPTERFILEN, [(1, "0"), (1, "0")])),
+            id="grenen som inte kors ligger utanfor domanlagret",
+        ),
+    ],
+)
+def test_grinden_lyckas_nar_domanlagrets_grenar_kors(
+    tmp_path: Path, unit: str, integration: str
+) -> None:
+    kod, text = _kravet(tmp_path, unit, integration)
+    assert kod == 0, text
