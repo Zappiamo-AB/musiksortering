@@ -55,7 +55,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
       första mergen, 1Password-valvet med tjänstekontot, och skydden prövade med en session
       som försöker skriva en skyddad fil och nå en värd utanför listan
 - [ ] Automatisk borttagning av grenar efter merge
-- [ ] CodeScene kopplat, MCP installerad och sessionen omstartad. Kontrollera att CodeScene stöder projektets språk
+- [x] CodeScene kopplat, MCP installerad och sessionen omstartad. Kontrollera att CodeScene stöder projektets språk (2026-12-25, R12: PR-integrationen med grindarna som kod och kontrollen krävd i rulesetet)
 - [ ] `Makefile` med `install`, `check`, `test` och `e2e`, oavsett språk
 - [ ] `python3` först i PATH är 3.12 eller nyare för arbetssättets hookar (R9 punkt 9), och `tests/unit/test_*skydd*.py` är gröna
 - [ ] `.claude/omraden.json` har testfilernas mönster för det valda språket
