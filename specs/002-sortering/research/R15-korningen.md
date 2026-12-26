@@ -40,7 +40,10 @@ hinner klart beter sig, hur två körningar hålls isär och i vilken ordning fi
 6. **Genomgången**: en körning listar alla filer i den delade enheten (`files.list` mot
    enheten, sidor om 1 000) och bygger trädet i minnet. En fil i en undermapp till Osorterat
    räknas som en fil i Osorterat. Mappar flyttas och raderas aldrig, inte heller tomma
-   undermappar.
+   undermappar. Listningen görs en gång, när körningen startar. En fil som körningen själv
+   laddar upp (en post ur en zip-fil, R18 punkt 3) läggs sist i körningens kö, med uppgifterna
+   (bland annat id, MD5 och tider) från Drives svar på uppladdningen, och behandlas i samma
+   körning om tidsbudgeten räcker.
 
 **Kostnad** (SC-007, 10 kr per månad): ett jobb debiteras för hela instansens livstid, minst
 1 minut per körning. Gratisnivån för jobb är 240 000 vCPU-sekunder och 450 000 GiB-sekunder per
