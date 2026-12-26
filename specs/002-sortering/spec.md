@@ -44,11 +44,19 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
    och en ny fil med samma taggar men annat innehåll läggs i Osorterat, **When** körningen är
    klar, **Then** ligger båda filerna kvar oförändrade, den nya i `Manuell hantering`, och
    ingen fil har skrivits över.
-6. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+6. **Given** filen `ny.mp3` i Osorterat som ändrades för 2 minuter sedan, **When** körningen
+   är klar, **Then** ligger filen kvar i Osorterat, och den sorteras vid första körningen efter
+   att den har legat orörd i 5 minuter.
+7. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
    och en fil med exakt samma innehåll (samma MD5) läggs i Osorterat som `natt (1).mp3`,
    **When** körningen är klar, **Then** ligger `natt (1).mp3` i `Dubbletter`, filen i Sorterat
    är orörd, och revisionsloggen anger vilken fil den är en dubblett av.
-7. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
+8. **Given** filen `paket.zip` i Osorterat med två ljudfiler med fullständiga taggar och en
+   bild, **When** körningen är klar, **Then** ligger de två ljudfilerna sorterade i Sorterat,
+   bilden och `paket.zip` ligger i `Manuell hantering`, och revisionsloggen har en rad per fil.
+9. **Given** filen `omslag.jpg` i Osorterat, **When** körningen är klar, **Then** ligger den i
+   `Manuell hantering` med skälet "inte ett ljudformat".
+10. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
    varandra, **Then** flyttas inget och revisionsloggen får inga nya flyttrader.
 
 ---
@@ -133,17 +141,20 @@ vad en riktig körning sedan gör.
 2. **Given** en körning som flyttade 5 filer och lade 2 i Manuell hantering, **When** ägaren
    läser sammanställningen för körningen, **Then** står 5 flyttade och 2 till manuell
    hantering, med skälet för varje.
-3. **Given** en körning som misslyckas, **When** den är klar, **Then** får ägaren ett larm.
+3. **Given** att en DJ har lagt `Sorterat/House/fel.mp3` med genren "Soul", **When** körningen
+   är klar, **Then** ligger filen kvar på samma plats, och sammanställningen tar upp den som
+   felplacerad med platsen den borde ha enligt taggarna.
+4. **Given** en körning som misslyckas, **When** den är klar, **Then** får driftgruppen ett
+   larm per e-post.
 
 ---
 
 ### Edge Cases
 
-- En fil som inte är ett ljudformat (till exempel en bild eller en zip) läggs i Osorterat.
+- En zip-fil innehåller en annan zip-fil, är lösenordsskyddad eller är trasig.
 - Taggarna innehåller tecken som inte är tillåtna i ett mappnamn eller filnamn (`/`, `:`).
 - Två filer med samma taggar läggs i Osorterat i samma körning.
 - En DJ lägger en undermapp med filer i Osorterat.
-- En DJ flyttar själv en fil i Sorterat eller lägger en fil direkt där.
 - En fil laddas fortfarande upp när körningen börjar.
 - Tusentals filer ligger i Osorterat vid första körningen, mer än en körning hinner med.
 - Drive är otillgängligt eller kvoten för anrop tar slut mitt i en körning.
@@ -165,6 +176,14 @@ vad en riktig körning sedan gör.
   eftersom tjänstens egna sorterade filer redan har genre, artist och titel.
 - Q: Vad händer när en fil i Osorterat har samma innehåll (MD5) som en fil i Sorterat? → A: Den
   flyttas till mappen `Dubbletter` med skälet i revisionsloggen. Ägaren tömmer mappen.
+- Q: Vad händer med en fil i Osorterat som inte är ett ljudformat? → A: En zip-fil packas upp
+  och ljudfilerna i den sorteras. Allt annat läggs i Manuell hantering.
+- Q: Vem får larmet när en körning misslyckas, och hur? → A: Driftgruppen per e-post, samma
+  adress som budgetlarmet (redan provad utifrån, `docs/drift.md`). Adressen står i
+  konfigurationen, inte i repot.
+- Q: Hur länge ska en fil ha legat orörd i Osorterat innan tjänsten tar den? → A: 5 minuter.
+- Q: Ska tjänsten flytta filer som en DJ har lagt eller flyttat direkt i Sorterat? → A: Nej,
+  tjänsten flyttar aldrig något i Sorterat. Filer på fel plats tas upp i sammanställningen.
 
 ## Requirements *(mandatory)*
 
@@ -176,10 +195,20 @@ vad en riktig körning sedan gör.
   `Sorterat/<genre>/<artist>/<artist> - <titel>.<ändelse>` enligt filens taggar.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
   inom 15 minuter (R1).
+- **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
+  senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
 - **FR-003**: Tjänsten MUST lägga en fil som saknar genre, artist eller titel, inte går att
   tolka eller krockar med en befintlig fil i `Manuell hantering`, aldrig på en gissad plats.
 - **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
   till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
+- **FR-003b**: Tjänsten MUST packa upp en zip-fil i Osorterat och behandla ljudfilerna i den
+  som om de hade lagts i Osorterat. Övriga filer i arkivet och själva zip-filen MUST läggas i
+  `Manuell hantering`. En zip-fil som inte går att packa upp läggs orörd i `Manuell hantering`.
+- **FR-003c**: En fil som varken är ett ljudformat eller en zip-fil MUST läggas i
+  `Manuell hantering` med skälet "inte ett ljudformat".
+- **FR-003d**: Tjänsten MUST aldrig flytta eller byta namn på en fil som ligger i Sorterat.
+  En fil i Sorterat vars plats inte stämmer med taggarna MUST tas upp i sammanställningen
+  för körningen (FR-023).
 - **FR-004**: Tjänsten MUST aldrig radera eller skriva över en fil (princip VIII).
 - **FR-005**: En avbruten körning MUST lämna varje fil på exakt ett ställe, och MD5-summan
   MUST vara samma före och efter flytten.
@@ -235,8 +264,10 @@ vad en riktig körning sedan gör.
 - **FR-022**: Tjänsten MUST gå att provköra, så att den visar var varje fil skulle hamna utan
   att flytta eller ändra något (princip VIII).
 - **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
-  antal till `Manuell hantering` med skäl, antal dubbletter och antal ändrade taggar.
-- **FR-024**: Ägaren MUST få ett larm när en körning misslyckas.
+  antal till `Manuell hantering` med skäl, antal dubbletter, antal ändrade taggar och de filer
+  i Sorterat som ligger på fel plats enligt taggarna.
+- **FR-024**: Driftgruppen MUST få ett larm per e-post när en körning misslyckas, till samma
+  adress som budgetlarmet. Adressen står i konfigurationen.
 
 ### Key Entities
 
@@ -278,7 +309,6 @@ vad en riktig körning sedan gör.
 - Ägaren hanterar `Manuell hantering` och `Dubbletter` för hand. Tjänsten flyttar aldrig
   något därifrån.
 - Volymen är tusentals filer i början och därefter högst 100 per dag (R1).
-- En fil som har ändrats de senaste minuterna anses vara under uppladdning och väntar till nästa körning.
 - Benchmarken mot Serato, Rekordbox, Beets, MusicBrainz Picard och Lexicon DJ (R11) görs i
   `specs/002-sortering/benchmark.md` under specfasen och kan ge nya krav.
 - Texten till DJ:arna (`docs/information-till-djs.md`) uppdateras om US3 skickar uppgifter
