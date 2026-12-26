@@ -44,7 +44,11 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
    och en ny fil med samma taggar men annat innehåll läggs i Osorterat, **When** körningen är
    klar, **Then** ligger båda filerna kvar oförändrade, den nya i `Manuell hantering`, och
    ingen fil har skrivits över.
-6. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
+6. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+   och en fil med exakt samma innehåll (samma MD5) läggs i Osorterat som `natt (1).mp3`,
+   **When** körningen är klar, **Then** ligger `natt (1).mp3` i `Dubbletter`, filen i Sorterat
+   är orörd, och revisionsloggen anger vilken fil den är en dubblett av.
+7. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
    varandra, **Then** flyttas inget och revisionsloggen får inga nya flyttrader.
 
 ---
@@ -159,6 +163,8 @@ vad en riktig körning sedan gör.
 - Q: Får tjänsten skriva i filer som redan ligger i Sorterat (FR-020)? → A: Ja, saknade taggar,
   efter ett prov med Serato. Det gäller i praktiken filer som en DJ har lagt direkt i Sorterat,
   eftersom tjänstens egna sorterade filer redan har genre, artist och titel.
+- Q: Vad händer när en fil i Osorterat har samma innehåll (MD5) som en fil i Sorterat? → A: Den
+  flyttas till mappen `Dubbletter` med skälet i revisionsloggen. Ägaren tömmer mappen.
 
 ## Requirements *(mandatory)*
 
@@ -172,6 +178,8 @@ vad en riktig körning sedan gör.
   inom 15 minuter (R1).
 - **FR-003**: Tjänsten MUST lägga en fil som saknar genre, artist eller titel, inte går att
   tolka eller krockar med en befintlig fil i `Manuell hantering`, aldrig på en gissad plats.
+- **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
+  till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
 - **FR-004**: Tjänsten MUST aldrig radera eller skriva över en fil (princip VIII).
 - **FR-005**: En avbruten körning MUST lämna varje fil på exakt ett ställe, och MD5-summan
   MUST vara samma före och efter flytten.
@@ -188,7 +196,8 @@ vad en riktig körning sedan gör.
   id, filnamnet före och efter, mapparna den flyttades från och till och de taggar som
   avgjorde sorteringen (R10 punkt 6).
 - **FR-010**: Tjänsten MUST skriva en rad i revisionsloggen för varje fil som läggs i
-  `Manuell hantering`, med skälet.
+  `Manuell hantering` eller `Dubbletter`, med skälet. För en dubblett anges vilken fil den
+  är en dubblett av.
 - **FR-011**: Tjänsten MUST skriva en rad i revisionsloggen för varje tagg som ändras, med
   värdet före och efter och källan.
 - **FR-012**: Revisionsloggen MUST sparas i 13 månader och övriga loggar i 30 dagar, i
@@ -226,7 +235,7 @@ vad en riktig körning sedan gör.
 - **FR-022**: Tjänsten MUST gå att provköra, så att den visar var varje fil skulle hamna utan
   att flytta eller ändra något (princip VIII).
 - **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
-  antal till `Manuell hantering` med skäl och antal ändrade taggar.
+  antal till `Manuell hantering` med skäl, antal dubbletter och antal ändrade taggar.
 - **FR-024**: Ägaren MUST få ett larm när en körning misslyckas.
 
 ### Key Entities
@@ -261,12 +270,13 @@ vad en riktig körning sedan gör.
 
 ## Assumptions
 
-- Mapparna heter Osorterat, Sorterat och Manuell hantering och ligger i roten av den delade
+- Mapparna heter Osorterat, Sorterat, Manuell hantering och Dubbletter och ligger i roten av den delade
   enheten. Namnen ligger i konfigurationen.
 - Låtnivån i hierarkin är filen själv (`<artist> - <titel>.<ändelse>`), inte en egen mapp per låt.
 - Ljudformaten är de som DJ-programmen spelar: MP3, FLAC, M4A/AAC, AIFF och WAV.
 - Filer läggs direkt i Osorterat. Undermappar sorteras som om filerna låg direkt i Osorterat.
-- Ägaren hanterar `Manuell hantering` för hand. Tjänsten flyttar aldrig något därifrån.
+- Ägaren hanterar `Manuell hantering` och `Dubbletter` för hand. Tjänsten flyttar aldrig
+  något därifrån.
 - Volymen är tusentals filer i början och därefter högst 100 per dag (R1).
 - En fil som har ändrats de senaste minuterna anses vara under uppladdning och väntar till nästa körning.
 - Benchmarken mot Serato, Rekordbox, Beets, MusicBrainz Picard och Lexicon DJ (R11) görs i
