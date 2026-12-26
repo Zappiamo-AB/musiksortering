@@ -35,5 +35,6 @@
   källa är öppet i R14 och blockerar bara US3.
 - Regionen (FR-012), MD5 (FR-005) och Serato (SC-006) nämns för att de är krav från
   constitution, R10 och DJ:arnas program, inte val av teknik.
+- Genrelistan, mappningsreglerna och benchmarkens förslag B1–B7 är inskrivna 2026-12-26.
 - Kantfallen saknar ännu krav. `/speckit-clarify` avgör vilka som blir krav och vilka som
   täcks av antagandena.
