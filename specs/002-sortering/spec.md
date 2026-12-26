@@ -173,6 +173,13 @@ vad en riktig körning sedan gör.
 - En DJ ändrar cue points i sin synkade kopia samtidigt som tjänsten skriver en tagg i filen i Sorterat.
 - En DJ lägger en fil utan genre, artist eller titel direkt i Sorterat.
 - En mappningsregel pekar på en genre som inte finns i genrelistan.
+- En körning avbryts efter att en zip-fil har packats upp men innan zip-filen har lagts i
+  `Manuell hantering`.
+
+Kantfallen om drift och samtidighet (Drive otillgängligt eller kvoten slut, överlappande
+körningar, en avbruten uppackning, ID3v1 och ID3v2 som säger olika, en DJ som ändrar cue points
+under en taggskrivning) avgörs i planen, inom ramen för princip VIII: inget raderas, ingen fil
+flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 
 ## Clarifications
 
@@ -265,7 +272,8 @@ vad en riktig körning sedan gör.
 **Normalisering (US2)**
 
 - **FR-013**: Tjänsten MUST översätta en genretagg till en genre i genrelistan med
-  mappningsregler (till exempel "Deep House → House"). En regel som pekar på en genre utanför
+  mappningsregler (till exempel "Deep House → House"). En regel matchar genretaggen oavsett
+  skiftläge och blanksteg i början och slutet, som i FR-003e. En regel som pekar på en genre utanför
   listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
 - **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.", "&") i
   huvudartistens mapp och behålla hela artistfältet i filnamnet.
@@ -291,7 +299,8 @@ vad en riktig körning sedan gör.
   GEOB-ramarna `Serato *` i MP3 och AIFF, Vorbis-fälten `SERATO_*` i FLAC, atomerna
   `----:com.serato.dj:*` i M4A och fälten `serato_*` i Ogg (benchmark B1).
 - **FR-019a**: Efter att en tagg har skrivits MUST tjänsten läsa filen igen och kontrollera att
-  bara de kompletterade fälten har ändrats. Annars läggs originalet tillbaka och filen går till
+  bara de kompletterade fälten har ändrats. Övriga taggar jämförs bytevis före och efter, utan att
+  innehållet tolkas, så att FR-007 fortfarande gäller. Annars läggs originalet tillbaka och filen går till
   `Manuell hantering` (benchmark B2, princip VIII).
 - **FR-020**: Tjänsten MAY skriva saknade taggar också i filer i Sorterat (filer som en DJ har
   lagt där direkt), men först när ett prov i testmiljön har visat att Seratos cue points finns
@@ -325,8 +334,8 @@ vad en riktig körning sedan gör.
   viss mapp, till exempel "Deep House → House".
 - **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
   Har en sammanställning.
-- **Revisionsrad**: en post i revisionsloggen om en flytt, en fil till manuell hantering eller
-  en ändrad tagg.
+- **Revisionsrad**: en post i revisionsloggen om en flytt, en fil till manuell hantering, en fil
+  till Dubbletter eller en ändrad tagg.
 
 ## Success Criteria *(mandatory)*
 
