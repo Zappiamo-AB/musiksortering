@@ -1,0 +1,72 @@
+# Kontrakt: revisionsloggen och sammanställningen
+
+Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden i
+`jsonPayload`. Poster med `logg: "revision"` går också till revisionsbucketen i 396 dagar
+(R19). Fält som inte står här skrivs inte. Exemplen är påhittade.
+
+## Gemensamma fält
+
+| Fält | Typ | Innehåll |
+|------|-----|----------|
+| `logg` | `"revision"` eller `"sammanstallning"` eller `"drift"` | Vilken sorts post |
+| `severity` | `"INFO"`, `"WARNING"`, `"ERROR"` | Nivån som Cloud Logging läser |
+| `tid` | RFC 3339 | När posten skrevs |
+| `korning` | sträng | Cloud Runs körning (`CLOUD_RUN_EXECUTION`), `lokal` utanför Cloud Run |
+| `prov` | boolean | `true` i en provkörning (FR-022) |
+
+## Revisionsrad (`logg: "revision"`)
+
+| Fält | Typ | Innehåll | Krav |
+|------|-----|----------|------|
+| `handelse` | `"flytt"`, `"manuell"`, `"dubblett"`, `"uppackad"`, `"tagg"` | Vad som hände | FR-009–FR-011 |
+| `status` | `"paborjad"`, `"klar"` | Före och efter ändringen i Drive (R16 punkt 5). En provkörning skriver bara `paborjad` med `prov: true` | SC-003 |
+| `filId` | sträng | Drives id | FR-009 |
+| `namnFore`, `namnEfter` | sträng | Filnamnet före och efter (med löpnummer, FR-004a) | FR-009 |
+| `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Ture Turbot` | FR-009 |
+| `taggar` | `{ genre, artist, titel }` | Taggarna som avgjorde, som de stod i filen | FR-009 |
+| `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
+| `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
+| `urZip` | `{ filId, namn }` | För `uppackad` | R18 |
+| `tagg` | `{ falt, fore, efter, kalla }` | För `tagg` (US3) | FR-011 |
+
+Skälens typer och texter (texterna i specen är ordagranna):
+
+| Typ | Text |
+|-----|------|
+| `inte-ljud` | `inte ett ljudformat` |
+| `saknas` | `genre saknades`, `artist saknades`, `titel saknades` (första som saknas) |
+| `okand-genre` | `okänd genre: <genretaggen>` |
+| `krock` | `krock med <sökväg i Sorterat>` |
+| `otolkbar` | `går inte att tolka` |
+| `zip-uppackad` | `uppackad` |
+| `zip-trasig` | `zip går inte att packa upp` |
+| `zip-i-zip` | `zip i zip` |
+| `zip-for-stor` | `zip för stor` |
+| `dubblett` | `dubblett av <sökväg i Sorterat>` |
+
+Exempel (US1 scenario 1 och 2):
+
+```json
+{"logg":"revision","severity":"INFO","tid":"2027-01-10T08:00:03Z","korning":"sortering-abc12","prov":false,"handelse":"flytt","status":"klar","filId":"1AbC","namnFore":"natt.mp3","namnEfter":"Ture Turbot - Natt i Linköping.mp3","mappFore":"Osorterat","mappEfter":"Sorterat/House/Ture Turbot","taggar":{"genre":"House","artist":"Ture Turbot","titel":"Natt i Linköping"}}
+```
+
+## Sammanställning (`logg: "sammanstallning"`)
+
+En post i slutet av varje körning (FR-023, FR-023a).
+
+| Fält | Typ | Innehåll |
+|------|-----|----------|
+| `flyttade` | tal | Antal flyttade till Sorterat |
+| `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl |
+| `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
+| `vantar` | tal | Filer som lämnades till en senare körning (FR-002a) |
+| `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3) |
+| `andradeTaggar` | tal | Ändrade taggar (US3) |
+| `sorterat` | `{ felplacerade: [{ filId, sokvag, borde }], saknarTaggar: [{ filId, sokvag, saknas }], okandGenre: [{ filId, sokvag, genre }] }` | Filer i Sorterat (R21) |
+| `forslag` | `[{ genre, antal, kalla }]` | Okända genrer med antal filer, störst först. `kalla` är `taggar` eller den externa källan (US3) |
+| `utfall` | `"klar"`, `"avbruten"`, `"upptagen"` | `upptagen` när en annan körning pågick (R15 punkt 4) |
+| `fel` | sträng eller utelämnat | Felet som avbröt körningen, utan filnamn |
+
+## Driftposter (`logg: "drift"`)
+
+Start, slut, omförsök mot Drive och fel. De innehåller aldrig taggar och sparas 30 dagar.

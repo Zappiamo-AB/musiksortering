@@ -5,6 +5,31 @@ här först och kopiera den sedan till Drive, så att repot visar vad DJ:arna ha
 
 ---
 
+## Så använder du mapparna
+
+**Lägg nya filer i Osorterat.** Programmet tar filen när den har legat orörd i 5 minuter och
+lägger den i Sorterat, i mappen för sin genre och artist, oftast inom en kvart. Zip-filer
+packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
+
+**Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
+flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek
+när den har sorterats.
+
+**Gör Sorterat tillgänglig offline.** Synkar du med "Stream files" i Google Drive för datorn
+finns filerna inte på datorn förrän du spelar dem, och utan nät kan du inte spela dem. Högerklicka
+på Sorterat i Finder och välj *Tillgänglig offline* (Available offline) innan en spelning.
+
+**Flytta inte och byt inte namn på filer i Sorterat.** Alla DJ:s synkar samma mapp, så en flytt
+gör att låten blir saknad i allas bibliotek. Programmet flyttar aldrig något i Sorterat. Ligger
+en fil fel, säg till.
+
+**Manuell hantering och Dubbletter** är för filer som programmet inte kan sortera, till exempel
+när genre, artist eller titel saknas eller genren inte finns i vår genrelista, och för filer
+som redan finns i Sorterat. Där hanteras de för hand.
+
+**Cue points** som du sätter i Serato sparas i filen för MP3, AIFF, FLAC och M4A och följer
+med till de andra DJ:arna när de synkar.
+
 ## Så behandlas uppgifterna i musikfilerna
 
 **Vem ansvarar?** Zappiamo AB (org.nr 556933-1803), Elsa Brändströms gata 5, 582 27 Linköping,

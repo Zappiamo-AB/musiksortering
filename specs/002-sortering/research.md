@@ -6,4 +6,21 @@ repot (R1–R13 finns i `specs/001-arbetssatt/research/`).
 
 ## Beslut
 
-- [R14. Extern källa för taggar som saknas](./research/R14-extern-kalla-for-taggar.md) (öppen)
+- [R14. Extern källa för taggar som saknas](./research/R14-extern-kalla-for-taggar.md) (öppen,
+  blockerar bara US3)
+- [R15. Körningen: schema, tidsbudget, överlappning och ordning](./research/R15-korningen.md)
+  (föreslaget)
+- [R16. Flytten i Drive, märkningen och fel från Drive](./research/R16-flytten-i-drive.md)
+  (föreslaget)
+- [R17. Att läsa taggarna och bygga sorteringsplatsen](./research/R17-taggarna.md) (föreslaget)
+- [R18. Zip-filer i Osorterat](./research/R18-zip.md) (föreslaget)
+- [R19. Revisionsloggen, sammanställningen och larmet](./research/R19-logg-sammanstallning-och-larm.md)
+  (föreslaget)
+- [R20. Genrelistan, reglerna och inställningarna som data](./research/R20-konfigurationen.md)
+  (föreslaget)
+- [R21. Filerna i Sorterat: felplacerade, utan taggar och taggskrivning](./research/R21-filerna-i-sorterat.md)
+  (föreslaget)
+- [R22. Kontexter, tester, miljöer och driftsättning](./research/R22-kod-tester-och-miljoer.md)
+  (föreslaget)
+
+R15–R22 skrevs med planen och blir beslutade när ägaren godkänner planen.
