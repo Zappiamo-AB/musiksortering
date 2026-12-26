@@ -5,8 +5,13 @@ Skriv aldrig hemligheter här.
 
 ## 1. Molnkonto
 
-- [ ] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (R1, #14)
-- [ ] GCP-projekt för test och prod i `europe-north2` (R1, #14)
+- [x] Organisationens förvalda plats för loggar: `europe-north2`, före projekten (2026-12-25, R1, R13, #14)
+- [x] GCP-projekt för test och prod, kopplade till faktureringskontot, med loggarna i
+      `europe-north2` (2026-12-25, R1, R13, #14)
+- [x] State-bucket för OpenTofu i varje projekt, i `europe-north2`, med enhetlig åtkomst, skydd
+      mot publik åtkomst och versionshantering (2026-12-25, R13 punkt 2, #14)
+- [x] API:erna för lagring (båda projekten), budgetar, fakturering och Monitoring (prod), och
+      ADC:s kvotprojekt satt till prod-projektet (2026-12-25, R13 punkt 3, #14)
 
 ## 2. Domän och certifikat
 
@@ -20,6 +25,7 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [ ] Boardens inbyggda arbetsflöden (#7)
 - [x] Miljön `bocka-av`, bara för `main`, med `BOCKA_AV_NYCKEL` och `PROJEKT_TOKEN`, och
       variabeln `PROJEKT_NUMMER` (2026-12-22, #6)
+- [x] `opentofu/setup-opentofu@*` bland organisationens tillåtna actions (2026-12-25, R13 punkt 1, #14)
 - [ ] Repo-variabler för OIDC
 - [x] CodeScene i PR:erna: under *Project configuration → Pull Request Integration* är
       "Enable pull request integration for this project" och "Configuration as code"
@@ -28,8 +34,21 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 
 ## 4. Larm
 
-- [ ] Budgetlarm
-- [ ] Prenumeration på larm bekräftad
+- [x] Budgetlarm: 10 kr per månad för test och prod tillsammans, larm vid 50 % och 100 % till
+  driftgruppen och faktureringsadministratörerna (R13 punkt 4–5, 2026-12-26)
+- [x] Prenumeration på larm bekräftad: driftgruppen tog emot ett provmejl utifrån (2026-12-26)
+  Faktureringsadministratörerna som mottagare är inte kontrollerade utifrån (issue i inkorgen).
+
+Budgeten ändras i `infra/fakturering/` med OpenTofu. Värdena står i de lokala filerna
+`fakturering.tfvars` och `fakturering.backend.hcl`, som skapas ur exempelfilerna och som git
+ignorerar, liksom den sparade planen:
+
+```fish
+tofu -chdir=infra/fakturering init -backend-config=fakturering.backend.hcl
+tofu -chdir=infra/fakturering plan -var-file=fakturering.tfvars -out=fakturering.tfplan
+tofu -chdir=infra/fakturering apply fakturering.tfplan
+rm infra/fakturering/fakturering.tfplan
+```
 
 ## 5. Drive
 
@@ -46,3 +65,9 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 | 2026-12-22 | Deploy-nyckeln *bocka-av* med skrivrätt, privata delen som `BOCKA_AV_NYCKEL` i miljön `bocka-av` | Claude Code | ed25519, skapad lokalt och raderad efter `gh secret set`. Rulesetet `main` låter deploy-nycklar gå förbi. Provad: avbockningen av #26 pushades till `main` |
 | 2026-12-22 | `PROJEKT_TOKEN` i miljön `bocka-av` och repo-variabeln `PROJEKT_NUMMER` = 2 | ägaren, Claude Code | Fine-grained token med Zappiamo-AB som ägare och Projects läs och skriv. Går ut 2027-12-12: rotera innan dess (#5) |
 | 2026-12-25 | CodeScenes PR-integration påslagen med grindarna som kod, och kontrollen `CodeScene Code Health Review (main)` krävd i rulesetet `main`, knuten till appen `codescene-access` | ägaren, Claude Code | Provat: en PR utan kod fick en grön kontroll (#47), ett påhittat brott mot de kritiska reglerna fick en röd kontroll (#45). Projektet i CodeScene ska ha "Configuration as code" valt, annars läses inte `.codescene/custom-quality-gates.json` (R12) |
+| 2026-12-25 | Organisationens förvalda plats för loggar satt till `europe-north2` | ägaren, Claude Code | Ägaren gav sig själv Organization Administrator och Logs Configuration Writer på organisationen i konsolen. Därefter `gcloud logging settings update --organization=… --storage-location=europe-north2`, kontrollerat med `gcloud logging settings describe`. Gäller projekt som skapas efteråt (R13 punkt 3.1) |
+| 2026-12-25 | Faktureringskonto i SEK öppnat | ägaren | I konsolen. Ägaren är faktureringsadministratör. Kontots id står inte i repot |
+| 2026-12-25 | Projekten för test och prod skapade under organisationen och kopplade till faktureringskontot | Claude Code | `gcloud projects create … --organization=…` och `gcloud billing projects link`. `gcloud logging buckets list` visar `_Default` och `_Required` i `europe-north2` i båda (R13 punkt 3.2–3.3). Projektens id står bara i de lokala filerna under `infra/` |
+| 2026-12-25 | State-bucketarna och API:erna | Claude Code | `gcloud storage buckets create … --location=europe-north2 --uniform-bucket-level-access --public-access-prevention` och `gcloud storage buckets update … --versioning`, kontrollerat med `describe`. `gcloud services enable` för `storage`, `billingbudgets`, `cloudbilling` och `monitoring`. `gcloud auth application-default set-quota-project` med prod-projektet (R13 punkt 3.4–3.5) |
+| 2026-12-25 | `opentofu/setup-opentofu@*` tillagd bland Zappiamo-AB:s tillåtna actions | ägaren, Claude Code | Listan sätts på organisationsnivå och gäller alla repon. `gh api -X PUT orgs/Zappiamo-AB/actions/permissions/selected-actions` med de tidigare mönstren och det nya, kontrollerat med `gh api`. Organisationen kräver fortfarande SHA-låsning. Utan den stoppades CI-flödet med `startup_failure` i #49 |
+| 2026-12-26 | Budgetlarmet skapat med OpenTofu | ägaren, Claude Code | Ägaren provade driftgruppens adress med ett mejl utifrån. Därefter `tofu init -backend-config=…`, `tofu plan -out=…` (2 att skapa) och `tofu apply` med den sparade planen. Kontrollerat med `gcloud billing budgets list --billing-project=…` (10 SEK, 0,5 och 1,0 av faktisk kostnad) och en tom `tofu plan`. Adressen och kontots id står bara i de lokala filerna under `infra/fakturering/` (R13 punkt 4–6) |

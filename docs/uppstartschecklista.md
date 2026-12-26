@@ -60,7 +60,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] `python3` först i PATH är 3.12 eller nyare för arbetssättets hookar (R9 punkt 9), och `tests/unit/test_*skydd*.py` är gröna
 - [ ] `.claude/omraden.json` har testfilernas mönster för det valda språket
 - [ ] Projektboard med fälten Status, Spec, Prioritet och Framdrift, och platshållarna i `.claude/agents/efterarbetare.md` ifyllda
-- [ ] Budgetlarm skapat
+- [x] Budgetlarm skapat (2026-12-26, #14)
 - [ ] CI-driftsättning och OIDC (låst till repot) provade med en tom ändring
 - [ ] Drift utan nyckelfiler: tjänsten kör med en identitet knuten till resursen, och nyckelskapande är avstängt där det går
 - [ ] Testmiljö planerad (senast när riktiga personuppgifter eller mejl kommer in)

@@ -16,7 +16,9 @@
   "natverk": {
     "vardar": [
       "pypi.org",
-      "files.pythonhosted.org"
+      "files.pythonhosted.org",
+      "registry.opentofu.org",
+      "release-assets.githubusercontent.com"
     ]
   },
   "nono": {

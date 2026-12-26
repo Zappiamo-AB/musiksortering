@@ -1,17 +1,21 @@
 # Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
 #
 # `make check` kör formateringen, den strikta typkontrollen, lint, arkitekturkontrollen, testerna,
-# täckningsgrinden, kravmatrisens grind, arkitekturgrinden, lint för Python och hookarnas
-# Python-prov, i den ordningen. Varje testkommando har en total tidsgräns som
-# scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med `npx --no-install`, som aldrig
-# hämtar paket: kör `make install` först.
+# täckningsgrinden, kravmatrisens grind, arkitekturgrinden, infrastrukturens kontroller, lint för
+# Python och hookarnas Python-prov, i den ordningen. Infrastrukturens kontroller
+# (`make infrakontroll`) är `tofu fmt -check` för infra/ och tests/infra/, och `tofu validate` och
+# `tofu test` med en mockad provider för varje rotmodul under infra/ (R13 punkt 7). Varje
+# testkommando har en total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen
+# körs med `npx --no-install`, som aldrig hämtar paket: kör `make install` först.
 #
 # Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
 # `make check PYTHONPROV=nej`.
 #
 # `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
-# eller nyare (R9 punkt 9).
+# eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13 eller
+# nyare (R13 punkt 1): `make install` efter paketen och `make check` före infrastrukturens kontroller.
+# OpenTofu installeras utanför projektet, med `brew install opentofu`.
 
 NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
@@ -22,13 +26,28 @@ RUFF := uv run --no-project --with ruff==0.17.8 ruff
 GRANS_TEST := 120
 GRANS_E2E := 300
 GRANS_PYTHONPROV := 180
+GRANS_TOFUTEST := 120
+GRANS_TOFUINIT := 120
+
+# OpenTofus lägsta version, samma som required_version (`>= ...`) i rotmodulerna och exakt den
+# version som CI installerar (R13 punkt 1).
+TOFUVERSION := 1.13.13
+# Rotmodulerna är katalogerna direkt under infra/ som har .tf-filer. Proven för infra/<modul>
+# ligger i tests/infra/<modul> (R13 punkt 7).
+INFRAMODULER := $(patsubst %/,%,$(sort $(dir $(wildcard infra/*/*.tf))))
+# Initieringen utan backend och valideringen, och proven, för varje rotmodul efter varandra.
+# Initieringen hämtar providern över nätet och har därför en egen gräns per rotmodul.
+TOFU_VALIDERA = $(foreach modul,$(INFRAMODULER),$(TIDSGRANS) $(GRANS_TOFUINIT) -- \
+  tofu -chdir=$(modul) init -backend=false -input=false && tofu -chdir=$(modul) validate && ) true
+TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
+  -test-directory=../../tests/$(modul) && ) true
 
 # Nivåerna som `make test` kör, med täckningen som LCOV i .tackning/<niva>.lcov (R8).
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: pythonversion install format formatkontroll typkontroll lint arkitektur test e2e \
-	pythonlint pythonprov check \
+.PHONY: pythonversion tofuversion install format formatkontroll typkontroll lint arkitektur test e2e \
+	infrakontroll pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -38,8 +57,25 @@ pythonversion:  ## python3 först i PATH ska vara Python 3.12 eller nyare (R9 pu
 	    "Python 3.12 eller nyare (R9 punkt 9)." >&2; \
 	  exit 1; }
 
-install: pythonversion  ## De låsta beroendena ur package-lock.json
+# Versionsraden ska vara `OpenTofu vX.Y.Z`. Den lägsta versionen och den installerade sorteras
+# numeriskt per del, och den lägsta ska komma först.
+tofuversion:  ## tofu i PATH ska vara OpenTofu 1.13.13 eller nyare (R13 punkt 1)
+	@command -v tofu > /dev/null 2>&1 || { \
+	  echo "tofu finns inte i PATH, men infrastrukturen kräver OpenTofu $(TOFUVERSION) eller" \
+	    "nyare (R13 punkt 1). Installera med: brew install opentofu" >&2; \
+	  exit 1; }
+	@rad="$$(tofu version | head -n 1)"; version="$${rad#OpenTofu v}"; \
+	echo "$$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' && \
+	  [ "$$(printf '%s\n%s\n' "$(TOFUVERSION)" "$$version" \
+	    | sort -t . -k1,1n -k2,2n -k3,3n | head -n 1)" = "$(TOFUVERSION)" ] || { \
+	  echo "tofu i PATH är $$rad, men infrastrukturen kräver" \
+	    "OpenTofu $(TOFUVERSION) eller nyare (R13 punkt 1)." >&2; \
+	  exit 1; }
+
+# OpenTofu kontrolleras efter paketen, så att en saknad tofu inte hindrar npm ci.
+install: pythonversion  ## De låsta beroendena ur package-lock.json, och OpenTofus version
 	npm ci
+	@$(MAKE) --no-print-directory tofuversion
 
 format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier, och Python med ruff
 	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
@@ -83,8 +119,16 @@ pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
 
+# Formateringen först, så att en felformaterad fil fäller målet innan något initieras. Proven för
+# alla rotmoduler har en gemensam total gräns (R13 punkt 7, R9 punkt 5).
+infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, proven högst 120 s totalt
+	tofu fmt -check -recursive infra tests/infra
+	$(TOFU_VALIDERA)
+	$(TIDSGRANS) $(GRANS_TOFUTEST) -- sh -c '$(TOFU_PROVA)'
+
+# infrakontroll kontrollerar OpenTofus version först (tofuversion).
 check: pythonversion formatkontroll typkontroll lint arkitektur test tackningsgrind \
-	kravmatrisgrind arkitekturgrind $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+	kravmatrisgrind arkitekturgrind infrakontroll $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
 
 # Grindarna (docs/grindar.md), alla i check (R8 punkt 8, R9 punkt 7). Täckningsgrinden räknar
 # aldrig en tom täckning som 100 %, så utan src/ hoppar den över, som arkitekturkontrollen.
