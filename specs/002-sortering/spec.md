@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft
+**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session
 
 **Input**: User description: "DJ:s som spelar för DJ Piggvar lägger musikfiler i en osorterad mapp i Zappiamos Google Drive. Tjänsten ska flytta filerna till en sorterad mapp med hierarkin genre/artist/låt, så att DJ:s kan synka ned dem och dela cue points. Saknas eller är metadata (ID3) fel ska tjänsten hämta den från en extern källa och skriva den till filen. Tjänsten körs autonomt utan att någon startar den. Varje flytt och ändring av metadata ska gå att spåra i efterhand (audit-logg)."
 
@@ -362,5 +362,8 @@ vad en riktig körning sedan gör.
   eftersom filerna flyttas därifrån. Det och rådet att göra Sorterat tillgänglig offline i Drive
   skrivs i README för DJ:arna (benchmark B5 och B10).
 - Tjänsten läser och skriver aldrig Seratos eller Rekordbox bibliotek (benchmark B6).
+- Genrelistan (House, Lounge, Pop, EDM, Disco) är en början. Ägaren konsoliderar den med
+  förslag på fler genrer och mappningsregler i en senare session, innan US2 byggs. Att uppdatera
+  listan smidigt, till exempel via Discord, utreds i #58.
 - Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.
 - Teknik och drift är beslutade i R1 och R13 och beskrivs inte här.
