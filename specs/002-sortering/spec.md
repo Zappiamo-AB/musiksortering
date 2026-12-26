@@ -178,7 +178,9 @@ vad en riktig körning sedan gör.
 
 Kantfallen om drift och samtidighet (Drive otillgängligt eller kvoten slut, överlappande
 körningar, en avbruten uppackning, ID3v1 och ID3v2 som säger olika, en DJ som ändrar cue points
-under en taggskrivning) avgörs i planen, inom ramen för princip VIII: inget raderas, ingen fil
+under en taggskrivning, två filer med samma taggar men olika innehåll i samma körning, där
+ordningen måste vara densamma vid en omkörning, och en fil utan genre, artist eller titel direkt
+i Sorterat, som tas upp i sammanställningen enligt FR-023 eller inte) avgörs i planen, inom ramen för princip VIII: inget raderas, ingen fil
 flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 
 ## Clarifications
@@ -233,9 +235,10 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   inom 15 minuter (R1).
 - **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
   senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
-- **FR-003**: Tjänsten MUST lägga en fil som saknar genre, artist eller titel, inte går att
-  tolka, har en genre som inte finns i genrelistan (efter mappningsreglerna i US2) eller krockar
-  med en befintlig fil i `Manuell hantering`, aldrig på en gissad plats.
+- **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
+  filen saknar genre, artist eller titel, inte går att tolka, har en genre som inte finns i
+  genrelistan (efter mappningsreglerna i US2) eller krockar med en befintlig fil på sin plats i
+  Sorterat.
 - **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
   En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
   Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan.
@@ -261,8 +264,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-007**: Tjänsten MUST bara läsa de fält i Drive och de taggar som sorteringen behöver
   (genre, artist, titel). Kommentar, "encoded by" och omslagsbilder används inte (R10 punkt 5).
 - **FR-008**: Tjänsten MUST bygga mapp- och filnamn ur taggarna så här: tecknen
-  `\ / < > : " ? * |` och styrtecken blir `_`, en inledande punkt blir `_`, och avslutande
-  punkter och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
+  `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
+  ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
   255 byte; blir det längre kortas titeln (efter beets förval, benchmark B4).
 - **FR-008a**: Tjänsten MUST aldrig konvertera ljudformat. Filändelsen behålls och skrivs med
   gemener (benchmark B3).
@@ -342,7 +345,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **Sorteringsplats**: platsen som taggarna ger, `<genre>/<artist>/<artist> - <titel>`.
 - **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning. I början House,
   Lounge, Pop, EDM och Disco.
-- **Normaliseringsregel**: data som säger att en variant av en genre eller artist ska ge en
+- **Mappningsregel**: data som säger att en variant av en genre eller artist ska ge en
   viss mapp, till exempel "Deep House → House".
 - **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
   Har en sammanställning.

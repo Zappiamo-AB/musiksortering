@@ -37,5 +37,5 @@
   constitution, R10 och DJ:arnas program, inte val av teknik.
 - Genrelistan, mappningsreglerna och benchmarkens förslag B1–B7 är inskrivna 2026-12-26. B8 är
   besvarad med genrelistan (FR-003e). B10 är ett antagande. B9 och B11 kräver ingen ändring.
-- `/speckit-clarify` kördes 2026-12-26. De kantfall som återstår gäller drift och samtidighet och
-  avgörs i planen inom princip VIII (avsnittet Edge Cases i specen).
+- `/speckit-clarify` kördes 2026-12-26. De kantfall som återstår gäller drift, samtidighet och ordningen
+  inom en körning och avgörs i planen inom princip VIII (avsnittet Edge Cases i specen).
