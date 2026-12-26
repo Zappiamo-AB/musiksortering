@@ -46,6 +46,7 @@ genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
     "manuell": "Manuell hantering",
     "dubbletter": "Dubbletter"
   },
+  "schema": { "cron": "*/10 0-2,7-23 * * *", "tidszon": "Europe/Stockholm" },
   "vantetidMinuter": 5,
   "tidsbudgetMinuter": 8,
   "kontrolleraISorteratPerKorning": 200,
@@ -54,7 +55,9 @@ genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
 }
 ```
 
-Värdena kommer från specen (FR-002a, Assumptions) och från R15, R18 och R21. Ändelserna för
+Värdena kommer från specen (FR-002, FR-002a, Assumptions) och från R15, R18 och R21.
+`schema` läses av OpenTofu för Cloud Scheduler och av testet för US1 scenario 12, så
+schemat står på ett ställe (R15 punkt 1). Ändelserna för
 ljudformaten är specens lista (MP3, FLAC, M4A/AAC, AIFF, WAV, Ogg).
 
 ## Miljövariabler på jobbet

@@ -27,7 +27,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Provkörning | `prov` | En körning som visar besluten utan att ändra något |
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
 | Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
-| Märkning | `markning` | Egenskapen `plats` som tjänsten sätter på en fil den lägger i Sorterat |
+| Märkning | `markning` | Egenskaperna (`appProperties`) som tjänsten sätter på en fil: `plats` när den läggs i Sorterat, `urZip` och `zipPost` när den har packats upp ur en zip-fil |
 | Felplacerad | `felplacerad` | En fil i Sorterat vars plats inte stämmer med taggarna |
 | Revisionslogg | `Revisionslogg` | Loggen över flyttar, manuell hantering, dubbletter, uppackningar och ändrade taggar, sparad 13 månader |
 | Revisionsrad | `Revisionsrad` | En post i revisionsloggen |

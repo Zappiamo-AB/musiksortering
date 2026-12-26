@@ -9,7 +9,7 @@ här först och kopiera den sedan till Drive, så att repot visar vad DJ:arna ha
 
 **Lägg nya filer i Osorterat.** Programmet tar filen när den har legat orörd i 5 minuter och
 lägger den i Sorterat, i mappen för sin genre och artist, oftast inom en kvart. Mellan 03:00
-och 07:00 sorteras inget, och det du lägger då är sorterat strax efter 07:00. Zip-filer
+och 07:00 sorteras inget, och det du lägger efter 02:45 är sorterat senast 07:15. Zip-filer
 packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
 
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna

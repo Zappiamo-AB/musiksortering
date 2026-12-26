@@ -31,7 +31,7 @@ nedan är också ordningen kontrollerna görs i.
 
 | Beslut | När | Krav |
 |--------|-----|------|
-| `Vanta` | Filen ändrades för mindre än `vantetidMinuter` sedan och är inte uppackad av tjänsten | FR-002a, US1 s7 |
+| `Vanta` | Filen ändrades för mindre än `vantetidMinuter` sedan, också en fil som tjänsten har packat upp | FR-002a, US1 s7, R18 punkt 3 |
 | `PackaUpp` | Filen är en zip | FR-003b, R18 |
 | `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
 | `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |

@@ -6,9 +6,11 @@ körning som avbryts efter uppackningen.
 
 **Beslut** (punkt 6 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
 
-1. **Uppackningen**: zip-filen laddas ned till jobbets minne och läses med `yauzl` (3.4.0).
-   Varje fil i arkivet laddas upp som en ny fil i Osorterat, med namnet utan arkivets
-   mappar. Den nya filen får `appProperties` `urZip` (zip-filens id) och `zipPost` (ett
+1. **Uppackningen**: zip-filen laddas inte ned i sin helhet. `yauzl` (3.4.0) läser den med
+   `fromRandomAccessReader`, där adaptern hämtar byteintervall från Drive som i R17 punkt 1.
+   Varje post packas upp som en ström och skickas direkt till en uppladdning i Drive, så
+   minnet stannar på 512 MiB (R15 punkt 2) oavsett zip-filens storlek. Varje fil i arkivet
+   laddas upp som en ny fil i Osorterat, med namnet utan arkivets mappar. Den nya filen får `appProperties` `urZip` (zip-filens id) och `zipPost` (ett
    hashvärde av sökvägen i arkivet). Därefter flyttas zip-filen orörd till
    `Manuell hantering` med skälet "uppackad". Varje uppladdad fil får en revisionsrad
    `uppackad` med zip-filens id och den nya filens id.
@@ -16,18 +18,23 @@ körning som avbryts efter uppackningen.
    zip-filens id. En post som redan finns laddas inte upp igen. Avbryts en körning efter
    uppackningen men före flytten av zip-filen gör nästa körning bara flytten. Ingen fil finns
    två gånger.
-3. **De uppackade filerna** behandlas i samma körning som andra filer i Osorterat (ljudfiler
-   sorteras, annat går till `Manuell hantering` med skälet "inte ett ljudformat"). De undantas
-   från väntan i FR-002a, eftersom tjänsten själv har laddat upp dem färdiga.
+3. **De uppackade filerna** behandlas som andra filer i Osorterat (ljudfiler sorteras, annat
+   går till `Manuell hantering` med skälet "inte ett ljudformat"). De väntar 5 minuter enligt
+   FR-002a som alla andra filer och sorteras vid nästa körning (ägarens beslut 2026-12-26,
+   efter förgranskningen av #69).
 4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp och går till
    `Manuell hantering` med skälet "zip i zip".
 5. **Går inte att packa upp**: en zip-fil som är trasig, lösenordsskyddad (krypterade poster)
    eller använder en komprimering som `yauzl` inte kan läsa går orörd till `Manuell hantering`
-   med skälet "zip går inte att packa upp", och inget laddas upp. Arkivet kontrolleras helt
-   innan något laddas upp.
+   med skälet "zip går inte att packa upp", och inget laddas upp. Arkivets centrala katalog
+   läses och kontrolleras (antal poster, storlekar, kryptering, komprimering) innan något
+   laddas upp. Ett fel i en post som upptäcks först under uppackningen (fel kontrollsumma)
+   avbryter den postens uppladdning, så ingen ofullständig fil skapas. Zip-filen går då till
+   `Manuell hantering` med samma skäl, och posterna som redan har laddats upp sorteras som
+   vanligt.
 6. **Gränser**: högst 2 GiB packat, högst 4 GiB uppackat och högst 500 poster. En zip över
-   gränserna går orörd till `Manuell hantering` med skälet "zip för stor". Jobbets minne höjs
-   bara om det behövs, och då i den skiva som behöver det. Ägarens beslut 2026-12-26.
+   gränserna går orörd till `Manuell hantering` med skälet "zip för stor". Storlekarna läses
+   ur den centrala katalogen. Ägarens beslut 2026-12-26.
 
 **Motivering**: att ladda upp posterna till Osorterat gör att samma kod sorterar dem som allt
 annat. Märkningen med zip-filens id gör uppackningen idempotent utan sparat läge.
@@ -43,5 +50,6 @@ annat. Märkningen med zip-filens id gör uppackningen idempotent utan sparat l�
 **Nytt beroende** (constitution III): `yauzl` 3.4.0 (MIT), med typerna i `@types/yauzl` 3.4.0
 som utvecklingsberoende. Kontrollerat på npm 2026-12-26.
 
-**Inte kontrollerat**: hur `yauzl` 3.4.0 rapporterar krypterade poster och vilka
-komprimeringsmetoder det läser. Det prövas med påhittade arkiv i den skiva som bygger zip.
+**Inte kontrollerat**: hur `yauzl` 3.4.0 rapporterar krypterade poster, vilka
+komprimeringsmetoder det läser, hur `fromRandomAccessReader` används med byteintervall från
+Drive, och att en uppladdning till Drive som avbryts mitt i strömmen inte lämnar någon fil. Det prövas med påhittade arkiv i den skiva som bygger zip.

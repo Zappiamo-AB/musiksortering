@@ -126,13 +126,17 @@ Pausen 03:00–07:00 (fråga 1) ändrar beteende som specen beskriver, så spece
 
 | Var | Före | Nu |
 |-----|-------|---------|
-| FR-002 | "…så att en ny fil är sorterad inom 15 minuter (R1)." | "…så att en ny fil är sorterad inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil som läggs då sorteras vid första körningen efter 07:00." |
-| SC-001 | "95 % av nya filer … inom 15 minuter efter att de lades i Osorterat." | "95 % av nya filer som läggs i Osorterat mellan 07:00 och 03:00 … inom 15 minuter. Filer som läggs mellan 03:00 och 07:00 ligger på rätt plats senast 07:15." |
+| FR-002 | "…så att en ny fil är sorterad inom 15 minuter (R1)." | "…så att en ny fil är sorterad inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15." |
+| SC-001 | "95 % av nya filer … inom 15 minuter efter att de lades i Osorterat." | "95 % av nya filer som läggs i Osorterat mellan 07:00 och 02:45 … inom 15 minuter. Filer som läggs mellan 02:45 och 07:00 ligger på rätt plats senast 07:15." |
 | US1, ny scenario 12 | — | "**Given** filen `natt.mp3` i Osorterat klockan 03:30, **When** klockan är 07:15, **Then** ligger filen i Sorterat, och ingen körning har gjorts mellan 03:00 och 07:00." |
 | Clarifications | — | "Q: Behöver sorteringen gå på natten? → A: Nej, inte mellan 03:00 och 07:00 svensk tid. Det håller körningarna inom gratisnivån." |
 
-Tiden är svensk tid med sommartid (`Europe/Stockholm`). Scenario 12 prövas mot schemats
-cron-uttryck i OpenTofus test, inte i ett acceptanstest som väntar.
+Gränsen 02:45 kommer av att den sista körningen före pausen startar 02:50 och att en fil
+väntar 5 minuter (FR-002a). Tiden är svensk tid med sommartid (`Europe/Stockholm`). Schemats
+cron-uttryck står på ett ställe, `config/sortering/installningar.json`, som OpenTofu läser.
+Scenario 12 prövas av ett Vitest-test märkt `// scenario: 002 us1_s12` som läser uttrycket
+därifrån och räknar fram körningarna och väntetiden för en fil som läggs 03:30, så att
+kravmatrisen ser testet (R15 punkt 1).
 
 ## Project Structure
 

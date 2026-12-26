@@ -12,15 +12,18 @@ hinner klart beter sig, hur två körningar hålls isär och i vilken ordning fi
 
 1. **Schema**: Cloud Scheduler startar jobbet i prod var 10:e minut, utom mellan 03:00 och
    07:00 svensk tid (cron `*/10 0-2,7-23 * * *` med tidszonen `Europe/Stockholm`, så att
-   sommartiden följer med). Sista körningen före pausen startar 02:50 och den första efter
-   07:00. En fil som läggs under pausen sorteras vid första körningen efter 07:00. Testmiljön
-   har inget schema: röktestet och provkörningarna startar jobbet där (constitution VI).
-   Pausen kräver en ändring av FR-002 och SC-001 i specen, se planen.
+   sommartiden följer med). Sista körningen före pausen startar 02:50 och den första 07:00.
+   En fil som läggs mellan 02:45 och 07:00 ligger på rätt plats senast 07:15 (FR-002, SC-001).
+   Uttrycket och tidszonen står bara i `config/sortering/installningar.json`. OpenTofu läser
+   dem därifrån, och testet för US1 scenario 12 också. Testmiljön har inget schema: röktestet
+   och provkörningarna startar jobbet där (constitution VI).
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
    på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
    och tas av nästa körning. Med 5 000 filer och ungefär en sekund per fil blir det första
-   beståndet sorterat på ungefär 11 körningar, under två timmar (SC-004).
+   beståndet sorterat på ungefär 11 körningar, under två timmar (SC-004). Filerna i Osorterat
+   behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
+   kvar. Körtiden är alltså genomgången, filerna i Osorterat och kontrollen i Sorterat.
 4. **Ingen överlappning**: tidsgränsen är kortare än intervallet och schemat gör inga omförsök.
    En manuell körning kan ändå starta medan en schemalagd pågår. Jobbet frågar därför först
    Cloud Run efter andra körningar av samma jobb som pågår (`executions.list`, en körning utan
@@ -54,7 +57,10 @@ till röktesterna och provkörningarna i testmiljön. Minnet (512 MiB) ger 111 6
 inom gratisnivån. Med 10 minuter
 väntar en fil 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
 som sorteras inom 15 minuter blir ungefär (10 minuter minus körtiden) delat med 10 minuter, runt
-95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. Det mäts i testmiljön.
+95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. 0 kr förutsätter att en
+körning i prod i snitt tar högst cirka 64 sekunder (240 000 vCPU-sekunder delat med 3 720
+körningar), utan att räkna testmiljön. Båda mäts i testmiljön, med kontrollen av Sorterat
+inräknad, innan schemat startas i prod.
 Cloud Scheduler har 3 jobb gratis per faktureringskonto, och prod behöver ett.
 
 **Motivering**: tidsgränsen under intervallet gör överlappning omöjlig i det vanliga fallet

@@ -237,7 +237,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   `Sorterat/<genre>/<artist>/<artist> - <titel>.<ändelse>` enligt filens taggar.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
   inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil
-  som läggs då sorteras vid första körningen efter 07:00.
+  som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15.
 - **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
   senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
 - **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
@@ -362,7 +362,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 ### Measurable Outcomes
 
 - **SC-001**: 95 % av nya filer med genre, artist och titel som läggs i Osorterat mellan 07:00
-  och 03:00 ligger på rätt plats i Sorterat inom 15 minuter. Filer som läggs mellan 03:00 och
+  och 02:45 ligger på rätt plats i Sorterat inom 15 minuter. Filer som läggs mellan 02:45 och
   07:00 ligger på rätt plats senast 07:15.
 - **SC-002**: Ingen fil raderas, skrivs över eller finns på två ställen, också efter en
   avbruten körning (mäts i tester som avbryter en körning).

@@ -14,9 +14,13 @@ en taggskrivning hålls isär från en DJ som ändrar cue points.
 1. **Vilka filer som kontrolleras**: en fil i Sorterat vars märkning (`appProperties.plats`,
    R16 punkt 4) stämmer med dess nuvarande mapp och namn har tjänsten själv lagt där och inte
    flyttats sedan, och den kontrolleras inte. Övriga ljudfiler i Sorterat (utan märkning eller
-   med en märkning som inte stämmer) läses, och deras taggar jämförs med platsen. En körning
-   läser högst 200 sådana filer, i ordningen från R15 punkt 5, och resten tas vid nästa
-   körning. Gränsen står i inställningarna.
+   med en märkning som inte stämmer) läses, och deras taggar jämförs med platsen. Filerna
+   ordnas som i R15 punkt 5 och delas i block om högst 200 (gränsen står i inställningarna).
+   En körning kontrollerar block nummer *k* = (körningens starttid i minuter sedan 1970,
+   heltalsdelat med 10) modulo antalet block. Så kontrolleras alla block i tur och ordning
+   utan sparat läge, med 120 körningar per dygn. Kontrollen görs efter filerna i Osorterat
+   och bara om tidsbudgeten räcker (R15 punkt 3). Sammanställningen anger vilket block som
+   kontrollerades och hur många block det finns.
 2. **Sammanställningen** tar upp tre listor om filer i Sorterat (FR-023): *felplacerad* med
    platsen enligt taggarna, *saknar taggar* (genre, artist eller titel saknas) och *okänd
    genre*. En fil i Sorterat flyttas och ändras aldrig (FR-003d).

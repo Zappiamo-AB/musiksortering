@@ -62,7 +62,7 @@ En post i slutet av varje körning (FR-023, FR-023a).
 | `vantar` | tal | Filer som lämnades till en senare körning (FR-002a) |
 | `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3) |
 | `andradeTaggar` | tal | Ändrade taggar (US3) |
-| `sorterat` | `{ felplacerade: [{ filId, sokvag, borde }], saknarTaggar: [{ filId, sokvag, saknas }], okandGenre: [{ filId, sokvag, genre }] }` | Filer i Sorterat (R21) |
+| `sorterat` | `{ block: { nummer, antal }, felplacerade: [{ filId, sokvag, borde }], saknarTaggar: [{ filId, sokvag, saknas }], okandGenre: [{ filId, sokvag, genre }] }` | Filer i Sorterat i blocket som kontrollerades (R21 punkt 1). Utelämnas när tidsbudgeten inte räckte |
 | `forslag` | `[{ genre, antal, kalla }]` | Okända genrer med antal filer, störst först. `kalla` är `taggar` eller den externa källan (US3) |
 | `utfall` | `"klar"`, `"avbruten"`, `"upptagen"` | `upptagen` när en annan körning pågick (R15 punkt 4) |
 | `fel` | sträng eller utelämnat | Felet som avbröt körningen, utan filnamn |
