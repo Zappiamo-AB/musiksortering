@@ -9,7 +9,7 @@ plats enligt taggarna. Att läsa taggarna i alla filer i Sorterat vid varje kör
 när beståndet växer. Specen lämnar till planen om filer utan taggar i Sorterat tas upp och hur
 en taggskrivning hålls isär från en DJ som ändrar cue points.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (punkt 3 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
 
 1. **Vilka filer som kontrolleras**: en fil i Sorterat vars märkning (`appProperties.plats`,
    R16 punkt 4) stämmer med dess nuvarande mapp och namn har tjänsten själv lagt där och inte

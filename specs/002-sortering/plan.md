@@ -66,8 +66,7 @@ varav US3 är blockerad av R14
 | Säkerhet | Inga personuppgifter i repot, OIDC, ingen nyckelfil, minsta behörighet | Miljöns id i ignorerade filer. Tjänstekontot utan nyckel (#15). Ägaren läser sammanställningen, aldrig agenten | Uppfyllt |
 
 **Efter fas 1**: kontrollen är gjord om med datamodellen och kontrakten. Inga nya avvikelser.
-Två saker villkorar godkännandet: ändringen i specen för pausen 03:00–07:00 och att #15–#17
-blir klara först.
+Första skivan kan inte mergas förrän #15–#17 är klara.
 
 ## Vad användarna möter efter varje skiva
 
@@ -78,7 +77,7 @@ avsnitt 3.
 | Skiva | Story | Scenarier | Vad DJ:arna möter |
 |-------|-------|-----------|-------------------|
 | 0 | Uppstart #15–#17 | Tom ändring genom kedjan | Inget. Jobbet finns men gör inget |
-| 1. Spårljus | US1, US4 | US1 s1–s7, s10, s11 och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart. Annat hamnar i `Manuell hantering`. Filer med samma innehåll som en sorterad fil går också till `Manuell hantering` (som en krock) tills skiva 2 |
+| 1. Spårljus | US1, US4 | US1 s1–s7, s10–s12 och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart. Annat hamnar i `Manuell hantering`. Filer med samma innehåll som en sorterad fil går också till `Manuell hantering` (som en krock) tills skiva 2 |
 | 2 | US1 | s8 | Dubbletter går till `Dubbletter` |
 | 3 | US1 | s9 | Zip-filer packas upp. Demo av US1 med DJ:s |
 | 4 | US2 | s1–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
@@ -108,24 +107,24 @@ provkörning innan prod körs och eftersom jobbet körs utan att någon tittar.
 
 ## Frågor till ägaren
 
-Värden och regler som specen inte avgör. Förslaget står först. Svaren förs in i besluten innan
-planen godkänns.
+Värden och regler som specen inte avgör. Alla besvarade 2026-12-26: ägaren valde förslaget i
+fråga 2–6 och gav ett eget svar på fråga 1. Svaren står i besluten.
 
 | Nr | Fråga | Förslag | Alternativ |
 |----|-------|---------|------------|
 | 1 | Hur ofta ska jobbet köras? | **Besvarad 2026-12-26**: var 10:e minut, utom mellan 03:00 och 07:00. Körningarna ryms i gratisnivån (R15) | — |
-| 2 | Vilka tecken delar flera genrer i ett fält? | Flera värden och `;` (R17 punkt 4) | Också `/` och `,` |
-| 3 | Vilka varianter markerar medverkande artister? | ` feat. ` och ` ft. ` oavsett skiftläge, också inom parentes (R17 punkt 5) | Också `featuring`, `feat` utan punkt, `with` |
-| 4 | Gränserna för zip-filer | 2 GiB packat, 4 GiB uppackat, 500 poster (R18 punkt 6) | Andra värden |
-| 5 | Provkörningen och larmet i första skivan, före US4 | Ja (se ovan) | Följa prioriteringen och vänta till US4 |
-| 6 | FR-020, taggar i filer i Sorterat | Byggs inte i spec 002 (R21 punkt 3) | Bygga efter Serato-provet |
+| 2 | Vilka tecken delar flera genrer i ett fält? | **Besvarad**: flera värden och `;` (R17 punkt 4) | Också `/` och `,` |
+| 3 | Vilka varianter markerar medverkande artister? | **Besvarad**: ` feat. ` och ` ft. ` oavsett skiftläge, också inom parentes (R17 punkt 5) | Också `featuring`, `feat` utan punkt, `with` |
+| 4 | Gränserna för zip-filer | **Besvarad**: 2 GiB packat, 4 GiB uppackat, 500 poster (R18 punkt 6) | Andra värden |
+| 5 | Provkörningen och larmet i första skivan, före US4 | **Besvarad**: ja (se ovan) | Följa prioriteringen och vänta till US4 |
+| 6 | FR-020, taggar i filer i Sorterat | **Besvarad**: byggs inte i spec 002 (R21 punkt 3) | Bygga efter Serato-provet |
 
 ## Ändring i specen
 
 Pausen 03:00–07:00 (fråga 1) ändrar beteende som specen beskriver, så specen ändras först
-(constitution I). Förslag, som ägaren godkänner för sig:
+(constitution I). Ägaren godkände ändringen 2026-12-26, och den står i `spec.md`:
 
-| Var | I dag | Förslag |
+| Var | Före | Nu |
 |-----|-------|---------|
 | FR-002 | "…så att en ny fil är sorterad inom 15 minuter (R1)." | "…så att en ny fil är sorterad inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil som läggs då sorteras vid första körningen efter 07:00." |
 | SC-001 | "95 % av nya filer … inom 15 minuter efter att de lades i Osorterat." | "95 % av nya filer som läggs i Osorterat mellan 07:00 och 03:00 … inom 15 minuter. Filer som läggs mellan 03:00 och 07:00 ligger på rätt plats senast 07:15." |

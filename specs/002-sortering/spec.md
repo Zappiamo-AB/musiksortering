@@ -64,6 +64,8 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
    `Manuell hantering` med skälet "inte ett ljudformat".
 11. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
    varandra, **Then** flyttas inget och revisionsloggen får inga nya flyttrader.
+12. **Given** filen `natt.mp3` i Osorterat klockan 03:30, **When** klockan är 07:15, **Then**
+   ligger filen i Sorterat, och ingen körning har gjorts mellan 03:00 och 07:00.
 
 ---
 
@@ -220,6 +222,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Vad händer när en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`?
   → A: Filen får ett löpnummer före ändelsen, till exempel `natt (2).mp3`, och revisionsraden
   anger det nya namnet.
+- Q: Behöver sorteringen gå på natten? → A: Nej, inte mellan 03:00 och 07:00 svensk tid. Det
+  håller körningarna inom gratisnivån (ägarens beslut 2026-12-26 under planen, R15).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -232,7 +236,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-001**: Tjänsten MUST flytta varje ljudfil i Osorterat till
   `Sorterat/<genre>/<artist>/<artist> - <titel>.<ändelse>` enligt filens taggar.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
-  inom 15 minuter (R1).
+  inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil
+  som läggs då sorteras vid första körningen efter 07:00.
 - **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
   senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
 - **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
@@ -356,8 +361,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 
 ### Measurable Outcomes
 
-- **SC-001**: 95 % av nya filer med genre, artist och titel ligger på rätt plats i Sorterat
-  inom 15 minuter efter att de lades i Osorterat.
+- **SC-001**: 95 % av nya filer med genre, artist och titel som läggs i Osorterat mellan 07:00
+  och 03:00 ligger på rätt plats i Sorterat inom 15 minuter. Filer som läggs mellan 03:00 och
+  07:00 ligger på rätt plats senast 07:15.
 - **SC-002**: Ingen fil raderas, skrivs över eller finns på två ställen, också efter en
   avbruten körning (mäts i tester som avbryter en körning).
 - **SC-003**: 100 % av flyttarna och de ändrade taggarna har en rad i revisionsloggen.

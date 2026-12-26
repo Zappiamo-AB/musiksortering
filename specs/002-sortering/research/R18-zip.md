@@ -4,7 +4,7 @@ Del av [research för 002-sortering](../research.md). Krav FR-003b i [spec.md](.
 scenario 9, och kantfallen om en zip i en zip, en lösenordsskyddad eller trasig zip och en
 körning som avbryts efter uppackningen.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (punkt 6 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
 
 1. **Uppackningen**: zip-filen laddas ned till jobbets minne och läses med `yauzl` (3.4.0).
    Varje fil i arkivet laddas upp som en ny fil i Osorterat, med namnet utan arkivets
@@ -27,7 +27,7 @@ körning som avbryts efter uppackningen.
    innan något laddas upp.
 6. **Gränser**: högst 2 GiB packat, högst 4 GiB uppackat och högst 500 poster. En zip över
    gränserna går orörd till `Manuell hantering` med skälet "zip för stor". Jobbets minne höjs
-   bara om det behövs, och då i den skiva som behöver det. Fråga till ägaren, se planen.
+   bara om det behövs, och då i den skiva som behöver det. Ägarens beslut 2026-12-26.
 
 **Motivering**: att ladda upp posterna till Osorterat gör att samma kod sorterar dem som allt
 annat. Märkningen med zip-filens id gör uppackningen idempotent utan sparat läge.

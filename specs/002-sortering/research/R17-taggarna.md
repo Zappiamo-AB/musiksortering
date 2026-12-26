@@ -8,7 +8,7 @@ och ID3v2 som säger olika.
 utan att hela filen laddas ned varje gång, vilken tagg som gäller när filen har flera och hur
 reglerna i FR-008, FR-014 och FR-015 tolkas där specen inte säger allt.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (punkt 4 och 5 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
 
 1. **Läsningen**: `music-metadata` (13.9.0) läser filen genom `parseFromTokenizer` med en
    tokenizer från `@tokenizer/range` (1.0.1). Adaptern uppfyller `IRangeRequestClient` med
@@ -23,7 +23,7 @@ reglerna i FR-008, FR-014 och FR-015 tolkas där specen inte säger allt.
    biblioteket läser kastas i adaptern och loggas aldrig.
 4. **Flera genrer** (FR-015): ett fält med flera värden, eller ett värde med `;`, delas, och
    den första icke-tomma genren gäller. `/` och `,` delar inte (de förekommer i genrenamn).
-   Fråga till ägaren, se planen.
+   Ägarens beslut 2026-12-26.
 5. **Medverkande artister** (FR-014): huvudartisten är texten före den första förekomsten av
    ` feat. ` eller ` ft. `, oavsett skiftläge, med blanksteg borttagna. Inom parentes
    (`Ture Turbot (feat. Stig Spigg)`) räknas också. `featuring` och `&` delar inte.
