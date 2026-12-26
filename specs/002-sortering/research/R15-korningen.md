@@ -1,4 +1,4 @@
-# R15. Körningen: schema, tidsbudget, överlappning och ordning (föreslaget, 2026-12-26)
+# R15. Körningen: schema, tidsbudget, överlappning och ordning (2026-12-26)
 
 Del av [research för 002-sortering](../research.md). Krav FR-002, FR-002a, FR-006, SC-001,
 SC-004 och SC-007 i [spec.md](../spec.md), och kantfallen om tusentals filer, överlappande
@@ -8,11 +8,14 @@ körningar och två filer med samma taggar i samma körning.
 mellan körningarna. Specen lämnar till planen hur ofta jobbet körs, hur en körning som inte
 hinner klart beter sig, hur två körningar hålls isär och i vilken ordning filerna behandlas.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (punkt 1 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
 
-1. **Schema**: Cloud Scheduler startar jobbet i prod var 10:e minut. Testmiljön har inget
-   schema: röktestet och provkörningarna startar jobbet där (constitution VI). Intervallet är
-   en fråga till ägaren, se *Kostnad* nedan.
+1. **Schema**: Cloud Scheduler startar jobbet i prod var 10:e minut, utom mellan 03:00 och
+   07:00 svensk tid (cron `*/10 0-2,7-23 * * *` med tidszonen `Europe/Stockholm`, så att
+   sommartiden följer med). Sista körningen före pausen startar 02:50 och den första efter
+   07:00. En fil som läggs under pausen sorteras vid första körningen efter 07:00. Testmiljön
+   har inget schema: röktestet och provkörningarna startar jobbet där (constitution VI).
+   Pausen kräver en ändring av FR-002 och SC-001 i specen, se planen.
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
    på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
@@ -39,13 +42,16 @@ hinner klart beter sig, hur två körningar hålls isär och i vilken ordning fi
 månad och faktureringskonto, gemensam för test och prod. Över den kostar en vCPU-sekund
 0,000018 dollar. `europe-north2` har Tier 1-pris.
 
-| Intervall | Körningar per månad | vCPU-sekunder (1 vCPU, 1 min) | Över gratisnivån | Ungefärlig kostnad | Längsta väntan för en ny fil |
-|-----------|---------------------|-------------------------------|------------------|--------------------|------------------------------|
-| 5 min | 8 640 | 518 400 | 278 400 | 5,0 dollar, cirka 55 kr | 10 min + körtid |
-| 10 min | 4 320 | 259 200 | 19 200 | 0,35 dollar, cirka 4 kr | 15 min + körtid |
-| 15 min | 2 880 | 172 800 | 0 | 0 kr | 20 min + körtid |
+| Intervall | Körningar per månad (31 dagar) | vCPU-sekunder (1 vCPU, 1 min) | Över gratisnivån | Ungefärlig kostnad | Längsta väntan för en ny fil |
+|-----------|--------------------------------|-------------------------------|------------------|--------------------|------------------------------|
+| 5 min | 8 928 | 535 680 | 295 680 | 5,3 dollar, cirka 58 kr | 10 min + körtid |
+| 10 min | 4 464 | 267 840 | 27 840 | 0,50 dollar, cirka 5 kr | 15 min + körtid |
+| **10 min, paus 03–07 (beslutat)** | **3 720** | **223 200** | **0** | **0 kr** | 15 min + körtid, under pausen till 07:00 |
+| 15 min | 2 976 | 178 560 | 0 | 0 kr | 20 min + körtid |
 
-Minnet (512 MiB) ger 129 600 GiB-sekunder vid 10 minuter, inom gratisnivån. Med 10 minuter
+Med pausen blir 16 800 vCPU-sekunder kvar i gratisnivån, ungefär 280 körningar på en minut,
+till röktesterna och provkörningarna i testmiljön. Minnet (512 MiB) ger 111 600 GiB-sekunder,
+inom gratisnivån. Med 10 minuter
 väntar en fil 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
 som sorteras inom 15 minuter blir ungefär (10 minuter minus körtiden) delat med 10 minuter, runt
 95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. Det mäts i testmiljön.
@@ -59,8 +65,10 @@ lämnar Drive i ett giltigt läge (R16). Ordningen ger samma resultat vid en omk
 
 **Alternativ som övervägdes**:
 
-- **Var 5:e minut**: håller 15 minuter med marginal men kostar ungefär 55 kr per månad,
+- **Var 5:e minut**: håller 15 minuter med marginal men kostar ungefär 58 kr per månad,
   eftersom varje körning debiteras minst en minut.
+- **Var 10:e minut hela dygnet**: ungefär 5 kr per månad. Ägaren valde pausen 03–07, eftersom
+  ingen DJ behöver filerna då.
 - **Mindre än 1 vCPU**: skulle halvera kostnaden vid 5 minuter, men om jobb får ha mindre än en
   vCPU är inte kontrollerat.
 - **Ett lås i Drive** (en fil eller en egenskap på mappen Osorterat): Drive har ingen

@@ -9,7 +9,7 @@ repot (R1–R13 finns i `specs/001-arbetssatt/research/`).
 - [R14. Extern källa för taggar som saknas](./research/R14-extern-kalla-for-taggar.md) (öppen,
   blockerar bara US3)
 - [R15. Körningen: schema, tidsbudget, överlappning och ordning](./research/R15-korningen.md)
-  (föreslaget)
+  (schemat beslutat, övrigt föreslaget)
 - [R16. Flytten i Drive, märkningen och fel från Drive](./research/R16-flytten-i-drive.md)
   (föreslaget)
 - [R17. Att läsa taggarna och bygga sorteringsplatsen](./research/R17-taggarna.md) (föreslaget)

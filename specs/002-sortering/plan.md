@@ -9,7 +9,8 @@
 
 ## Summary
 
-Ett Cloud Run-jobb i `europe-north2` som Cloud Scheduler startar var 10:e minut går igenom den
+Ett Cloud Run-jobb i `europe-north2` som Cloud Scheduler startar var 10:e minut, utom mellan
+03:00 och 07:00, går igenom den
 delade enheten, räknar fram ett beslut för varje fil i Osorterat med rena funktioner (genre,
 artist och titel ur taggarna, genrelistan och mappningsreglerna) och genomför besluten med ett
 anrop per fil i Drive. Varje ändring får en revisionsrad före och efter, och varje körning en
@@ -35,7 +36,8 @@ dependency-cruiser, täckning och kravmatris i `make check`
 
 **Project Type**: Schemalagt jobb utan gränssnitt
 
-**Performance Goals**: En ny fil sorterad inom 15 minuter för 95 % av filerna (SC-001). 5 000
+**Performance Goals**: En ny fil sorterad inom 15 minuter för 95 % av filerna utanför pausen
+03:00–07:00 (SC-001, se *Ändring i specen*). 5 000
 filer inom ett dygn (SC-004), beräknat till under två timmar (R15 punkt 3)
 
 **Constraints**: Inget raderas, skrivs över eller finns på två ställen (princip VIII). Högst
@@ -59,12 +61,13 @@ varav US3 är blockerad av R14
 | IV. Arkitekturkontroll | dependency-cruiser och arkitekturgrinden | Reglerna i `.dependency-cruiser.cjs` gäller oförändrade | Uppfyllt |
 | V. Pragmatisk | DRY, portar för externa tjänster, spårljus, YAGNI | Konfigurationen är en källa (R20). Varje extern tjänst bakom en port. Första skivan är ett spårljus. FR-020 byggs inte (R21 punkt 3) | Uppfyllt |
 | VI. Miljöer | local, test, prod. Kedjan provad med en tom ändring före riktig kod | R22 punkt 7–8. #15–#17 är förutsättningar för första skivan | Blockerar första merge tills #15–#17 är klara |
-| VII. IaC och kostnad | Allt i OpenTofu, `europe-north2`, 10 kr per månad, extern tjänst provad utifrån | `infra/sortering/` (R19 punkt 5). Kostnaden räknad i R15 och R19. Larmet använder den provade mejlkanalen | Uppfyllt med intervallet 10 minuter, se fråga 1 |
+| VII. IaC och kostnad | Allt i OpenTofu, `europe-north2`, 10 kr per månad, extern tjänst provad utifrån | `infra/sortering/` (R19 punkt 5). Körningarna ryms i gratisnivån (R15 *Kostnad*), larmet kostar cirka 4 kr per månad från tidigast september 2027 (R19). Larmet använder den provade mejlkanalen | Uppfyllt |
 | VIII. Förstör aldrig en fil | Flytt utan radering, avbrott, omkörning, MD5, provkörning, manuell hantering | R16 (ett anrop, kontroll före och efter, port utan raderande anrop), R15 (ordning, ingen överlappning), R18 (idempotent zip), provkörning i första skivan | Uppfyllt |
 | Säkerhet | Inga personuppgifter i repot, OIDC, ingen nyckelfil, minsta behörighet | Miljöns id i ignorerade filer. Tjänstekontot utan nyckel (#15). Ägaren läser sammanställningen, aldrig agenten | Uppfyllt |
 
 **Efter fas 1**: kontrollen är gjord om med datamodellen och kontrakten. Inga nya avvikelser.
-Två saker villkorar godkännandet: intervallet (fråga 1) och att #15–#17 blir klara först.
+Två saker villkorar godkännandet: ändringen i specen för pausen 03:00–07:00 och att #15–#17
+blir klara först.
 
 ## Vad användarna möter efter varje skiva
 
@@ -110,12 +113,27 @@ planen godkänns.
 
 | Nr | Fråga | Förslag | Alternativ |
 |----|-------|---------|------------|
-| 1 | Hur ofta ska jobbet köras? | Var 10:e minut: ungefär 4 kr per månad (8 kr från september 2027 med larmet), och runt 95 % inom 15 minuter, precis vid SC-001 (R15) | Var 5:e minut: säkert inom 15 minuter men cirka 55 kr per månad. Var 15:e minut: gratis men bryter SC-001 |
+| 1 | Hur ofta ska jobbet köras? | **Besvarad 2026-12-26**: var 10:e minut, utom mellan 03:00 och 07:00. Körningarna ryms i gratisnivån (R15) | — |
 | 2 | Vilka tecken delar flera genrer i ett fält? | Flera värden och `;` (R17 punkt 4) | Också `/` och `,` |
 | 3 | Vilka varianter markerar medverkande artister? | ` feat. ` och ` ft. ` oavsett skiftläge, också inom parentes (R17 punkt 5) | Också `featuring`, `feat` utan punkt, `with` |
 | 4 | Gränserna för zip-filer | 2 GiB packat, 4 GiB uppackat, 500 poster (R18 punkt 6) | Andra värden |
 | 5 | Provkörningen och larmet i första skivan, före US4 | Ja (se ovan) | Följa prioriteringen och vänta till US4 |
 | 6 | FR-020, taggar i filer i Sorterat | Byggs inte i spec 002 (R21 punkt 3) | Bygga efter Serato-provet |
+
+## Ändring i specen
+
+Pausen 03:00–07:00 (fråga 1) ändrar beteende som specen beskriver, så specen ändras först
+(constitution I). Förslag, som ägaren godkänner för sig:
+
+| Var | I dag | Förslag |
+|-----|-------|---------|
+| FR-002 | "…så att en ny fil är sorterad inom 15 minuter (R1)." | "…så att en ny fil är sorterad inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil som läggs då sorteras vid första körningen efter 07:00." |
+| SC-001 | "95 % av nya filer … inom 15 minuter efter att de lades i Osorterat." | "95 % av nya filer som läggs i Osorterat mellan 07:00 och 03:00 … inom 15 minuter. Filer som läggs mellan 03:00 och 07:00 ligger på rätt plats senast 07:15." |
+| US1, ny scenario 12 | — | "**Given** filen `natt.mp3` i Osorterat klockan 03:30, **When** klockan är 07:15, **Then** ligger filen i Sorterat, och ingen körning har gjorts mellan 03:00 och 07:00." |
+| Clarifications | — | "Q: Behöver sorteringen gå på natten? → A: Nej, inte mellan 03:00 och 07:00 svensk tid. Det håller körningarna inom gratisnivån." |
+
+Tiden är svensk tid med sommartid (`Europe/Stockholm`). Scenario 12 prövas mot schemats
+cron-uttryck i OpenTofus test, inte i ett acceptanstest som väntar.
 
 ## Project Structure
 

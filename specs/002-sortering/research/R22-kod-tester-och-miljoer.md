@@ -42,7 +42,7 @@ Del av [research för 002-sortering](../research.md). Constitution II, IV och VI
    |-------|-------|------|--------|
    | local | Ingen. En Drive i minnet | `make test`, `make e2e` | Inget |
    | test | Testprojektet och en egen delad enhet med påhittade ljudfiler | CI efter merge, röktestet och provkörningar | Inget (R15 punkt 1) |
-   | prod | Den riktiga delade enheten | Cloud Scheduler | Var 10:e minut (R15) |
+   | prod | Den riktiga delade enheten | Cloud Scheduler | Var 10:e minut, utom 03:00–07:00 (R15) |
 
 8. **Förutsättningar**: drift utan nyckelfiler (#15), CI-driftsättning med OIDC (#16) och
    testmiljön med röktest (#17) i uppstartslappen är klara och provade med en tom ändring
