@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,8 +31,8 @@
 
 ## Notes
 
-- Tre frågor återstår (FR-017, FR-018, FR-020), alla i US3. De ställs till ägaren innan
-  `/speckit-clarify`.
+- De tre frågorna (FR-017, FR-018, FR-020) besvarades av ägaren 2026-12-26. Valet av extern
+  källa är öppet i R14 och blockerar bara US3.
 - Regionen (FR-012), MD5 (FR-005) och Serato (SC-006) nämns för att de är krav från
   constitution, R10 och DJ:arnas program, inte val av teknik.
 - Kantfallen saknar ännu krav. `/speckit-clarify` avgör vilka som blir krav och vilka som

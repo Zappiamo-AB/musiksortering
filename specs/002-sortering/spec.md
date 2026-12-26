@@ -145,6 +145,20 @@ vad en riktig körning sedan gör.
 - Drive är otillgängligt eller kvoten för anrop tar slut mitt i en körning.
 - Två körningar överlappar, till exempel när en lång körning inte är klar vid nästa schemalagda start.
 - En fil har taggar i flera format (ID3v1 och ID3v2) som säger olika saker.
+- En DJ ändrar cue points i sin synkade kopia samtidigt som tjänsten skriver en tagg i filen i Sorterat.
+- En DJ lägger en fil utan genre, artist eller titel direkt i Sorterat.
+
+## Clarifications
+
+### Session 2026-12-26
+
+- Q: Får tjänsten skicka uppgifter om filen till en extern tjänst (FR-017)? → A: Ja. Källan och
+  den juridiska bedömningen avgörs i R14 innan US3 byggs.
+- Q: Ska taggar som finns men verkar fel rättas (FR-018)? → A: Nej, bara taggar som saknas
+  kompletteras.
+- Q: Får tjänsten skriva i filer som redan ligger i Sorterat (FR-020)? → A: Ja, saknade taggar,
+  efter ett prov med Serato. Det gäller i praktiken filer som en DJ har lagt direkt i Sorterat,
+  eftersom tjänstens egna sorterade filer redan har genre, artist och titel.
 
 ## Requirements *(mandatory)*
 
@@ -193,18 +207,17 @@ vad en riktig körning sedan gör.
 **Taggar från extern källa (US3)**
 
 - **FR-017**: När genre, artist eller titel saknas MUST tjänsten slå upp filen i en extern
-  musikdatabas och skriva de taggar som saknades till filen innan den sorteras.
-  [NEEDS CLARIFICATION: Får tjänsten skicka uppgifter om filen (artist, titel, ett
-  ljudfingeravtryck) till en extern tjänst? Det ändrar R10, där bara Google är biträde och
-  uppgifterna inte lämnar Zappiamos Workspace och GCP-projekt.]
-- **FR-018**: Tjänsten MUST bara komplettera taggar som saknas.
-  [NEEDS CLARIFICATION: Ska tjänsten också rätta taggar som finns men verkar fel, och i så
-  fall när räknas en tagg som fel?]
+  musikdatabas och skriva de taggar som saknades till filen innan den sorteras. Tjänsten MUST
+  skicka så lite som möjligt om filen till databasen, helst inga namn. Källan och den juridiska
+  bedömningen avgörs i [R14](./research/R14-extern-kalla-for-taggar.md) innan US3 byggs, och
+  texten till DJ:arna (`docs/information-till-djs.md`) uppdateras innan US3 driftsätts.
+- **FR-018**: Tjänsten MUST bara komplettera genre, artist eller titel som saknas. En tagg som
+  finns ändras aldrig.
 - **FR-019**: Tjänsten MUST behålla alla andra taggar i filen oförändrade, särskilt cue points
   och annan data från DJ-program.
-- **FR-020**: Tjänsten MUST bara skriva taggar i filer som ligger i Osorterat.
-  [NEEDS CLARIFICATION: Får tjänsten skriva i filer som redan ligger i Sorterat och som
-  DJ:arna kan ha synkat och satt cue points på?]
+- **FR-020**: Tjänsten MAY skriva saknade taggar också i filer i Sorterat (filer som en DJ har
+  lagt där direkt), men först när ett prov i testmiljön har visat att Seratos cue points finns
+  kvar (SC-006).
 - **FR-021**: Om den externa källan inte svarar MUST filen ligga kvar i Osorterat och provas
   igen vid nästa körning.
 
