@@ -30,7 +30,9 @@ i Drive och vad som händer när Drive slutar svara.
 4. **Märkningen**: en fil som tjänsten lägger i Sorterat får `appProperties` med nyckeln
    `plats` och ett hashvärde av platsen (genre, artist och filnamn, 32 tecken). Egenskaperna är
    privata för appen och får vara högst 124 byte för nyckel och värde, därför hashvärdet och
-   inte platsen själv. Märkningen används för felplacerade filer (R21) och ändrar inte filens
+   inte platsen själv. Hashvärdet (MD5 av platsens text i UTF-8, med `node:crypto`) räknas ut i
+   adaptern för Drive, eftersom `doman` inte får importera något utanför `src/`. Domänen ger
+   bara platsens text. Märkningen används för felplacerade filer (R21) och ändrar inte filens
    innehåll eller MD5.
 5. **Revisionsraden skrivs före och efter**: före flytten skrivs en rad med status `paborjad`
    och alla fält i FR-009, efter flytten en rad med status `klar`. Avbryts körningen mellan

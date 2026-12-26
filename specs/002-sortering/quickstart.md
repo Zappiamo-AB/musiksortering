@@ -25,7 +25,7 @@ Scenarier som visar princip VIII lokalt:
 | US1 s11 | Två körningar efter varandra utan nya filer | Inga nya flyttrader |
 | R15 punkt 5 | Två filer med samma taggar i samma körning, sedan en omkörning | Den som skapades först i Sorterat båda gångerna |
 | R18 punkt 2 | Avbrott efter uppackningen, sedan en ny körning | Posterna finns en gång, zip-filen i `Manuell hantering` |
-| US1 s12 | Schemat i `installningar.json` och en fil som läggs 03:30 | Första körningen som tar filen startar 07:00, ingen körning 03:00–07:00 |
+| US1 s12 | Schemat i `installningar.json`, domänens funktion för nästa körning och en fil som läggs 03:30 | Första körningen som tar filen startar 07:00, ingen körning 03:00–07:00 |
 
 ## 2. Testmiljön
 

@@ -12,14 +12,14 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 | `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan. Skapas bara genom matchning mot listan efter mappningsreglerna (FR-003e, FR-013) |
 | `Huvudartist` | `namn: string` | Texten före ` feat. ` eller ` ft. ` (R17 punkt 5) |
 | `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, ändelsen med gemener (FR-008a) |
-| `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014). Har en nyckel för indexet och ett värde för märkningen |
+| `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014). Har en nyckel för indexet: texten `<genre>/<artistmapp>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
 | `Skal` | `typ`, `text` | Skälet för `Manuell hantering` eller `Dubbletter`. Typerna och texterna står i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 
 ## Entiteter
 
 | Entitet | Fält | Kommentar |
 |---------|------|-----------|
-| `Musikfil` | `id`, `namn`, `mimeTyp`, `forälder`, `md5`, `storlek`, `skapad`, `andrad`, `markning` | Bara fälten i R16 punkt 7. `markning` är `appProperties` (R16 punkt 4, R18 punkt 1). Identiteten är Drives id |
+| `Musikfil` | `id`, `namn`, `mimeTyp`, `foralder`, `md5`, `storlek`, `skapad`, `andrad`, `markning` | Bara fälten i R16 punkt 7. `markning` är `appProperties` (R16 punkt 4, R18 punkt 1). Identiteten är Drives id |
 | `Korning` | `id` (Cloud Runs körning), `start`, `prov: boolean`, `tidsbudget` | Har indexet och sammanställningen. En körning per jobbkörning |
 | `Index` | Platser i Sorterat → fil-id, MD5 i Sorterat → fil-id, upptagna namn i `Manuell hantering` och `Dubbletter` | Byggs ur genomgången och uppdateras efter varje genomfört beslut (R15 punkt 5) |
 | `Sammanstallning` | Antal per utfall, skäl per fil, felplacerade, utan taggar och okänd genre i Sorterat, förslag på genrer | Format i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
@@ -32,7 +32,8 @@ nedan är också ordningen kontrollerna görs i.
 | Beslut | När | Krav |
 |--------|-----|------|
 | `Vanta` | Filen ändrades för mindre än `vantetidMinuter` sedan, också en fil som tjänsten har packat upp | FR-002a, US1 s7, R18 punkt 3 |
-| `PackaUpp` | Filen är en zip | FR-003b, R18 |
+| `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
+| `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
 | `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
 | `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |
 | `ManuellHantering("går inte att tolka")` | Taggarna gick inte att läsa, eller formatet stämmer inte med ändelsen | FR-003, R17 punkt 8 |

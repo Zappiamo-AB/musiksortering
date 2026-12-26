@@ -22,8 +22,10 @@ körning som avbryts efter uppackningen.
    går till `Manuell hantering` med skälet "inte ett ljudformat"). De väntar 5 minuter enligt
    FR-002a som alla andra filer och sorteras vid nästa körning (ägarens beslut 2026-12-26,
    efter förgranskningen av #69).
-4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp och går till
-   `Manuell hantering` med skälet "zip i zip".
+4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp till Osorterat som de
+   andra posterna, med märkningen `urZip`. Domänens beslut ger en zip med `urZip` beslutet
+   `ManuellHantering("zip i zip")` före beslutet `PackaUpp` (datamodellen), så den packas aldrig
+   upp i en senare körning.
 5. **Går inte att packa upp**: en zip-fil som är trasig, lösenordsskyddad (krypterade poster)
    eller använder en komprimering som `yauzl` inte kan läsa går orörd till `Manuell hantering`
    med skälet "zip går inte att packa upp", och inget laddas upp. Arkivets centrala katalog

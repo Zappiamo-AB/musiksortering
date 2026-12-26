@@ -77,7 +77,7 @@ avsnitt 3.
 | Skiva | Story | Scenarier | Vad DJ:arna möter |
 |-------|-------|-----------|-------------------|
 | 0 | Uppstart #15–#17 | Tom ändring genom kedjan | Inget. Jobbet finns men gör inget |
-| 1. Spårljus | US1, US4 | US1 s1–s7, s10–s12 och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart. Annat hamnar i `Manuell hantering`. Filer med samma innehåll som en sorterad fil går också till `Manuell hantering` (som en krock) tills skiva 2 |
+| 1. Spårljus | US1, US4 | US1 s1–s7, s10–s12 och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den |
 | 2 | US1 | s8 | Dubbletter går till `Dubbletter` |
 | 3 | US1 | s9 | Zip-filer packas upp. Demo av US1 med DJ:s |
 | 4 | US2 | s1–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
@@ -132,11 +132,13 @@ Pausen 03:00–07:00 (fråga 1) ändrar beteende som specen beskriver, så spece
 | Clarifications | — | "Q: Behöver sorteringen gå på natten? → A: Nej, inte mellan 03:00 och 07:00 svensk tid. Det håller körningarna inom gratisnivån." |
 
 Gränsen 02:45 kommer av att den sista körningen före pausen startar 02:50 och att en fil
-väntar 5 minuter (FR-002a). Tiden är svensk tid med sommartid (`Europe/Stockholm`). Schemats
-cron-uttryck står på ett ställe, `config/sortering/installningar.json`, som OpenTofu läser.
-Scenario 12 prövas av ett Vitest-test märkt `// scenario: 002 us1_s12` som läser uttrycket
-därifrån och räknar fram körningarna och väntetiden för en fil som läggs 03:30, så att
-kravmatrisen ser testet (R15 punkt 1).
+väntar 5 minuter (FR-002a). Tiden är svensk tid med sommartid (`Europe/Stockholm`). Schemat
+står på ett ställe, `config/sortering/installningar.json`, som data (intervall, paus och
+tidszon), inte som ett cron-uttryck. OpenTofu bygger cron-uttrycket ur datan, och OpenTofus
+test kontrollerar att det blir `*/10 0-2,7-23 * * *`. Domänen har en ren funktion som ger
+första körningen efter en tidpunkt ur samma data, med JavaScripts inbyggda `Intl` för
+tidszonen, och scenario 12 prövas av ett Vitest-test märkt `// scenario: 002 us1_s12` mot den.
+Inget bibliotek för cron behövs (R15 punkt 1).
 
 ## Project Structure
 

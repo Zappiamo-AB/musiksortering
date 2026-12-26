@@ -14,8 +14,10 @@ hinner klart beter sig, hur två körningar hålls isär och i vilken ordning fi
    07:00 svensk tid (cron `*/10 0-2,7-23 * * *` med tidszonen `Europe/Stockholm`, så att
    sommartiden följer med). Sista körningen före pausen startar 02:50 och den första 07:00.
    En fil som läggs mellan 02:45 och 07:00 ligger på rätt plats senast 07:15 (FR-002, SC-001).
-   Uttrycket och tidszonen står bara i `config/sortering/installningar.json`. OpenTofu läser
-   dem därifrån, och testet för US1 scenario 12 också. Testmiljön har inget schema: röktestet
+   Schemat står bara i `config/sortering/installningar.json`, som intervall, paus och tidszon.
+   OpenTofu bygger cron-uttrycket ur datan. Domänen har en ren funktion som ger nästa körning
+   ur samma data (med `Intl` för tidszonen, utan bibliotek), och testet för US1 scenario 12
+   prövar den. Testmiljön har inget schema: röktestet
    och provkörningarna startar jobbet där (constitution VI).
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller

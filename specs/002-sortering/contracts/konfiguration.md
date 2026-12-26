@@ -46,7 +46,12 @@ genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
     "manuell": "Manuell hantering",
     "dubbletter": "Dubbletter"
   },
-  "schema": { "cron": "*/10 0-2,7-23 * * *", "tidszon": "Europe/Stockholm" },
+  "schema": {
+    "intervallMinuter": 10,
+    "pausFran": "03:00",
+    "pausTill": "07:00",
+    "tidszon": "Europe/Stockholm"
+  },
   "vantetidMinuter": 5,
   "tidsbudgetMinuter": 8,
   "kontrolleraISorteratPerKorning": 200,
@@ -56,8 +61,10 @@ genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
 ```
 
 Värdena kommer från specen (FR-002, FR-002a, Assumptions) och från R15, R18 och R21.
-`schema` läses av OpenTofu för Cloud Scheduler och av testet för US1 scenario 12, så
-schemat står på ett ställe (R15 punkt 1). Ändelserna för
+`schema` läses av OpenTofu, som bygger cron-uttrycket `*/10 0-2,7-23 * * *` för Cloud
+Scheduler, och av domänens funktion för nästa körning, som testet för US1 scenario 12 prövar.
+Schemat står alltså på ett ställe (R15 punkt 1). Kontrollen kräver att intervallet delar 60
+och att pausen börjar och slutar på hela timmar. Ändelserna för
 ljudformaten är specens lista (MP3, FLAC, M4A/AAC, AIFF, WAV, Ogg).
 
 ## Miljövariabler på jobbet
