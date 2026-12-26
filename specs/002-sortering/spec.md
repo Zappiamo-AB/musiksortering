@@ -1,0 +1,393 @@
+# Feature Specification: Sortering av musikfiler i Drive
+
+**Feature Branch**: `002-sortering`
+
+**Created**: 2026-12-26
+
+**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session
+
+**Input**: User description: "DJ:s som spelar för DJ Piggvar lägger musikfiler i en osorterad mapp i Zappiamos Google Drive. Tjänsten ska flytta filerna till en sorterad mapp med hierarkin genre/artist/låt, så att DJ:s kan synka ned dem och dela cue points. Saknas eller är metadata (ID3) fel ska tjänsten hämta den från en extern källa och skriva den till filen. Tjänsten körs autonomt utan att någon startar den. Varje flytt och ändring av metadata ska gå att spåra i efterhand (audit-logg)."
+
+Alla namn på artister, låtar och filer i specen är påhittade (R7).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - En ny fil hamnar rätt utan att någon gör något (Priority: P1)
+
+En DJ lägger en musikfil i mappen Osorterat i den delade enheten. Inom en kvart ligger filen i
+mappen Sorterat under sin genre och artist, och DJ:n kan synka ned den. Genrerna i Sorterat är
+DJ:arnas egen indelning (genrelistan), inte vilka genrer som helst. Ingen behöver starta
+något. Varje flytt skrivs i revisionsloggen. En fil som saknar taggarna som behövs läggs i
+mappen Manuell hantering i stället för på en gissad plats.
+
+**Why this priority**: Det är hela syftet med tjänsten och den första skivan hela vägen till
+produktion (spårljus). Utan den finns inget att synka. Revisionsloggen ingår redan här,
+eftersom DJ:arna har fått veta att varje flytt loggas (R10 punkt 6 och 9).
+
+**Independent Test**: Lägg påhittade filer med kända taggar i Osorterat i testmiljön, vänta på
+nästa schemalagda körning och kontrollera var filerna hamnade och vad revisionsloggen innehåller.
+
+**Acceptance Scenarios**:
+
+1. **Given** filen `natt.mp3` i Osorterat med taggarna genre "House", artist "Ture Turbot" och
+   titel "Natt i Linköping", **When** nästa schemalagda körning är klar, **Then** ligger filen
+   som `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` och finns inte kvar i
+   Osorterat.
+2. **Given** flytten i scenario 1, **When** revisionsloggen läses, **Then** finns en rad med
+   tid, filens id, filnamnet före (`natt.mp3`) och efter, mapparna den flyttades från och till
+   och taggarna genre, artist och titel.
+3. **Given** filen `polka.mp3` i Osorterat med genren "Polka", som inte finns i genrelistan
+   och inte har någon mappningsregel, **When** körningen är klar, **Then** ligger filen orörd i
+   `Manuell hantering`, och revisionsloggen anger skälet "okänd genre: Polka".
+   En fil med genren "house " (gemener och avslutande blanksteg) hamnar däremot under
+   `Sorterat/House/`.
+4. **Given** filen `okand.mp3` i Osorterat utan genretagg, **When** körningen är klar, **Then**
+   ligger filen orörd i `Manuell hantering` med samma namn, och revisionsloggen anger att
+   genre saknades.
+5. **Given** en körning som avbryts mitt i en flytt, **When** nästa körning är klar, **Then**
+   finns filen på exakt ett ställe, med samma innehåll (MD5) som före flytten.
+6. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+   och en ny fil med samma taggar men annat innehåll läggs i Osorterat, **When** körningen är
+   klar, **Then** ligger båda filerna kvar oförändrade, den nya i `Manuell hantering`, och
+   ingen fil har skrivits över.
+7. **Given** filen `ny.mp3` i Osorterat som ändrades för 2 minuter sedan, **When** körningen
+   är klar, **Then** ligger filen kvar i Osorterat, och den sorteras vid första körningen efter
+   att den har legat orörd i 5 minuter.
+8. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+   och en fil med exakt samma innehåll (samma MD5) läggs i Osorterat som `natt (1).mp3`,
+   **When** körningen är klar, **Then** ligger `natt (1).mp3` i `Dubbletter`, filen i Sorterat
+   är orörd, och revisionsloggen anger vilken fil den är en dubblett av.
+9. **Given** filen `paket.zip` i Osorterat med två ljudfiler med fullständiga taggar och en
+   bild, **When** körningen är klar, **Then** ligger de två ljudfilerna sorterade i Sorterat,
+   bilden och `paket.zip` ligger i `Manuell hantering`, och revisionsloggen har en rad per fil.
+10. **Given** filen `omslag.jpg` i Osorterat, **When** körningen är klar, **Then** ligger den i
+   `Manuell hantering` med skälet "inte ett ljudformat".
+11. **Given** en körning där inget nytt finns i Osorterat, **When** den körs två gånger efter
+   varandra, **Then** flyttas inget och revisionsloggen får inga nya flyttrader.
+
+---
+
+### User Story 2 - Samma genre och artist hamnar i samma mapp (Priority: P2)
+
+Genretaggarna säger sällan exakt det som står i genrelistan: "Deep House" och "Nu Disco" ska
+hamna i House och Disco, och "Ture Turbot feat. Stig Spigg" är Ture Turbots låt. Mappningsregler
+översätter genretaggar till genrelistan, så att samma låttyp och samma huvudartist alltid får
+samma mapp och färre filer hamnar i Manuell hantering. Reglerna ligger som data och kan ändras
+utan att koden ändras.
+
+**Why this priority**: Utan normalisering växer Sorterat snabbt till dubbla mappar, och en
+mapp som senare slås ihop flyttar filer som DJ:arna redan har cue points på. Det är billigare
+att göra rätt från början, men US1 ger värde även utan.
+
+**Independent Test**: Lägg filer med varianter av samma genre och artist i Osorterat och
+kontrollera att de hamnar i en och samma mapp.
+
+**Acceptance Scenarios**:
+
+1. **Given** regeln "Nu Disco → Disco" och två filer med genrerna "Nu Disco" och "nu disco",
+   **When** körningen är klar, **Then** ligger båda under `Sorterat/Disco/`.
+2. **Given** en fil med artisten "Ture Turbot feat. Stig Spigg" och titeln "Kväll", **When**
+   körningen är klar, **Then** ligger den som
+   `Sorterat/<genre>/Ture Turbot/Ture Turbot feat. Stig Spigg - Kväll.mp3`.
+3. **Given** en fil med genren "Disco; Pop", **When** körningen är klar, **Then** avgör den
+   första genren mappen, `Sorterat/Disco/`.
+4. **Given** att ägaren lägger till regeln "Deep House → House" i reglerna, **When** nästa
+   körning är klar, **Then** hamnar nya filer med genren "Deep House" under `Sorterat/House/`,
+   och redan sorterade filer flyttas inte.
+5. **Given** att genrelistan inte har "Techno" och ingen regel finns, och tre filer med genren
+   "Techno" har lagts i Manuell hantering, **When** ägaren läser sammanställningen, **Then**
+   föreslås "Techno" som ny genre eller mappningsregel, med antalet filer (3).
+
+---
+
+### User Story 3 - Saknade taggar kompletteras från en extern källa (Priority: P3)
+
+En fil som saknar genre, artist eller titel ska inte behöva fastna i Manuell hantering om
+uppgiften går att hitta. Tjänsten slår upp filen i en extern musikdatabas, skriver de taggar
+som saknades till filen och sorterar den sedan som vanligt. Varje ändrad tagg skrivs i
+revisionsloggen med värdet före och efter och källan.
+
+**Why this priority**: Minskar det manuella arbetet, men kräver ett beslut om att skicka
+uppgifter till en extern tjänst (personuppgifter, R10) och att skriva i filerna, vilket rör
+DJ:arnas cue points. US1 och US2 fungerar utan.
+
+**Independent Test**: Lägg en påhittad fil utan genretagg i Osorterat i testmiljön, där den
+externa källan är ersatt av en kontrollerad kopia med ett känt svar, och kontrollera taggarna,
+platsen och revisionsloggen.
+
+**Acceptance Scenarios**:
+
+1. **Given** filen `kvall.mp3` i Osorterat med artist "Ture Turbot", titel "Kväll" och ingen
+   genre, och den externa källan svarar med genren "Disco", **When** körningen är klar, **Then**
+   har filen genretaggen "Disco", ligger som `Sorterat/Disco/Ture Turbot/Ture Turbot - Kväll.mp3`,
+   och revisionsloggen har en rad för taggen (före: tom, efter: "Disco", källa) och en för flytten.
+2. **Given** en fil utan genre där den externa källan inte hittar något, **When** körningen
+   är klar, **Then** ligger filen orörd i `Manuell hantering`.
+3. **Given** en fil som redan har genre, artist och titel, **When** körningen är klar,
+   **Then** har tjänsten inte ändrat någon tagg i filen.
+4. **Given** en fil med cue points från Serato i taggarna, **When** tjänsten har skrivit en
+   saknad tagg, **Then** finns cue points kvar oförändrade när filen öppnas i Serato.
+5. **Given** att den externa källan inte svarar, **When** körningen är klar, **Then** ligger
+   filen kvar i Osorterat och provas igen vid nästa körning.
+
+---
+
+### User Story 4 - Ägaren kan provköra och följa upp (Priority: P4)
+
+Ägaren vill se vad tjänsten skulle göra innan regler ändras, och efter varje körning vill
+ägaren veta hur det gick: hur många filer som flyttades, hur många som hamnade i Manuell
+hantering och varför.
+
+**Why this priority**: Gör det tryggt att ändra regler och att följa driften. Provkörningen
+krävs av constitution (princip VIII) men behövs först när reglerna börjar ändras.
+
+**Independent Test**: Kör en provkörning mot testmiljöns delade enhet och jämför listan med
+vad en riktig körning sedan gör.
+
+**Acceptance Scenarios**:
+
+1. **Given** två filer i Osorterat, **When** ägaren gör en provkörning, **Then** visas var
+   varje fil skulle hamna, och ingen fil har flyttats eller ändrats.
+2. **Given** en körning som flyttade 5 filer och lade 2 i Manuell hantering, **When** ägaren
+   läser sammanställningen för körningen, **Then** står 5 flyttade och 2 till manuell
+   hantering, med skälet för varje.
+3. **Given** att en DJ har lagt `Sorterat/House/fel.mp3` med genren "Disco", **When** körningen
+   är klar, **Then** ligger filen kvar på samma plats, och sammanställningen tar upp den som
+   felplacerad med platsen den borde ha enligt taggarna.
+4. **Given** en körning som misslyckas, **When** den är klar, **Then** får driftgruppen ett
+   larm per e-post.
+
+---
+
+### Edge Cases
+
+- En zip-fil innehåller en annan zip-fil, är lösenordsskyddad eller är trasig.
+- Taggarna innehåller tecken som inte är tillåtna i ett mappnamn eller filnamn (`/`, `:`).
+- Två filer med samma taggar läggs i Osorterat i samma körning.
+- En DJ lägger en undermapp med filer i Osorterat.
+- En fil laddas fortfarande upp när körningen börjar.
+- Tusentals filer ligger i Osorterat vid första körningen, mer än en körning hinner med.
+- Drive är otillgängligt eller kvoten för anrop tar slut mitt i en körning.
+- Två körningar överlappar, till exempel när en lång körning inte är klar vid nästa schemalagda start.
+- En fil har taggar i flera format (ID3v1 och ID3v2) som säger olika saker.
+- En DJ ändrar cue points i sin synkade kopia samtidigt som tjänsten skriver en tagg i filen i Sorterat.
+- En DJ lägger en fil utan genre, artist eller titel direkt i Sorterat.
+- En mappningsregel pekar på en genre som inte finns i genrelistan.
+- En körning avbryts efter att en zip-fil har packats upp men innan zip-filen har lagts i
+  `Manuell hantering`.
+
+Kantfallen om drift och samtidighet (Drive otillgängligt eller kvoten slut, överlappande
+körningar, en avbruten uppackning, ID3v1 och ID3v2 som säger olika, en DJ som ändrar cue points
+under en taggskrivning, två filer med samma taggar men olika innehåll i samma körning, där
+ordningen måste vara densamma vid en omkörning, och en fil utan genre, artist eller titel direkt
+i Sorterat, som tas upp i sammanställningen enligt FR-023 eller inte) avgörs i planen, inom ramen för princip VIII: inget raderas, ingen fil
+flyttas halvt eller dubbelt och en ny körning ger samma resultat.
+
+## Clarifications
+
+### Session 2026-12-26
+
+- Q: Får tjänsten skicka uppgifter om filen till en extern tjänst (FR-017)? → A: Ja. Källan och
+  den juridiska bedömningen avgörs i R14 innan US3 byggs.
+- Q: Ska taggar som finns men verkar fel rättas (FR-018)? → A: Nej, bara taggar som saknas
+  kompletteras.
+- Q: Får tjänsten skriva i filer som redan ligger i Sorterat (FR-020)? → A: Ja, saknade taggar,
+  efter ett prov med Serato. Det gäller i praktiken filer som en DJ har lagt direkt i Sorterat,
+  eftersom tjänstens egna sorterade filer redan har genre, artist och titel.
+- Q: Vad händer när en fil i Osorterat har samma innehåll (MD5) som en fil i Sorterat? → A: Den
+  flyttas till mappen `Dubbletter` med skälet i revisionsloggen. Ägaren tömmer mappen.
+- Q: Vad händer med en fil i Osorterat som inte är ett ljudformat? → A: En zip-fil packas upp
+  och ljudfilerna i den sorteras. Allt annat läggs i Manuell hantering.
+- Q: Vem får larmet när en körning misslyckas, och hur? → A: Driftgruppen per e-post, samma
+  adress som budgetlarmet (redan provad utifrån, `docs/drift.md`). Adressen står i
+  konfigurationen, inte i repot.
+- Q: Hur länge ska en fil ha legat orörd i Osorterat innan tjänsten tar den? → A: 5 minuter.
+- Q: Ska tjänsten flytta filer som en DJ har lagt eller flyttat direkt i Sorterat? → A: Nej,
+  tjänsten flyttar aldrig något i Sorterat. Filer på fel plats tas upp i sammanställningen.
+- Q: Vilka genrer får finnas i Sorterat? → A: Bara de i genrelistan, som ägaren och DJ:arna
+  har börjat på i ett kalkylark i Drive (House, Lounge, Pop, EDM, Disco). Okända genrer läggs
+  i Manuell hantering, och sammanställningen föreslår nya genrer utifrån filerna, också utifrån
+  svaren från den externa källan när US3 finns.
+- Q: Var ligger genrelistan och mappningsreglerna? → A: I repot som konfiguration, en enda
+  auktoritativ källa. Kalkylarket används för diskussion.
+- Q: Hör taggarna i kalkylarket (#svenskt, #mashup, decennier med flera) till spec 002? → A:
+  Nej, de blir en senare spec.
+- Q: Ska samma låt i olika format (MP3 och FLAC) räknas som dubblett? → A: Nej, båda ligger kvar
+  bredvid varandra i artistens mapp (benchmark B9).
+- Q: Är "&" en avgränsare för medverkande artister? → A: Nej, bara "feat." och "ft.". En duo som
+  "Ture & Stig" får en egen mapp.
+- Q: Hör Ogg till ljudformaten? → A: Ja.
+- Q: Vad händer när en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`?
+  → A: Filen får ett löpnummer före ändelsen, till exempel `natt (2).mp3`, och revisionsraden
+  anger det nya namnet.
+- Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
+  två antaganden.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Sortering (US1)**
+
+- **FR-001**: Tjänsten MUST flytta varje ljudfil i Osorterat till
+  `Sorterat/<genre>/<artist>/<artist> - <titel>.<ändelse>` enligt filens taggar.
+- **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
+  inom 15 minuter (R1).
+- **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
+  senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
+- **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
+  filen saknar genre, artist eller titel, inte går att tolka, har en genre som inte finns i
+  genrelistan (efter mappningsreglerna i US2) eller krockar med en befintlig fil på sin plats i
+  Sorterat.
+- **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
+  En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
+  Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan.
+- **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
+  till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
+- **FR-003b**: Tjänsten MUST packa upp en zip-fil i Osorterat och behandla ljudfilerna i den
+  som om de hade lagts i Osorterat. Övriga filer i arkivet och själva zip-filen MUST läggas i
+  `Manuell hantering`. En zip-fil som inte går att packa upp läggs orörd i `Manuell hantering`.
+- **FR-003c**: En fil som varken är ett ljudformat eller en zip-fil MUST läggas i
+  `Manuell hantering` med skälet "inte ett ljudformat".
+- **FR-003d**: Tjänsten MUST aldrig flytta eller byta namn på en fil som ligger i Sorterat.
+  En fil i Sorterat vars plats inte stämmer med taggarna MUST tas upp i sammanställningen
+  för körningen (FR-023).
+- **FR-004**: Tjänsten MUST aldrig radera eller skriva över en fil (princip VIII).
+- **FR-004a**: När en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`
+  MUST filen få nästa lediga löpnummer före ändelsen (`natt (2).mp3`, `natt (3).mp3`), och
+  revisionsraden MUST ange det nya namnet.
+- **FR-005**: En avbruten körning MUST lämna varje fil på exakt ett ställe, och MD5-summan
+  MUST vara samma före och efter flytten. En flytt ändrar aldrig filens innehåll; att skriva en
+  tagg är ett eget steg (FR-019a).
+- **FR-006**: En körning MUST gå att göra om utan att något händer två gånger. En fil som redan
+  är sorterad lämnas orörd.
+- **FR-007**: Tjänsten MUST bara läsa de fält i Drive och de taggar som sorteringen behöver
+  (genre, artist, titel). Kommentar, "encoded by" och omslagsbilder används inte (R10 punkt 5).
+- **FR-008**: Tjänsten MUST bygga mapp- och filnamn ur taggarna så här: tecknen
+  `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
+  ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
+  255 byte; blir det längre kortas titeln (efter beets förval, benchmark B4).
+- **FR-008a**: Tjänsten MUST aldrig konvertera ljudformat. Filändelsen behålls och skrivs med
+  gemener (benchmark B3).
+
+**Revisionslogg (US1, US3)**
+
+- **FR-009**: Tjänsten MUST skriva en rad i revisionsloggen för varje flytt, med tid, filens
+  id, filnamnet före och efter, mapparna den flyttades från och till och de taggar som
+  avgjorde sorteringen (R10 punkt 6).
+- **FR-010**: Tjänsten MUST skriva en rad i revisionsloggen för varje fil som läggs i
+  `Manuell hantering` eller `Dubbletter`, med skälet. För en dubblett anges vilken fil den
+  är en dubblett av.
+- **FR-011**: Tjänsten MUST skriva en rad i revisionsloggen för varje tagg som ändras, med
+  värdet före och efter och källan.
+- **FR-012**: Revisionsloggen MUST sparas i 13 månader och övriga loggar i 30 dagar, i
+  `europe-north2` (R10 punkt 6 och 7).
+
+**Normalisering (US2)**
+
+- **FR-013**: Tjänsten MUST översätta en genretagg till en genre i genrelistan med
+  mappningsregler (till exempel "Deep House → House"). En regel matchar genretaggen oavsett
+  skiftläge och blanksteg i början och slutet, som i FR-003e. En regel som pekar på en genre utanför
+  listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
+- **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
+  huvudartistens mapp och behålla hela artistfältet i filnamnet. "&" är inte en avgränsare: "Ture
+  & Stig" ger mappen `Ture & Stig`.
+- **FR-015**: När en fil har flera genrer MUST den första avgöra mappen.
+- **FR-016**: Genrelistan och reglerna för genrer och artister MUST ligga som data i repot som
+  ägaren kan ändra utan att ändra koden. En ändrad regel gäller nya filer och flyttar inte redan
+  sorterade filer.
+
+**Taggar från extern källa (US3)**
+
+- **FR-017**: När genre, artist eller titel saknas MUST tjänsten slå upp filen i en extern
+  musikdatabas och skriva de taggar som saknades till filen innan den sorteras. Tjänsten MUST
+  skicka så lite som möjligt om filen till databasen, helst inga namn. Källan och den juridiska
+  bedömningen avgörs i [R14](./research/R14-extern-kalla-for-taggar.md) innan US3 byggs, och
+  texten till DJ:arna (`docs/information-till-djs.md`) uppdateras innan US3 driftsätts.
+- **FR-017a**: När den externa källan ger flera genrer MUST tjänsten välja den med flest röster
+  bland det som källan räknar som genrer (inte fria taggar) och sedan översätta den med
+  genrelistan och mappningsreglerna. En genre som inte går att översätta skrivs inte till filen,
+  och filen läggs i `Manuell hantering` (benchmark B7).
+- **FR-018**: Tjänsten MUST bara komplettera genre, artist eller titel som saknas. En tagg som
+  finns ändras aldrig.
+- **FR-019**: Tjänsten MUST behålla alla andra taggar i filen oförändrade, särskilt Seratos data:
+  GEOB-ramarna `Serato *` i MP3 och AIFF, Vorbis-fälten `SERATO_*` i FLAC, atomerna
+  `----:com.serato.dj:*` i M4A och fälten `serato_*` i Ogg (benchmark B1).
+- **FR-019a**: Efter att en tagg har skrivits MUST tjänsten läsa filen igen och kontrollera att
+  bara de kompletterade fälten har ändrats. Övriga taggar jämförs bytevis före och efter, utan att
+  innehållet tolkas, så att FR-007 fortfarande gäller. Annars läggs originalet tillbaka och filen går till
+  `Manuell hantering` (benchmark B2, princip VIII).
+- **FR-020**: Tjänsten MAY skriva saknade taggar också i filer i Sorterat (filer som en DJ har
+  lagt där direkt), men först när ett prov i testmiljön har visat att Seratos cue points finns
+  kvar (SC-006).
+- **FR-021**: Om den externa källan inte svarar MUST filen ligga kvar i Osorterat och provas
+  igen vid nästa körning.
+
+**Provkörning och uppföljning (US4)**
+
+- **FR-022**: Tjänsten MUST gå att provköra, så att den visar var varje fil skulle hamna utan
+  att flytta eller ändra något (princip VIII).
+- **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
+  antal till `Manuell hantering` med skäl, antal dubbletter, antal ändrade taggar och de filer
+  i Sorterat som ligger på fel plats enligt taggarna.
+- **FR-023a**: Sammanställningen MUST föreslå nya genrer eller mappningsregler: de okända
+  genrer som filerna i `Manuell hantering` har, och när US3 finns de genrer som den externa
+  källan har gett, med antalet filer för varje.
+- **FR-024**: Driftgruppen MUST få ett larm per e-post när en körning misslyckas, till samma
+  adress som budgetlarmet. Adressen står i konfigurationen.
+
+### Key Entities
+
+- **Musikfil**: en ljudfil i den delade enheten. Har ett id i Drive, ett namn, en plats (mapp),
+  ett innehåll (MD5) och taggar.
+- **Taggar**: genre, artist och titel som avgör sorteringen. Övriga taggar (cue points med
+  mera) läses inte och lämnas orörda.
+- **Sorteringsplats**: platsen som taggarna ger, `<genre>/<artist>/<artist> - <titel>`.
+- **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning. I början House,
+  Lounge, Pop, EDM och Disco.
+- **Mappningsregel**: data som säger att en variant av en genre eller artist ska ge en
+  viss mapp, till exempel "Deep House → House".
+- **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
+  Har en sammanställning.
+- **Revisionsrad**: en post i revisionsloggen om en flytt, en fil till manuell hantering, en fil
+  till Dubbletter eller en ändrad tagg.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 95 % av nya filer med genre, artist och titel ligger på rätt plats i Sorterat
+  inom 15 minuter efter att de lades i Osorterat.
+- **SC-002**: Ingen fil raderas, skrivs över eller finns på två ställen, också efter en
+  avbruten körning (mäts i tester som avbryter en körning).
+- **SC-003**: 100 % av flyttarna och de ändrade taggarna har en rad i revisionsloggen.
+- **SC-004**: Det första beståndet på upp till 5 000 filer är sorterat inom ett dygn.
+- **SC-005**: Varje genremapp i Sorterat finns i genrelistan, och ingen huvudartist finns i mer
+  än en mapp under samma genre på grund av stavningsvarianter som reglerna täcker.
+- **SC-006**: Cue points finns kvar i Serato för 100 % av filerna där tjänsten har skrivit
+  taggar (mäts i testmiljön och vid demon med DJ:s).
+- **SC-007**: Driften kostar högst 10 kr per månad (princip VII).
+
+## Assumptions
+
+- Mapparna heter Osorterat, Sorterat, Manuell hantering och Dubbletter och ligger i roten av den delade
+  enheten. Namnen ligger i konfigurationen.
+- Låtnivån i hierarkin är filen själv (`<artist> - <titel>.<ändelse>`), inte en egen mapp per låt.
+- Ljudformaten är de som DJ-programmen spelar: MP3, FLAC, M4A/AAC, AIFF, WAV och Ogg.
+- Filer läggs direkt i Osorterat. Undermappar sorteras som om filerna låg direkt i Osorterat.
+- Ägaren hanterar `Manuell hantering` och `Dubbletter` för hand. Tjänsten flyttar aldrig
+  något därifrån.
+- Volymen är tusentals filer i början och därefter högst 100 per dag (R1).
+- Benchmarken mot Serato, Rekordbox, Beets, MusicBrainz Picard och Lexicon DJ (R11) görs i
+  `specs/002-sortering/benchmark.md` under specfasen och kan ge nya krav.
+- Texten till DJ:arna (`docs/information-till-djs.md`) uppdateras om US3 skickar uppgifter
+  till en extern tjänst eller skriver i filerna.
+- DJ:arna importerar till Serato och Rekordbox bara från Sorterat, aldrig från Osorterat,
+  eftersom filerna flyttas därifrån. Det och rådet att göra Sorterat tillgänglig offline i Drive
+  skrivs i README för DJ:arna (benchmark B5 och B10).
+- Tjänsten läser och skriver aldrig Seratos eller Rekordbox bibliotek (benchmark B6).
+- Genrelistan (House, Lounge, Pop, EDM, Disco) är en början. Ägaren konsoliderar den med
+  förslag på fler genrer och mappningsregler i en senare session, innan US2 byggs. Att uppdatera
+  listan smidigt, till exempel via Discord, utreds i #58.
+- Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.
+- Teknik och drift är beslutade i R1 och R13 och beskrivs inte här.
