@@ -210,6 +210,14 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   auktoritativ källa. Kalkylarket används för diskussion.
 - Q: Hör taggarna i kalkylarket (#svenskt, #mashup, decennier med flera) till spec 002? → A:
   Nej, de blir en senare spec.
+- Q: Ska samma låt i olika format (MP3 och FLAC) räknas som dubblett? → A: Nej, båda ligger kvar
+  bredvid varandra i artistens mapp (benchmark B9).
+- Q: Är "&" en avgränsare för medverkande artister? → A: Nej, bara "feat." och "ft.". En duo som
+  "Ture & Stig" får en egen mapp.
+- Q: Hör Ogg till ljudformaten? → A: Ja.
+- Q: Vad händer när en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`?
+  → A: Filen får ett löpnummer före ändelsen, till exempel `natt (2).mp3`, och revisionsraden
+  anger det nya namnet.
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -242,6 +250,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   En fil i Sorterat vars plats inte stämmer med taggarna MUST tas upp i sammanställningen
   för körningen (FR-023).
 - **FR-004**: Tjänsten MUST aldrig radera eller skriva över en fil (princip VIII).
+- **FR-004a**: När en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`
+  MUST filen få nästa lediga löpnummer före ändelsen (`natt (2).mp3`, `natt (3).mp3`), och
+  revisionsraden MUST ange det nya namnet.
 - **FR-005**: En avbruten körning MUST lämna varje fil på exakt ett ställe, och MD5-summan
   MUST vara samma före och efter flytten. En flytt ändrar aldrig filens innehåll; att skriva en
   tagg är ett eget steg (FR-019a).
@@ -275,8 +286,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   mappningsregler (till exempel "Deep House → House"). En regel matchar genretaggen oavsett
   skiftläge och blanksteg i början och slutet, som i FR-003e. En regel som pekar på en genre utanför
   listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
-- **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.", "&") i
-  huvudartistens mapp och behålla hela artistfältet i filnamnet.
+- **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
+  huvudartistens mapp och behålla hela artistfältet i filnamnet. "&" är inte en avgränsare: "Ture
+  & Stig" ger mappen `Ture & Stig`.
 - **FR-015**: När en fil har flera genrer MUST den första avgöra mappen.
 - **FR-016**: Genrelistan och reglerna för genrer och artister MUST ligga som data i repot som
   ägaren kan ändra utan att ändra koden. En ändrad regel gäller nya filer och flyttar inte redan
@@ -358,7 +370,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Mapparna heter Osorterat, Sorterat, Manuell hantering och Dubbletter och ligger i roten av den delade
   enheten. Namnen ligger i konfigurationen.
 - Låtnivån i hierarkin är filen själv (`<artist> - <titel>.<ändelse>`), inte en egen mapp per låt.
-- Ljudformaten är de som DJ-programmen spelar: MP3, FLAC, M4A/AAC, AIFF och WAV.
+- Ljudformaten är de som DJ-programmen spelar: MP3, FLAC, M4A/AAC, AIFF, WAV och Ogg.
 - Filer läggs direkt i Osorterat. Undermappar sorteras som om filerna låg direkt i Osorterat.
 - Ägaren hanterar `Manuell hantering` och `Dubbletter` för hand. Tjänsten flyttar aldrig
   något därifrån.
