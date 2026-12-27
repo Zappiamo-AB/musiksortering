@@ -48,7 +48,8 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       och skriver driftposterna för start och slut i formatet i
       `contracts/revisionslogg.md:70-72`
 - [ ] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
-      region, resurser och tidsgräns (R15 punkt 2 och 3), tjänstekontot utan nyckel (#15),
+      region, resurser och tidsgräns (R15 punkt 2 och 3), att jobbet kör som tjänstekontot
+      från #15 (T139, R14 punkt 1),
       miljövariablerna i `contracts/konfiguration.md:70-78` från variabler, registret i
       `europe-north2` (R22 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
       ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
@@ -56,8 +57,9 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       (R22 punkt 3, `plan.md:196`)
 - [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
-- [ ] T064 Rotmodulen `infra/sortering/` med låsta versioner, en exempelfil för variablerna utan
-      riktiga värden och raderna i `.gitignore` (R19 punkt 5, R22 punkt 4) (huvudagenten)
+- [ ] T064 Jobbet och registret i rotmodulen `infra/sortering/`, som T140 skapade med
+      tjänstekontot, låsta versioner och exempelfilerna (R19 punkt 5, R22 punkt 4,
+      R14 punkt 1) (huvudagenten)
 - [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
       `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
       körs mot jobbet (R22 punkt 4 och 7)
