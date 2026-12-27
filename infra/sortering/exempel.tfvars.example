@@ -1,0 +1,2 @@
+# Kopiera till test.tfvars eller prod.tfvars och fyll i miljöns projekt. Filerna ignoreras av git.
+projekt = "exempel-test"
