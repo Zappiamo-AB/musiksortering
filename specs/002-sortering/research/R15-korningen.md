@@ -1,0 +1,103 @@
+# R15. Körningen: schema, tidsbudget, överlappning och ordning (2026-12-26)
+
+Del av [research för 002-sortering](../research.md). Krav FR-002, FR-002a, FR-006, SC-001,
+SC-004 och SC-007 i [spec.md](../spec.md), och kantfallen om tusentals filer, överlappande
+körningar och två filer med samma taggar i samma körning.
+
+**Bakgrund**: R1 beslutar ett Cloud Run-jobb som Cloud Scheduler startar, utan sparat läge
+mellan körningarna. Specen lämnar till planen hur ofta jobbet körs, hur en körning som inte
+hinner klart beter sig, hur två körningar hålls isär och i vilken ordning filerna behandlas.
+
+**Beslut** (punkt 1 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
+
+1. **Schema**: Cloud Scheduler startar jobbet i prod var 10:e minut, utom mellan 03:00 och
+   07:00 svensk tid (cron `*/10 0-2,7-23 * * *` med tidszonen `Europe/Stockholm`, så att
+   sommartiden följer med). Sista körningen före pausen startar 02:50 och den första 07:00.
+   En fil som läggs mellan 02:45 och 07:00 ligger på rätt plats senast 07:15 (FR-002, SC-001).
+   Schemat står bara i `config/sortering/installningar.json`, som intervall, paus och tidszon.
+   OpenTofu bygger cron-uttrycket ur datan. Domänen har en ren funktion som ger nästa körning
+   ur samma data (med `Intl` för tidszonen, utan bibliotek), och testet för US1 scenario 12
+   prövar den. Testmiljön har inget schema: röktestet
+   och provkörningarna startar jobbet där (constitution VI).
+2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
+3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
+   på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
+   och tas av nästa körning. Med 5 000 filer och ungefär en sekund per fil blir det första
+   beståndet sorterat på ungefär 11 körningar, under två timmar (SC-004). Filerna i Osorterat
+   behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
+   kvar. Körtiden är alltså genomgången, filerna i Osorterat och kontrollen i Sorterat.
+4. **Ingen överlappning**: tidsgränsen är kortare än intervallet och schemat gör inga omförsök.
+   En manuell körning kan ändå starta medan en schemalagd pågår. Jobbet frågar därför först
+   Cloud Run efter andra körningar av samma jobb som pågår (`executions.list`, en körning utan
+   `completionTime`), utom den egna (`CLOUD_RUN_EXECUTION`). Finns en avslutas körningen utan
+   att göra något, med en rad i loggen. Går frågan inte att besvara avslutas körningen som ett
+   fel. En provkörning (FR-022) flyttar inget och hoppar över kontrollen.
+5. **Ordning**: filerna i Osorterat behandlas efter `createdTime` och sedan Drives fil-id, båda
+   stigande. Indexet över Sorterat (platser och MD5) hålls i minnet och uppdateras efter varje
+   flytt. Av två filer med samma taggar och olika innehåll i samma körning får den som
+   skapades först platsen, och den andra går till `Manuell hantering` som en krock (FR-003).
+   Omkörningen ger samma utfall, eftersom båda nycklarna är oföränderliga.
+6. **Genomgången**: en körning listar alla filer i den delade enheten (`files.list` mot
+   enheten, sidor om 1 000) och bygger trädet i minnet. En fil i en undermapp till Osorterat
+   räknas som en fil i Osorterat. Mappar flyttas och raderas aldrig, inte heller tomma
+   undermappar. Listningen görs en gång, när körningen startar. En fil som körningen själv
+   laddar upp (en post ur en zip-fil, R18 punkt 3) läggs sist i körningens kö, med uppgifterna
+   (bland annat id, MD5 och tider) från Drives svar på uppladdningen, och behandlas i samma
+   körning om tidsbudgeten räcker.
+
+**Kostnad** (SC-007, 10 kr per månad): ett jobb debiteras för hela instansens livstid, minst
+1 minut per körning. Gratisnivån för jobb är 240 000 vCPU-sekunder och 450 000 GiB-sekunder per
+månad och faktureringskonto, gemensam för test och prod. Över den kostar en vCPU-sekund
+0,000018 dollar. `europe-north2` har Tier 1-pris.
+
+| Intervall | Körningar per månad (31 dagar) | vCPU-sekunder (1 vCPU, 1 min) | Över gratisnivån | Ungefärlig kostnad | Längsta väntan för en ny fil |
+|-----------|--------------------------------|-------------------------------|------------------|--------------------|------------------------------|
+| 5 min | 8 928 | 535 680 | 295 680 | 5,3 dollar, cirka 58 kr | 10 min + körtid |
+| 10 min | 4 464 | 267 840 | 27 840 | 0,50 dollar, cirka 5 kr | 15 min + körtid |
+| **10 min, paus 03–07 (beslutat)** | **3 720** | **223 200** | **0** | **0 kr** | 15 min + körtid, under pausen till 07:00 |
+| 15 min | 2 976 | 178 560 | 0 | 0 kr | 20 min + körtid |
+
+Med pausen blir 16 800 vCPU-sekunder kvar i gratisnivån, ungefär 280 körningar på en minut,
+till röktesterna och provkörningarna i testmiljön. Minnet (512 MiB) ger 111 600 GiB-sekunder,
+inom gratisnivån. Med 10 minuter
+väntar en fil 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
+som sorteras inom 15 minuter blir ungefär (10 minuter minus körtiden) delat med 10 minuter, runt
+95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. 0 kr förutsätter att en
+körning i prod i snitt tar högst cirka 64 sekunder (240 000 vCPU-sekunder delat med 3 720
+körningar), utan att räkna testmiljön. Båda mäts i testmiljön, med kontrollen av Sorterat
+inräknad, innan schemat startas i prod.
+Cloud Scheduler har 3 jobb gratis per faktureringskonto, och prod behöver ett.
+
+**Motivering**: tidsgränsen under intervallet gör överlappning omöjlig i det vanliga fallet
+utan någon lagringstjänst, och kontrollen mot Cloud Run fångar en manuell körning. En
+tidsbudget gör att ett stort bestånd beter sig som många små körningar, och varje körning
+lämnar Drive i ett giltigt läge (R16). Ordningen ger samma resultat vid en omkörning
+(princip VIII).
+
+**Alternativ som övervägdes**:
+
+- **Var 5:e minut**: håller 15 minuter med marginal men kostar ungefär 58 kr per månad,
+  eftersom varje körning debiteras minst en minut.
+- **Var 10:e minut hela dygnet**: ungefär 5 kr per månad. Ägaren valde pausen 03–07, eftersom
+  ingen DJ behöver filerna då.
+- **Mindre än 1 vCPU**: skulle halvera kostnaden vid 5 minuter, men om jobb får ha mindre än en
+  vCPU är inte kontrollerat.
+- **Ett lås i Drive** (en fil eller en egenskap på mappen Osorterat): Drive har ingen
+  jämförelse-och-byte, så två körningar kan båda tro att de har låset.
+- **Inget skydd mot manuella körningar**: Drive tillåter flera filer med samma namn i en mapp,
+  så två körningar kan lägga två olika filer på samma plats i Sorterat.
+- **Drive-ändringar med `startPageToken`** (R1): kräver sparat läge.
+- **Ordning efter filnamn**: två DJ:s kan ladda upp filer med samma namn. `createdTime` och id
+  ändras inte.
+
+**Underlag**, kontrollerat 2026-12-26:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Pris för jobb | Gratisnivå 240 000 vCPU-sekunder och 450 000 GiB-sekunder per månad, per faktureringskonto. 0,000018 dollar per vCPU-sekund, 0,000002 per GiB-sekund. Debiteras för instansens livstid, minst 1 minut. `europe-north2` har Tier 1-pris | cloud.google.com/run/pricing |
+| Cloud Scheduler | 0,10 dollar per jobb och 31 dagar, 3 jobb gratis per faktureringskonto | cloud.google.com/scheduler/pricing |
+| Miljövariabler | `CLOUD_RUN_JOB`, `CLOUD_RUN_EXECUTION`, `CLOUD_RUN_TASK_INDEX`, `CLOUD_RUN_TASK_ATTEMPT`, `CLOUD_RUN_TASK_COUNT`. Lyckad körning avslutas med kod 0 | docs.cloud.google.com/run/docs/container-contract |
+| Pågående körningar | `GET https://run.googleapis.com/v2/{jobb}/executions` kräver `run.executions.list`. En körning har `completionTime` när den är klar, och `runningCount` | docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs.executions |
+| Drive-kvot | 325 000 kvotenheter per minut och användare. En listning kostar 100 enheter, en nedladdning 200, en ändring 50 | developers.google.com/workspace/drive/api/guides/limits |
+
+**Inte kontrollerat**: om ett Cloud Run-jobb får ha mindre än en vCPU.

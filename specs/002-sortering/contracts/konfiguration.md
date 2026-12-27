@@ -1,0 +1,78 @@
+# Kontrakt: konfigurationen
+
+Filerna ligger i `config/sortering/` och är den enda auktoritativa källan (FR-003e, FR-016,
+R20). `make check` och jobbets start kontrollerar dem. Ett okänt fält underkänns.
+
+## `genrer.json`
+
+```json
+{
+  "genrer": ["House", "Lounge", "Pop", "EDM", "Disco"],
+  "regler": [
+    { "tagg": "Nu Disco", "genre": "Disco" }
+  ]
+}
+```
+
+| Fält | Regel |
+|------|-------|
+| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring |
+| `regler[].tagg` | En genretagg. Matchas efter normaliseringen. Ingen tagg två gånger. Får inte vara en genre i listan |
+| `regler[].genre` | Måste finnas i `genrer`, skriven som där (FR-013) |
+
+US1 levereras med de fem genrerna och utan regler. Reglerna kommer med US2, efter att ägaren
+har konsoliderat listan (specens Assumptions).
+
+## `artister.json` (US2)
+
+```json
+{
+  "regler": [
+    { "artist": "ture turbot", "mapp": "Ture Turbot" }
+  ]
+}
+```
+
+En regel säger vilken mapp en huvudartist hamnar i, matchad efter samma normalisering som
+genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
+
+## `installningar.json`
+
+```json
+{
+  "mappar": {
+    "osorterat": "Osorterat",
+    "sorterat": "Sorterat",
+    "manuell": "Manuell hantering",
+    "dubbletter": "Dubbletter"
+  },
+  "schema": {
+    "intervallMinuter": 10,
+    "pausFran": "03:00",
+    "pausTill": "07:00",
+    "tidszon": "Europe/Stockholm"
+  },
+  "vantetidMinuter": 5,
+  "tidsbudgetMinuter": 8,
+  "kontrolleraISorteratPerKorning": 200,
+  "ljudandelser": ["mp3", "flac", "m4a", "aac", "aif", "aiff", "wav", "ogg"],
+  "zip": { "packatMaxGiB": 2, "uppackatMaxGiB": 4, "posterMax": 500 }
+}
+```
+
+Värdena kommer från specen (FR-002, FR-002a, Assumptions) och från R15, R18 och R21.
+`schema` läses av OpenTofu, som bygger cron-uttrycket `*/10 0-2,7-23 * * *` för Cloud
+Scheduler, och av domänens funktion för nästa körning, som testet för US1 scenario 12 prövar.
+Schemat står alltså på ett ställe (R15 punkt 1). Kontrollen kräver att intervallet delar 60
+och att pausen börjar och slutar på hela timmar. Ändelserna för
+ljudformaten är specens lista (MP3, FLAC, M4A/AAC, AIFF, WAV, Ogg).
+
+## Miljövariabler på jobbet
+
+Sätts av OpenTofu från ignorerade filer, aldrig i repot (R13 punkt 6, R20 punkt 4).
+
+| Variabel | Innehåll |
+|----------|----------|
+| `DELAD_ENHET` | Den delade enhetens id |
+| `GCP_PROJEKT`, `GCP_REGION` | För kontrollen av pågående körningar (R15 punkt 4) |
+| `CLOUD_RUN_JOB`, `CLOUD_RUN_EXECUTION` | Sätts av Cloud Run |

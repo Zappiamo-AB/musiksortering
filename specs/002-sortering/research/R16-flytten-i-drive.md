@@ -1,0 +1,79 @@
+# R16. Flytten i Drive, märkningen och fel från Drive (föreslaget, 2026-12-26)
+
+Del av [research för 002-sortering](../research.md). Krav FR-003, FR-003a, FR-004, FR-004a,
+FR-005, FR-006, FR-007 och FR-009 i [spec.md](../spec.md), och kantfallen om Drive som är
+otillgängligt eller kvoten som tar slut.
+
+**Bakgrund**: Princip VIII kräver att en fil aldrig raderas, skrivs över, flyttas halvt eller
+finns på två ställen, också när en körning avbryts. Specen lämnar till planen hur flytten görs
+i Drive och vad som händer när Drive slutar svara.
+
+**Beslut** (förslag till ägaren):
+
+1. **En flytt är ett anrop**: `files.update` med `addParents` (målmappen), `removeParents`
+   (den nuvarande föräldern), det nya namnet och märkningen (punkt 4) i samma anrop, med
+   `supportsAllDrives`. I en delad enhet har en fil exakt en förälder, så filen ligger antingen
+   kvar eller på sin nya plats. Om namn och föräldrar inte kan ändras i samma anrop byts namnet
+   först i Osorterat och sedan flyttas filen. Båda mellanlägena är giltiga: filen finns på ett
+   ställe, och nästa körning gör klart.
+2. **Kontrollen före och efter**: innan flytten läses filen igen (`files.get`) och flytten görs
+   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. Efter flytten
+   kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
+   oförändrat (FR-005). En avvikelse avbryter körningen som ett fel (larm, FR-024).
+3. **Ingen överskrivning**: tjänsten skapar aldrig innehåll med ett namn som redan finns och
+   använder aldrig ett anrop som raderar eller lägger i papperskorgen. Drive tillåter flera
+   filer med samma namn i en mapp, så krocken kontrolleras mot indexet i minnet (R15 punkt 5)
+   innan flytten. I `Manuell hantering` och `Dubbletter` får filen nästa lediga löpnummer
+   (`natt (2).mp3`, FR-004a). Adaptern för Drive har bara de anrop som behövs (lista, läsa,
+   läsa ett byteintervall, skapa mapp, ladda upp en ny fil, flytta), så ett anrop som raderar
+   finns inte att ta till. Ett test visar att porten saknar sådana metoder.
+4. **Märkningen**: en fil som tjänsten lägger i Sorterat får `appProperties` med nyckeln
+   `plats` och ett hashvärde av platsen (genre, artist och filnamn, 32 tecken). Egenskaperna är
+   privata för appen och får vara högst 124 byte för nyckel och värde, därför hashvärdet och
+   inte platsen själv. Hashvärdet (MD5 av platsens text i UTF-8, med `node:crypto`) räknas ut i
+   adaptern för Drive, eftersom `doman` inte får importera något utanför `src/`. Domänen ger
+   bara platsens text. Märkningen används för felplacerade filer (R21) och ändrar inte filens
+   innehåll eller MD5.
+5. **Revisionsraden skrivs före och efter**: före flytten skrivs en rad med status `paborjad`
+   och alla fält i FR-009, efter flytten en rad med status `klar`. Avbryts körningen mellan
+   dem finns avsikten i loggen, och filen ligger på ett av de två ställena (SC-003). Formatet
+   står i [contracts/revisionslogg.md](../contracts/revisionslogg.md).
+6. **Fel från Drive**: anrop som får 429, 403 med `rateLimitExceeded` eller
+   `userRateLimitExceeded` eller 5xx görs om med exponentiell väntan (1, 2, 4, 8, 16 och 32
+   sekunder plus upp till en sekund slump), högst 6 gånger. Lyckas det ändå inte avslutas
+   körningen med en felkod efter den fil den höll på med. Det som hann flyttas är klart, och
+   resten tas av nästa körning. Fel som inte går att göra om (400, 404, 403 av andra skäl)
+   avslutar körningen direkt. Larmet går per e-post (R19).
+7. **Fälten som läses** (FR-007, R10 punkt 5): `id`, `name`, `mimeType`, `parents`,
+   `md5Checksum`, `size`, `createdTime`, `modifiedTime`, `trashed` och `appProperties`. Inte
+   `lastModifyingUser`, `owners` eller andra fält med personer.
+
+**Motivering**: ett enda anrop per flytt låter Drive hålla invarianten att filen har en
+förälder. Kontrollen före och efter fångar en fil som en DJ har ändrat mitt i körningen.
+Två revisionsrader gör att en avbruten körning ändå syns i loggen. En port utan raderande
+anrop gör att skyddet inte hänger på att koden minns det.
+
+**Alternativ som övervägdes**:
+
+- **Kopiera och sedan lägga originalet i papperskorgen**: två steg och två filer under en tid,
+  och ett raderande anrop.
+- **Bara en revisionsrad efter flytten**: en körning som avbryts efter flytten men före raden
+  lämnar en flytt utan rad (SC-003).
+- **Platsen i klartext i `appProperties`**: ryms inte inom 124 byte för långa namn.
+- **Ingen egen omförsökslogik**: klienten för Drive gör om vissa anrop själv, men vilka och hur
+  många gånger är inte kontrollerat. En egen regel gör beteendet testbart.
+
+**Underlag**, kontrollerat 2026-12-26:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Flytt | `files.update` med `addParents` och `removeParents`. "A file can only have one parent folder" | developers.google.com/workspace/drive/api/guides/folder |
+| Delad enhet | "A shared drive item must have exactly one parent" (felet `teamDrivesParentLimit`) | developers.google.com/workspace/drive/api/guides/handle-errors |
+| Fälten | `md5Checksum` för filer med binärt innehåll, `modifiedTime` "modified by anyone", `appProperties` "private to the requesting app" | developers.google.com/workspace/drive/api/reference/rest/v3/files |
+| Egenskaper | Högst 30 privata egenskaper per app och fil, högst 124 byte för nyckel och värde. Sökbara med `appProperties has { key='…' and value='…' }` | developers.google.com/workspace/drive/api/guides/properties, …/guides/search-files |
+| Fel och omförsök | 403 `rateLimitExceeded`, 429 och 5xx görs om med exponentiell väntan, högst 32 eller 64 sekunder | developers.google.com/workspace/drive/api/guides/limits, …/guides/handle-errors |
+
+**Inte kontrollerat**: att namnet kan ändras i samma anrop som föräldrarna (referenssidan för
+`files.update` lästes inte), vad som händer när `removeParents` anger en mapp som inte är
+filens förälder, och om en ändring av `appProperties` ändrar `modifiedTime`. Det kontrolleras i
+testmiljön i första skivan, och punkt 1 har ett reservsätt.

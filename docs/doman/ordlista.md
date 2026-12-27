@@ -1,0 +1,35 @@
+# Ordlista
+
+Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skrivs utan å, ä och
+ö (`Sorteringsplats`, `Korning`, `ManuellHantering`).
+
+| Begrepp | Kod | Betydelse |
+|---------|-----|-----------|
+| Delad enhet | `DeladEnhet` | Zappiamos delade enhet i Google Drive där mapparna ligger |
+| Osorterat | `osorterat` | Mappen där DJ:arna lägger filer. Undermappar räknas som Osorterat |
+| Sorterat | `sorterat` | Mappen med hierarkin genre, artist och fil som DJ:arna synkar |
+| Manuell hantering | `manuell` | Mappen för filer som tjänsten inte kan sortera. Ägaren hanterar den |
+| Dubbletter | `dubbletter` | Mappen för filer med samma innehåll som en fil i Sorterat. Ägaren tömmer den |
+| Musikfil | `Musikfil` | En fil i den delade enheten med id, namn, plats, innehåll (MD5) och taggar |
+| Ljudformat | `ljudformat` | MP3, FLAC, M4A/AAC, AIFF, WAV och Ogg, igenkända på ändelsen |
+| Taggar | `Taggar` | Genre, artist och titel ur filen. Övriga taggar läses inte |
+| Genrelista | `Genrelista` | Genrerna som får finnas i Sorterat, i `config/sortering/genrer.json` |
+| Mappningsregel | `Mappningsregel` | Data som översätter en genretagg eller en artist till en mapp |
+| Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft.". Ger artistmappen |
+| Sorteringsplats | `Sorteringsplats` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` under Sorterat |
+| Beslut | `Beslut` | Vad tjänsten gör med en fil: flytta, manuell hantering, dubblett, vänta, packa upp |
+| Skäl | `Skal` | Varför en fil gick till Manuell hantering eller Dubbletter |
+| Krock | `krock` | Sorteringsplatsen är upptagen av en fil med annat innehåll |
+| Dubblett | `Dubblett` | En fil med samma MD5 som en fil i Sorterat |
+| Väntetid | `vantetid` | Hur länge en fil ska ha legat orörd innan den sorteras (FR-002a) |
+| Löpnummer | `lopnummer` | ` (2)` före ändelsen när namnet redan finns i Manuell hantering eller Dubbletter |
+| Körning | `Korning` | En genomgång av den delade enheten, schemalagd eller manuell |
+| Provkörning | `prov` | En körning som visar besluten utan att ändra något |
+| Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
+| Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
+| Märkning | `markning` | Egenskaperna (`appProperties`) som tjänsten sätter på en fil: `plats` när den läggs i Sorterat, `urZip` och `zipPost` när den har packats upp ur en zip-fil |
+| Felplacerad | `felplacerad` | En fil i Sorterat vars plats inte stämmer med taggarna |
+| Revisionslogg | `Revisionslogg` | Loggen över flyttar, manuell hantering, dubbletter, uppackningar och ändrade taggar, sparad 13 månader |
+| Revisionsrad | `Revisionsrad` | En post i revisionsloggen |
+| Sammanställning | `Sammanstallning` | Posten som sammanfattar en körning |
+| Extern källa | `ExternKalla` | Musikdatabasen som kompletterar saknade taggar (US3, R14) |

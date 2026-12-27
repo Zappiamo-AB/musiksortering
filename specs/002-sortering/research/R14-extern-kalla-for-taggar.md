@@ -12,7 +12,14 @@ GCP-projekt (R10). Beslutet krävs innan US3 byggs. US1, US2 och US4 påverkas i
 **Frågor att besvara**:
 
 1. Räknar AcoustID och MetaBrainz ett internt verktyg utan intäkter som icke-kommersiellt bruk?
-   Frågan ställs till båda per mejl av ägaren.
+   Frågan ställs till båda per mejl av ägaren. **AcoustID besvarad 2026-12-26**: AcoustID kallar
+   internt kommersiellt bruk en gråzon, men tjänsten får användas gratis för det första
+   beståndet och därefter för upp till ungefär 1 000 sökningar per månad. Behövs fler erbjuds
+   en plan för 10 euro per månad för upp till 200 000 sökningar. Ägaren har tackat ja till
+   gränserna. Källa: mejl från AcoustID till ägaren 2026-12-26, sparat utanför repot.
+   Följd för US3: tjänsten måste hålla sig under 1 000 uppslag per månad efter det första
+   beståndet, eftersom 10 euro per månad är över kostnadsmålet (princip VII). Hur gränsen
+   räknas utan sparat läge bestäms i planen för US3. MetaBrainz har inte svarat.
 2. ~~Räknas genrer i MusicBrainz till kärndatan eller till den kompletterande datan?~~
    Besvarad 2026-12-26: listan över genrer är CC0, men kopplingen mellan en genre och en låt
    eller artist är kompletterande data (CC BY-NC-SA 3.0). Tjänsten behöver kopplingen.
