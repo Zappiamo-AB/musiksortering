@@ -77,11 +77,11 @@ avsnitt 3.
 | Skiva | Story | Scenarier | Vad DJ:arna möter |
 |-------|-------|-----------|-------------------|
 | 0 | Uppstart #15–#17 | Tom ändring genom kedjan | Inget. Jobbet finns men gör inget |
-| 1. Spårljus | US1, US4 | US1 s1–s7, s10–s12 och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den |
+| 1. Spårljus | US1, US2, US4 | US1 s1–s7, s10–s12, US2 s2 (huvudartisten, ägarens beslut 2026-12-27) och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart, låtar med medverkande artister i huvudartistens mapp. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den |
 | 2 | US1 | s8 | Dubbletter går till `Dubbletter` |
 | 3 | US1 | s9 | Zip-filer packas upp. Demo av US1 med DJ:s |
-| 4 | US2 | s1–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
-| 5 | US4 | s2, s3 | Inget nytt för DJ:arna. Ägaren ser skäl, felplacerade filer och förslag på genrer |
+| 4 | US2 | s1, s3–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Ägaren ser förslag på genrer. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
+| 5 | US4 | s2, s3 | Inget nytt för DJ:arna. Ägaren ser skäl och felplacerade filer |
 | 6 | US3 | s1–s5 | Filer utan genre får den från den externa källan. Börjar när R14 är beslutat. Texten till DJ:arna uppdateras innan |
 
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en

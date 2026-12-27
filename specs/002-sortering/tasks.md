@@ -39,7 +39,8 @@ OIDC) och #17 (testmiljö och röktest). Deras egna uppgifter skrivs i
 jobbets del av kedjan.
 
 **Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
-kod 0, röktestet är grönt i testmiljön och #15–#17 är stängda.
+kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
+`docs/doman/ordlista.md` (constitution IV).
 
 - [ ] T059 [P] Prov i `tests/unit/` som visar att `make typkontroll` fäller syntax som inte går
       att ta bort (ett `enum`) och godtar en import med ändelsen `.ts` (R22 punkt 3)
@@ -76,9 +77,14 @@ kod 0, röktestet är grönt i testmiljön och #15–#17 är stängda.
 annat i `Manuell hantering`, varje flytt får revisionsrader, ägaren kan provköra och
 driftgruppen får ett larm när en körning misslyckas (plan.md, skiva 1).
 
-**Scenarier**: US1 s1–s7, s10–s12, US4 s1 och s4. Tills fas 3 går en fil med samma innehåll och
-samma taggar som en sorterad fil till `Manuell hantering` som en krock. Tills fas 4 packas en
-zip-fil inte upp, och tills fas 5 är artistmappen hela artistfältet och genren delas inte.
+**Scenarier**: US1 s1–s7, s10–s12, US2 s2, US4 s1 och s4. Tills fas 3 går en fil med samma
+innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. Tills fas 4
+packas en zip-fil inte upp, och tills fas 5 delas genren inte och artistreglerna saknas.
+
+**Ägarens beslut 2026-12-27** (analysen, fynd F1): artistmappen är huvudartisten, texten före
+` feat. ` eller ` ft. ` (FR-014, R17 punkt 5), redan i den här fasen, så att inga mappar med
+medverkande artister uppstår i Sorterat före fas 5. Föreslår en senare fas en annan sortering
+tas diskussionen då.
 
 **Sammanställningen** har i den här fasen fälten `flyttade`, `vantar`, `kvar`, `utfall` och
 `fel` (`contracts/revisionslogg.md:53-68`). Skälen per fil står i revisionsraderna. Fälten
@@ -88,7 +94,8 @@ zip-fil inte upp, och tills fas 5 är artistmappen hela artistfältet och genren
 revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 
 **Klart när**: `make check` och `make e2e` är gröna, kravmatrisen visar ett test per scenario
-ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda.
+ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
+begrepp står i `docs/doman/ordlista.md`.
 
 ### Beroenden för fasen
 
@@ -104,7 +111,8 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
 - [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
       `data-model.md` `Taggar.genrer`, `Taggar.artist` och `Taggar.titel` (formatets egen tagg,
       R17 punkt 2; delningen på `;` prövas i fas 5), `Genre.namn` (R17 punkt 6),
-      `Filnamn.namn` och `Filnamn.andelse` (R17 punkt 7 och 8), `Sorteringsplats.genre`,
+      `Huvudartist.namn` (R17 punkt 5), `Filnamn.namn` och `Filnamn.andelse` (R17 punkt 7 och 8),
+      `Sorteringsplats.genre`,
       `Sorteringsplats.artistmapp`, `Sorteringsplats.filnamn` och nyckeln, och `Skal.typ` och
       `Skal.text` (`contracts/revisionslogg.md:32-45`)
 - [ ] T071 [P] [US1] Enhetstester för `besluta` i `tests/unit/sortering/doman/`: besluten
@@ -136,11 +144,17 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
       `config/sortering/`
 - [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
       us1_s1, us1_s2, us1_s3, us1_s4, us1_s5, us1_s6, us1_s7, us1_s10 och us1_s11, och två filer
-      med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`). Varje test
+      med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`), och filer i en
+      undermapp till Osorterat som sorteras medan mappen ligger kvar (R15 punkt 6). Varje test
       skriver sammanställningen och revisionsraderna som bevis (R22 punkt 6)
 - [ ] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
       `contracts/jobbet.md:9-12`, inget anrop som ändrar Drive och bara rader med `paborjad` och
       `prov: true`
+- [ ] T133 [P] [US4] Acceptanstest us4_s4 i `tests/e2e/sortering/` för jobbets del av larmet:
+      en körning där Drive inte svarar efter omförsöken avslutas med kod 1 och en sammanställning
+      med `utfall` `avbruten` och `fel` (`contracts/jobbet.md:20-25`, R19 punkt 4). Policyn
+      prövas i T081
+- [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
 - [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
       `config/sortering/installningar.json` (`plan.md:135-142`), revisionsbucketen och sinken
       (R19 punkt 1, FR-012) och tjänstekontots behörighet i `contracts/jobbet.md:43-49`. Proven
@@ -159,10 +173,10 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
       Prettiers formatkontroll omfattar dem (`plan.md:198-199`)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
-      `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Filnamn.namn`, `Filnamn.andelse`,
-      `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`, `Sorteringsplats.filnamn`,
-      `Skal.typ` och `Skal.text`. I den här fasen är `Sorteringsplats.artistmapp` hela
-      artistfältet efter FR-008
+      `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
+      `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
+      `Sorteringsplats.filnamn`, `Skal.typ` och `Skal.text`. Artistreglerna i
+      `Sorteringsplats.artistmapp` kommer i fas 5
 - [ ] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
       (`data-model.md:20-46`, R15 punkt 5, FR-004a) (beror på T085)
 - [ ] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
@@ -170,16 +184,20 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
 - [ ] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
       `src/sortering/doman/` (`contracts/revisionslogg.md:53-68`)
 - [ ] T089 [US1] Portarna och körningen i `src/sortering/tillampning/` och den publicerade
-      modulen `src/sortering/index.ts` (R15 punkt 3–6, R16 punkt 2, 5 och 6, R19 punkt 3,
+      modulen `src/sortering/index.ts`, med `data-model.md` `Korning.id`, `Korning.start`,
+      `Korning.prov` och `Korning.tidsbudget` (R15 punkt 3–6, R16 punkt 2, 5 och 6, R19 punkt 3,
       R20 punkt 5) (beror på T086–T088)
-- [ ] T090 [P] [US1] `src/sortering/adaptrar/drive.ts` med båda portarna (R16 punkt 1, 3, 4, 6
-      och 7)
+- [ ] T090 [P] [US1] `src/sortering/adaptrar/drive.ts` med båda portarna, som ger
+      `data-model.md` `Musikfil.id`, `Musikfil.namn`, `Musikfil.mimeTyp`, `Musikfil.foralder`,
+      `Musikfil.md5`, `Musikfil.storlek`, `Musikfil.skapad`, `Musikfil.andrad` och
+      `Musikfil.markning` (R16 punkt 1, 3, 4, 6 och 7)
 - [ ] T091 [P] [US1] `src/sortering/adaptrar/taggar.ts` (R17 punkt 1–3 och 8)
 - [ ] T092 [P] [US1] `src/sortering/adaptrar/logg.ts`, `klocka.ts` och `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
-      (`contracts/jobbet.md:5-25`) (beror på T089–T093)
+      (`contracts/jobbet.md:5-25`). Testet i T060 ersätts av acceptanstesterna, eftersom jobbet
+      inte längre bara skriver driftposter (beror på T089–T093)
 - [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
       artefakt (R22 punkt 6, `plan.md:197-199`)
@@ -203,6 +221,9 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
 - [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
       resultatet i R15 (huvudagenten)
+- [ ] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
+      5 000 filer räknad fram mot SC-004 (`spec.md:379`, R15 punkt 3) och resultatet i R15
+      (huvudagenten)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
@@ -213,7 +234,8 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
 **Mål**: en fil med samma innehåll som en fil i Sorterat går till `Dubbletter`
 (FR-003a, plan.md skiva 2).
 
-**Klart när**: `make check` och `make e2e` är gröna och us1_s8 finns i kravmatrisen.
+**Klart när**: `make check` och `make e2e` är gröna, us1_s8 finns i kravmatrisen och nya begrepp
+står i `docs/doman/ordlista.md`.
 
 - [ ] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md:38`,
       `data-model.md` `Index` med MD5 i Sorterat och löpnumret i `Dubbletter` (FR-004a)
@@ -231,8 +253,8 @@ ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 
 **Mål**: zip-filer i Osorterat packas upp och ljudfilerna sorteras (FR-003b, R18). Därefter
 demo av US1 med DJ:s (constitution I).
 
-**Klart när**: `make check` och `make e2e` är gröna, us1_s9 finns i kravmatrisen och demon är
-gjord.
+**Klart när**: `make check` och `make e2e` är gröna, us1_s9 finns i kravmatrisen, nya begrepp
+står i `docs/doman/ordlista.md` och demon är gjord.
 
 - [ ] T109 [US1] `yauzl` 3.4.0 och `@types/yauzl` 3.4.0 i `package.json` och
       `package-lock.json` (R18 *Nytt beroende*)
@@ -260,27 +282,30 @@ gjord.
 
 ## Phase 5: Skiva 4, samma genre och artist i samma mapp (US2)
 
-**Mål**: mappningsregler för genrer och artister, flera genrer i ett fält och huvudartisten, så
-att varianter hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4).
+**Mål**: mappningsregler för genrer och artister och flera genrer i ett fält, så att varianter
+hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4). Huvudartisten och us2_s2 finns redan
+från fas 2 (ägarens beslut 2026-12-27).
 
 **Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md:404-406`).
 
-**Klart när**: `make check` och `make e2e` är gröna och us2_s1–s5 finns i kravmatrisen.
+**Klart när**: `make check` och `make e2e` är gröna, us2_s1–s5 finns i kravmatrisen, nya begrepp
+står i `docs/doman/ordlista.md` och demon är gjord.
 
 - [ ] T118 [US2] Genrelistan och genrereglerna som ägaren har konsoliderat i
       `config/sortering/genrer.json` (`contracts/konfiguration.md:23-24`)
 - [ ] T119 [P] [US2] Enhetstester för delningen av `data-model.md` `Taggar.genrer`
-      (R17 punkt 4), `Huvudartist.namn` (R17 punkt 5), genrereglerna (FR-013),
+      (R17 punkt 4), genrereglerna (FR-013),
       artistreglerna och deras kontroll (`contracts/konfiguration.md:26-37`, R20 punkt 3) och
       förslagen (FR-023a)
-- [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s2, us2_s3, us2_s4 och us2_s5
-- [ ] T121 [US2] Delningen av `Taggar.genrer`, `data-model.md` `Huvudartist.namn`,
-      reglerna och `Sorteringsplats.artistmapp` ur huvudartisten och artistreglerna i
-      `src/sortering/doman/`
+- [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s3, us2_s4 och us2_s5 (us2_s2 finns från T134)
+- [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer`, genrereglerna och
+      `Sorteringsplats.artistmapp` ur huvudartisten och artistreglerna i `src/sortering/doman/`
 - [ ] T122 [US2] `config/sortering/artister.json`, konfigurationsadaptern läser den och
       kontrollen omfattar den
 - [ ] T123 [US2] Fältet `forslag` i sammanställningen med källan `taggar`
       (`contracts/revisionslogg.md:66`)
+- [ ] T136 [US2] Demo av US2 med DJ:s innan fas 6 påbörjas, med datum i `docs/drift.md`
+      (constitution I) (huvudagenten)
 
 ---
 
@@ -289,8 +314,9 @@ att varianter hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4).
 **Mål**: ägaren ser skälen per fil och filerna i Sorterat som ligger fel, saknar taggar eller
 har en okänd genre (FR-023, R21 punkt 1 och 2, plan.md skiva 5). DJ:arna märker inget.
 
-**Klart när**: `make check` och `make e2e` är gröna, us4_s2 och us4_s3 finns i kravmatrisen och
-körtiden är mätt med kontrollen inräknad.
+**Klart när**: `make check` och `make e2e` är gröna, us4_s2 och us4_s3 finns i kravmatrisen,
+körtiden är mätt med kontrollen inräknad, nya begrepp står i `docs/doman/ordlista.md` och demon
+är gjord.
 
 - [ ] T124 [P] [US4] Enhetstester för blocket som kontrolleras (R21 punkt 1), märkningen mot
       platsen och listorna felplacerad, saknar taggar och okänd genre (R21 punkt 2)
@@ -302,6 +328,8 @@ körtiden är mätt med kontrollen inräknad.
       (R15 punkt 3), och utelämnad när tiden inte räcker
 - [ ] T128 [US4] Körtiden mätt igen i testmiljön med kontrollen inräknad, och resultatet i R15
       (R15 *Kostnad*) (huvudagenten)
+- [ ] T137 [US4] Demo av US4 med ägaren: en provkörning och sammanställningen för en riktig
+      körning läses tillsammans, med datum i `docs/drift.md` (constitution I) (huvudagenten)
 
 ---
 
@@ -332,7 +360,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 - **Fas 1** (skiva 0) väntar på #15–#17 och blockerar allt annat (constitution VI).
 - **Fas 2** (skiva 1) blockerar fas 3–7. Prods schema startas först efter T104.
 - **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
-  tar dem i ordning, och demon i T117 görs efter fas 3 och 4.
+  tar dem i ordning. Demon av US1 (T117) görs efter fas 3 och 4, av US2 (T136) efter fas 5
+  och av US4 (T137) efter fas 6.
 - **Fas 5** väntar dessutom på ägarens konsoliderade genrelista.
 - **Fas 7** väntar på R14 och läggs sist.
 
@@ -344,11 +373,12 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
   parallellt med tillämpningen när portarna finns.
 - OpenTofus prov (T061, T080, T081) före modulen. Modulen skriver huvudagenten efter ägarens ja.
 - T096 före T081 och T101, eftersom larmpolicyn behöver etikettvärdet.
+- Id:n T133–T137 kom till efter analysen och står där de hör hemma, inte i nummerordning.
 
 ### Parallellt
 
 - Fas 1: T059, T060 och T061 samtidigt, sedan T062, T063 och T066.
-- Fas 2, tester: T069–T083 är olika filer och kan skrivas samtidigt.
+- Fas 2, tester: T069–T083, T133 och T134 är olika filer och kan skrivas samtidigt.
 - Fas 2, kod: T084, T085 och T087 samtidigt, sedan T086 och T088. T090–T093 samtidigt när
   portarna i T089 finns.
 - Fas 4: T110, T111, T112 och T113 samtidigt. T115 parallellt med T114.
