@@ -1,0 +1,362 @@
+# Tasks: Sortering av musikfiler i Drive
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md) (godkänd, mergad i #69),
+[data-model.md](./data-model.md), [contracts/](./contracts/), [research.md](./research.md)
+(R14–R22) och [quickstart.md](./quickstart.md).
+
+**Tester**: krävs (constitution II). `testskrivare` skriver testerna ur specen och visar att de
+fallerar innan `implementerare` skriver koden. Ett acceptanstest märks med
+`// scenario: 002 usN_sM` på raden ovanför och heter `"usN_sM: …"` (R22 punkt 5).
+
+**Organisation**: en fas per skiva i planens tabell *Vad användarna möter efter varje skiva*
+([plan.md](./plan.md), avsnittet med samma namn). En fas är en PR och ett kort på boarden, och
+den är driftsatt till test och prod när den är mergad. Faserna byggs i ordning.
+
+Uppgifts-id tas med `python3 scripts/uppgifter.py nasta`. CI bockar av efter merge.
+
+## Format: `[ID] [P?] [Story] Beskrivning`
+
+- **[P]**: kan göras parallellt (olika filer, inga beroenden på oavslutade uppgifter)
+- **[Story]**: vilken user story uppgiften hör till (US1–US4 i [spec.md](./spec.md))
+- **(huvudagenten)**: uppgifter som huvudagenten gör själv: styrande dokument, `docs/`,
+  infrastruktur som kod efter ägarens ja (CLAUDE.md, *Huvudagent och subagenter*) och steg i
+  molnet. Övriga uppgifter gör subagenterna.
+
+Scenarierna pekas ut med rad i `spec.md`: US1 s1 :32, s2 :36, s3 :39, s4 :44, s5 :47, s6 :49,
+s7 :53, s8 :56, s9 :60, s10 :63, s11 :65, s12 :67. US2 s1 :89, s2 :91, s3 :94, s4 :96, s5 :99.
+US3 s1–s5 :122–133. US4 s1 :151, s2 :153, s3 :156, s4 :159.
+
+---
+
+## Phase 1: Skiva 0, jobbet genom kedjan
+
+**Mål**: ett jobb som inte gör något är driftsatt till test och prod genom CI-kedjan, och
+röktestet går igenom (constitution VI, R22 punkt 7–8). DJ:arna märker inget.
+
+**Förutsätter**: uppstartslapparna #15 (drift utan nyckelfiler), #16 (CI-driftsättning och
+OIDC) och #17 (testmiljö och röktest). Deras egna uppgifter skrivs i
+`specs/001-arbetssatt/tasks.md` när de påbörjas (CLAUDE.md, *Projektet*). Den här fasen är
+jobbets del av kedjan.
+
+**Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
+kod 0, röktestet är grönt i testmiljön och #15–#17 är stängda.
+
+- [ ] T059 [P] Prov i `tests/unit/` som visar att `make typkontroll` fäller syntax som inte går
+      att ta bort (ett `enum`) och godtar en import med ändelsen `.ts` (R22 punkt 3)
+- [ ] T060 [P] Prov i `tests/e2e/jobb.test.ts`: `node src/ingangar/jobb.ts` avslutas med kod 0
+      och skriver driftposterna för start och slut i formatet i
+      `contracts/revisionslogg.md:70-72`
+- [ ] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
+      region, resurser och tidsgräns (R15 punkt 2 och 3), tjänstekontot utan nyckel (#15),
+      miljövariablerna i `contracts/konfiguration.md:70-78` från variabler, registret i
+      `europe-north2` (R22 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
+      ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
+- [ ] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
+      (R22 punkt 3, `plan.md:196`)
+- [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna och avslutas med kod 0, och
+      `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
+- [ ] T064 Rotmodulen `infra/sortering/` med låsta versioner, en exempelfil för variablerna utan
+      riktiga värden och raderna i `.gitignore` (R19 punkt 5, R22 punkt 4) (huvudagenten)
+- [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
+      `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
+      körs mot jobbet (R22 punkt 4 och 7)
+- [ ] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
+      `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
+      `docs/doman/kontextkarta.md` (`plan.md:200-201`). Rör `.claude/` och förgranskas
+      (huvudagenten)
+- [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
+      `contracts/jobbet.md:27-41` och påhittade ljudfiler, med datum och vem, utan id
+      (`plan.md:202-203`) (huvudagenten)
+
+---
+
+## Phase 2: Skiva 1, spårljus (US1 och US4) 🎯 MVP
+
+**Mål**: filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart,
+annat i `Manuell hantering`, varje flytt får revisionsrader, ägaren kan provköra och
+driftgruppen får ett larm när en körning misslyckas (plan.md, skiva 1).
+
+**Scenarier**: US1 s1–s7, s10–s12, US4 s1 och s4. Tills fas 3 går en fil med samma innehåll och
+samma taggar som en sorterad fil till `Manuell hantering` som en krock. Tills fas 4 packas en
+zip-fil inte upp, och tills fas 5 är artistmappen hela artistfältet och genren delas inte.
+
+**Sammanställningen** har i den här fasen fälten `flyttade`, `vantar`, `kvar`, `utfall` och
+`fel` (`contracts/revisionslogg.md:53-68`). Skälen per fil står i revisionsraderna. Fälten
+`dubbletter`, `forslag`, `manuell` och `sorterat` kommer i fas 3, 5 och 6.
+
+**Oberoende test**: påhittade filer i testmiljöns Osorterat, en körning, platserna och
+revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
+
+**Klart när**: `make check` och `make e2e` är gröna, kravmatrisen visar ett test per scenario
+ovan, röktestet är grönt, och prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda.
+
+### Beroenden för fasen
+
+- [ ] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
+      1.0.1 i `package.json` och `package-lock.json` (`plan.md:24-26`, R17 *Nya beroenden*)
+
+### Tester för fasen (skrivs först och ska fallera)
+
+- [ ] T069 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade ljudfiler (tystnad med taggar) för
+      ljudformaten i `spec.md:391`, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
+      minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
+      vid ett valt anrop (R22 punkt 5)
+- [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
+      `data-model.md` `Taggar.genrer`, `Taggar.artist` och `Taggar.titel` (formatets egen tagg,
+      R17 punkt 2; delningen på `;` prövas i fas 5), `Genre.namn` (R17 punkt 6),
+      `Filnamn.namn` och `Filnamn.andelse` (R17 punkt 7 och 8), `Sorteringsplats.genre`,
+      `Sorteringsplats.artistmapp`, `Sorteringsplats.filnamn` och nyckeln, och `Skal.typ` och
+      `Skal.text` (`contracts/revisionslogg.md:32-45`)
+- [ ] T071 [P] [US1] Enhetstester för `besluta` i `tests/unit/sortering/doman/`: besluten
+      `Vanta`, `inte ett ljudformat`, `går inte att tolka`, `<fält> saknades`, `okänd genre`,
+      `krock` och `Flytta` i ordningen i `data-model.md:27-43`. `Dubblett` och zip prövas i fas
+      3 och 4
+- [ ] T072 [P] [US1] Enhetstester för `data-model.md` `Index` (platser och upptagna namn),
+      ordningen efter `createdTime` och id med indexet uppdaterat efter varje beslut
+      (R15 punkt 5) och löpnumret i `Manuell hantering` (FR-004a)
+- [ ] T073 [P] [US1] Enhetstester för konfigurationens kontroll (R20 punkt 3): fälten och
+      reglerna i `contracts/konfiguration.md:17-21` och `:63-68`, en regel som pekar på en genre
+      utanför listan och ett okänt fält
+- [ ] T074 [P] [US1] Test märkt `// scenario: 002 us1_s12` för domänens funktion för nästa
+      körning ur `schema` i `config/sortering/installningar.json` (`plan.md:135-142`,
+      R15 punkt 1), också över en övergång till och från sommartid
+- [ ] T075 [P] [US1] Enhetstester i `tests/unit/sortering/tillampning/` för körningen med falska
+      portar: kontrollen före och efter flytten (R16 punkt 2), revisionsraderna `paborjad` och
+      `klar` (R16 punkt 5), tidsbudgeten (R15 punkt 3), en annan pågående körning (R15 punkt 4),
+      fel från Drive (R16 punkt 6), mappar som saknas eller finns två gånger (R20 punkt 5) och
+      slutkoderna i `contracts/jobbet.md:20-25`
+- [ ] T076 [P] [US1] Prov i `tests/unit/sortering/tillampning/` att porten `Drive` och porten
+      `DriveLasbar` saknar metoder som raderar, lägger i papperskorgen eller skriver över
+      (R16 punkt 3), och att provkörningen bara får `DriveLasbar` (R19 punkt 3)
+- [ ] T077 [P] [US1] Integrationstester i `tests/integration/sortering/`: taggadaptern läser
+      byteintervall och lämnar bara tre fält ur de påhittade filerna (R17 punkt 1–3, FR-007),
+      Drive-adaptern med en falsk klient läser bara fälten i R16 punkt 7, flyttar med ett anrop
+      med märkningen (R16 punkt 1 och 4) och gör om enligt R16 punkt 6, loggadaptern skriver
+      raderna i `contracts/revisionslogg.md`, och konfigurationsadaptern läser
+      `config/sortering/`
+- [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
+      us1_s1, us1_s2, us1_s3, us1_s4, us1_s5, us1_s6, us1_s7, us1_s10 och us1_s11, och två filer
+      med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`). Varje test
+      skriver sammanställningen och revisionsraderna som bevis (R22 punkt 6)
+- [ ] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
+      `contracts/jobbet.md:9-12`, inget anrop som ändrar Drive och bara rader med `paborjad` och
+      `prov: true`
+- [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
+      `config/sortering/installningar.json` (`plan.md:135-142`), revisionsbucketen och sinken
+      (R19 punkt 1, FR-012) och tjänstekontots behörighet i `contracts/jobbet.md:43-49`. Proven
+      är röda innan T100
+- [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
+      mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
+- [ ] T082 [P] [US1] Röktestet i `tests/rok/`: en påhittad fil i testmiljöns Osorterat, en
+      körning, platsen och revisionsraden, med beviset som artefakt (`quickstart.md:35-36`)
+- [ ] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
+      `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
+      (R20 punkt 3)
+
+### Implementation för fasen
+
+- [ ] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
+      `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
+      Prettiers formatkontroll omfattar dem (`plan.md:198-199`)
+- [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
+      `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Filnamn.namn`, `Filnamn.andelse`,
+      `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`, `Sorteringsplats.filnamn`,
+      `Skal.typ` och `Skal.text`. I den här fasen är `Sorteringsplats.artistmapp` hela
+      artistfältet efter FR-008
+- [ ] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
+      (`data-model.md:20-46`, R15 punkt 5, FR-004a) (beror på T085)
+- [ ] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
+      `src/sortering/doman/` (R20 punkt 3, R15 punkt 1)
+- [ ] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
+      `src/sortering/doman/` (`contracts/revisionslogg.md:53-68`)
+- [ ] T089 [US1] Portarna och körningen i `src/sortering/tillampning/` och den publicerade
+      modulen `src/sortering/index.ts` (R15 punkt 3–6, R16 punkt 2, 5 och 6, R19 punkt 3,
+      R20 punkt 5) (beror på T086–T088)
+- [ ] T090 [P] [US1] `src/sortering/adaptrar/drive.ts` med båda portarna (R16 punkt 1, 3, 4, 6
+      och 7)
+- [ ] T091 [P] [US1] `src/sortering/adaptrar/taggar.ts` (R17 punkt 1–3 och 8)
+- [ ] T092 [P] [US1] `src/sortering/adaptrar/logg.ts`, `klocka.ts` och `konfiguration.ts`
+      (`contracts/revisionslogg.md`, R20 punkt 1)
+- [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
+- [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
+      (`contracts/jobbet.md:5-25`) (beror på T089–T093)
+- [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
+      sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
+      artefakt (R22 punkt 6, `plan.md:197-199`)
+
+### Molnet, dokumentationen och prod
+
+- [ ] T096 [US4] Kontrollerat i testmiljön och skrivet i R16 och R19: etikettvärdena för
+      `result` (R19 *Inte kontrollerat*) och de tre punkterna i R16 *Inte kontrollerat*
+      (huvudagenten)
+- [ ] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
+      (huvudagenten)
+- [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
+      texten i `docs/information-till-djs.md` justerad efter det (`plan.md:204-205`)
+      (huvudagenten)
+- [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
+      och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
+- [ ] T100 [US1] Schemat, revisionsbucketen, sinken och tjänstekontots behörighet i
+      `infra/sortering/` (R15 punkt 1, R19 punkt 1). Schemat är pausat i prod (huvudagenten)
+- [ ] T101 [US4] Larmpolicyn i `infra/sortering/` (R19 punkt 4) (huvudagenten)
+- [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
+      (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
+- [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
+      resultatet i R15 (huvudagenten)
+- [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
+      schemat startat (huvudagenten)
+
+---
+
+## Phase 3: Skiva 2, dubbletter (US1 s8)
+
+**Mål**: en fil med samma innehåll som en fil i Sorterat går till `Dubbletter`
+(FR-003a, plan.md skiva 2).
+
+**Klart när**: `make check` och `make e2e` är gröna och us1_s8 finns i kravmatrisen.
+
+- [ ] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md:38`,
+      `data-model.md` `Index` med MD5 i Sorterat och löpnumret i `Dubbletter` (FR-004a)
+- [ ] T106 [P] [US1] Acceptanstest us1_s8, och att samma innehåll och samma taggar nu ger en
+      dubblett och inte en krock
+- [ ] T107 [US1] `Dubblett` i `besluta` och MD5 i indexet i `src/sortering/doman/`, och fältet
+      `dubbletter` i sammanställningen (`contracts/revisionslogg.md:61`)
+- [ ] T108 [US1] Körningen genomför `Dubblett` med revisionsraden `dubblett` och `dubblettAv`
+      (`contracts/revisionslogg.md:21-28`) i `src/sortering/tillampning/`
+
+---
+
+## Phase 4: Skiva 3, zip-filer (US1 s9) och demo av US1
+
+**Mål**: zip-filer i Osorterat packas upp och ljudfilerna sorteras (FR-003b, R18). Därefter
+demo av US1 med DJ:s (constitution I).
+
+**Klart när**: `make check` och `make e2e` är gröna, us1_s9 finns i kravmatrisen och demon är
+gjord.
+
+- [ ] T109 [US1] `yauzl` 3.4.0 och `@types/yauzl` 3.4.0 i `package.json` och
+      `package-lock.json` (R18 *Nytt beroende*)
+- [ ] T110 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade zip-arkiv med två ljudfiler och en
+      bild, med en zip i zip, med krypterade poster, trasiga, med fel kontrollsumma i en post och
+      över gränserna i R18 punkt 6 (med lägre gränser i testets konfiguration)
+- [ ] T111 [P] [US1] Enhetstester för besluten `PackaUpp` och `zip i zip` och undantaget från
+      väntetiden för filer som körningen själv har laddat upp (`data-model.md:34-36`,
+      R18 punkt 3 och 4)
+- [ ] T112 [P] [US1] Integrationstester för zipadaptern med byteintervall (R18 punkt 1 och 5),
+      också det som R18 *Inte kontrollerat* tar upp
+- [ ] T113 [P] [US1] Acceptanstest us1_s9, avbrott efter uppackningen följt av en ny körning
+      (`quickstart.md:27`), zip i zip, trasig och för stor (R18 punkt 2, 4–6)
+- [ ] T114 [US1] `PackaUpp`, `zip i zip` och undantaget från väntetiden i `besluta` i
+      `src/sortering/doman/`
+- [ ] T115 [P] [US1] `src/sortering/adaptrar/zip.ts` (R18 punkt 1 och 5) och Drive-adapterns
+      uppladdning och sökning på `urZip` (R18 punkt 1 och 2)
+- [ ] T116 [US1] Uppackningen i körningen: frågan efter redan uppackade poster, uppladdade filer
+      sist i kön och revisionsraden `uppackad` (R15 punkt 6, R18 punkt 1–3,
+      `contracts/revisionslogg.md:29`)
+- [ ] T117 [US1] Demo av US1 med DJ:s, med datum i `docs/drift.md` (`quickstart.md:57`)
+      (huvudagenten)
+
+---
+
+## Phase 5: Skiva 4, samma genre och artist i samma mapp (US2)
+
+**Mål**: mappningsregler för genrer och artister, flera genrer i ett fält och huvudartisten, så
+att varianter hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4).
+
+**Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md:404-406`).
+
+**Klart när**: `make check` och `make e2e` är gröna och us2_s1–s5 finns i kravmatrisen.
+
+- [ ] T118 [US2] Genrelistan och genrereglerna som ägaren har konsoliderat i
+      `config/sortering/genrer.json` (`contracts/konfiguration.md:23-24`)
+- [ ] T119 [P] [US2] Enhetstester för delningen av `data-model.md` `Taggar.genrer`
+      (R17 punkt 4), `Huvudartist.namn` (R17 punkt 5), genrereglerna (FR-013),
+      artistreglerna och deras kontroll (`contracts/konfiguration.md:26-37`, R20 punkt 3) och
+      förslagen (FR-023a)
+- [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s2, us2_s3, us2_s4 och us2_s5
+- [ ] T121 [US2] Delningen av `Taggar.genrer`, `data-model.md` `Huvudartist.namn`,
+      reglerna och `Sorteringsplats.artistmapp` ur huvudartisten och artistreglerna i
+      `src/sortering/doman/`
+- [ ] T122 [US2] `config/sortering/artister.json`, konfigurationsadaptern läser den och
+      kontrollen omfattar den
+- [ ] T123 [US2] Fältet `forslag` i sammanställningen med källan `taggar`
+      (`contracts/revisionslogg.md:66`)
+
+---
+
+## Phase 6: Skiva 5, skälen och filerna i Sorterat (US4 s2 och s3)
+
+**Mål**: ägaren ser skälen per fil och filerna i Sorterat som ligger fel, saknar taggar eller
+har en okänd genre (FR-023, R21 punkt 1 och 2, plan.md skiva 5). DJ:arna märker inget.
+
+**Klart när**: `make check` och `make e2e` är gröna, us4_s2 och us4_s3 finns i kravmatrisen och
+körtiden är mätt med kontrollen inräknad.
+
+- [ ] T124 [P] [US4] Enhetstester för blocket som kontrolleras (R21 punkt 1), märkningen mot
+      platsen och listorna felplacerad, saknar taggar och okänd genre (R21 punkt 2)
+- [ ] T125 [P] [US4] Acceptanstester us4_s2 och us4_s3, och att en fil i Sorterat aldrig flyttas
+      eller byter namn (FR-003d)
+- [ ] T126 [US4] Kontrollen av Sorterat och fälten `manuell` och `sorterat` i sammanställningen
+      i `src/sortering/doman/` (`contracts/revisionslogg.md:60` och `:65`)
+- [ ] T127 [US4] Kontrollen i körningen efter filerna i Osorterat, med den tid som är kvar
+      (R15 punkt 3), och utelämnad när tiden inte räcker
+- [ ] T128 [US4] Körtiden mätt igen i testmiljön med kontrollen inräknad, och resultatet i R15
+      (R15 *Kostnad*) (huvudagenten)
+
+---
+
+## Phase 7: Skiva 6, taggar från extern källa (US3, blockerad av R14)
+
+**Mål**: filer som saknar genre, artist eller titel får dem från en extern källa
+(FR-017–FR-021, plan.md skiva 6).
+
+**Blockerad**: R14 är öppet. Biblioteket för att skriva taggar väljs efter R14, och US3:s
+uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
+
+- [ ] T129 [US3] R14 beslutat med ägaren: källan och den juridiska bedömningen i
+      `research/R14-extern-kalla-for-taggar.md` (FR-017) (huvudagenten)
+- [ ] T130 [US3] Biblioteket för att skriva taggar valt och motiverat som nytt beroende
+      (constitution III, R21 punkt 4) (huvudagenten)
+- [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md:105-133`, FR-017–FR-021
+      och `quickstart.md:59-62`, med kontexten `taggning` (`docs/doman/kontextkarta.md`), och
+      `/speckit-analyze` körd (huvudagenten)
+- [ ] T132 [US3] `docs/information-till-djs.md` uppdaterad innan US3 driftsätts (FR-017)
+      (huvudagenten)
+
+---
+
+## Dependencies & Execution Order
+
+### Faserna
+
+- **Fas 1** (skiva 0) väntar på #15–#17 och blockerar allt annat (constitution VI).
+- **Fas 2** (skiva 1) blockerar fas 3–7. Prods schema startas först efter T104.
+- **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
+  tar dem i ordning, och demon i T117 görs efter fas 3 och 4.
+- **Fas 5** väntar dessutom på ägarens konsoliderade genrelista.
+- **Fas 7** väntar på R14 och läggs sist.
+
+### Inom en fas
+
+- Beroenden (T068, T109) före testerna, så att testerna fallerar av rätt skäl.
+- Testerna före koden: `testskrivare` visar att de är röda, och huvudagenten committar.
+- Domänen före tillämpningen, tillämpningen före kompositionsroten. Adaptrarna kan göras
+  parallellt med tillämpningen när portarna finns.
+- OpenTofus prov (T061, T080, T081) före modulen. Modulen skriver huvudagenten efter ägarens ja.
+- T096 före T081 och T101, eftersom larmpolicyn behöver etikettvärdet.
+
+### Parallellt
+
+- Fas 1: T059, T060 och T061 samtidigt, sedan T062, T063 och T066.
+- Fas 2, tester: T069–T083 är olika filer och kan skrivas samtidigt.
+- Fas 2, kod: T084, T085 och T087 samtidigt, sedan T086 och T088. T090–T093 samtidigt när
+  portarna i T089 finns.
+- Fas 4: T110, T111, T112 och T113 samtidigt. T115 parallellt med T114.
+
+## Implementation Strategy
+
+1. **MVP**: fas 1 och 2. Efter fas 2 sorterar tjänsten i prod, med provkörning och larm.
+   Stanna, kontrollera prod enligt `quickstart.md` avsnitt 3 och låt DJ:arna använda den.
+2. **Resten av US1**: fas 3 och 4, sedan demo med DJ:s innan US2 påbörjas.
+3. **US2 och US4**: fas 5 när genrelistan är konsoliderad, och fas 6.
+4. **US3**: fas 7 när R14 är beslutat. Uppgifterna skrivs då.
