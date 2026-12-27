@@ -85,7 +85,10 @@ avsnitt 3.
 | 6 | US3 | s1–s5 | Filer utan genre får den från den externa källan. Börjar när R14 är beslutat. Texten till DJ:arna uppdateras innan |
 
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en
-provkörning innan prod körs och eftersom jobbet körs utan att någon tittar.
+provkörning innan prod körs och eftersom jobbet körs utan att någon tittar. Huvudartisten
+(US2 s2) ligger också i skiva 1, eftersom en fil aldrig flyttas ur Sorterat (FR-003d): annars
+skulle låtar med medverkande artister få egna mappar som ligger kvar efter skiva 4 (ägarens
+beslut 2026-12-27).
 
 ## Kantfallen i specen
 

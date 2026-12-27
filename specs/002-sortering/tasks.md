@@ -71,7 +71,7 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 
 ---
 
-## Phase 2: Skiva 1, spårljus (US1 och US4) 🎯 MVP
+## Phase 2: Skiva 1, spårljus (US1, US2 och US4) 🎯 MVP
 
 **Mål**: filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart,
 annat i `Manuell hantering`, varje flytt får revisionsrader, ägaren kan provköra och
@@ -145,7 +145,8 @@ begrepp står i `docs/doman/ordlista.md`.
 - [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
       us1_s1, us1_s2, us1_s3, us1_s4, us1_s5, us1_s6, us1_s7, us1_s10 och us1_s11, och två filer
       med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`), och filer i en
-      undermapp till Osorterat som sorteras medan mappen ligger kvar (R15 punkt 6). Varje test
+      undermapp till Osorterat som sorteras medan mappen ligger kvar (R15 punkt 6). Testet i T060
+      tas bort, eftersom jobbet inte längre bara skriver driftposter. Varje test
       skriver sammanställningen och revisionsraderna som bevis (R22 punkt 6)
 - [ ] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
       `contracts/jobbet.md:9-12`, inget anrop som ändrar Drive och bara rader med `paborjad` och
@@ -196,8 +197,7 @@ begrepp står i `docs/doman/ordlista.md`.
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
-      (`contracts/jobbet.md:5-25`). Testet i T060 ersätts av acceptanstesterna, eftersom jobbet
-      inte längre bara skriver driftposter (beror på T089–T093)
+      (`contracts/jobbet.md:5-25`) (beror på T089–T093)
 - [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
       artefakt (R22 punkt 6, `plan.md:197-199`)
@@ -299,7 +299,8 @@ står i `docs/doman/ordlista.md` och demon är gjord.
       förslagen (FR-023a)
 - [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s3, us2_s4 och us2_s5 (us2_s2 finns från T134)
 - [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer`, genrereglerna och
-      `Sorteringsplats.artistmapp` ur huvudartisten och artistreglerna i `src/sortering/doman/`
+      artistreglerna i `Sorteringsplats.artistmapp` i `src/sortering/doman/`. Huvudartisten
+      finns redan från T085
 - [ ] T122 [US2] `config/sortering/artister.json`, konfigurationsadaptern läser den och
       kontrollen omfattar den
 - [ ] T123 [US2] Fältet `forslag` i sammanställningen med källan `taggar`
