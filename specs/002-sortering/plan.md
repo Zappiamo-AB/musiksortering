@@ -130,7 +130,7 @@ Pausen 03:00–07:00 (fråga 1) ändrar beteende som specen beskriver, så spece
 | SC-001 | "95 % av nya filer … inom 15 minuter efter att de lades i Osorterat." | "95 % av nya filer som läggs i Osorterat mellan 07:00 och 02:45 … inom 15 minuter. Filer som läggs mellan 02:45 och 07:00 ligger på rätt plats senast 07:15." |
 | US1, ny scenario 12 | — | "**Given** filen `natt.mp3` i Osorterat klockan 03:30, **When** klockan är 07:15, **Then** ligger filen i Sorterat, och ingen körning har gjorts mellan 03:00 och 07:00." |
 | Clarifications | — | "Q: Behöver sorteringen gå på natten? → A: Nej, inte mellan 03:00 och 07:00 svensk tid. Det håller körningarna inom gratisnivån." |
-| FR-002a | "…Värdet står i konfigurationen." | "…Värdet står i konfigurationen. Väntetiden gäller inte en fil som tjänsten själv har packat upp ur en zip-fil (FR-003b), eftersom den är färdig när den laddas upp." Godkänt efter agentgranskningen av #69, med en rad i Clarifications |
+| FR-002a | "…Värdet står i konfigurationen." | "…Värdet står i konfigurationen. Väntetiden gäller inte en fil som tjänsten har packat upp ur en zip-fil (FR-003b) i samma körning, eftersom den är färdig när den laddas upp. Läggs en sådan fil i Osorterat igen väntar den som andra filer." Godkänt efter agentgranskningen av #69 (2026-12-26 och 2026-12-27), med två rader i Clarifications |
 
 Gränsen 02:45 kommer av att den sista körningen före pausen startar 02:50 och att en fil
 väntar 5 minuter (FR-002a). Tiden är svensk tid med sommartid (`Europe/Stockholm`). Schemat

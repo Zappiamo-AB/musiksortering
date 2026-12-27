@@ -227,6 +227,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Ska filer som tjänsten packar upp ur en zip-fil vänta 5 minuter (FR-002a)? → A: Nej, de
   sorteras i samma körning, så att US1 scenario 9 och 15 minuter gäller (ägarens beslut
   2026-12-26 efter agentgranskningen av #69).
+- Q: Ska en uppackad fil som läggs tillbaka i Osorterat slippa väntetiden (FR-002a)? → A: Nej,
+  den väntar som andra filer, och det gör inget om tidskravet då överskrids (ägarens beslut
+  2026-12-27 efter agentgranskningen av #69).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -243,8 +246,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15.
 - **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
   senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
-  Väntetiden gäller inte en fil som tjänsten själv har packat upp ur en zip-fil (FR-003b),
-  eftersom den är färdig när den laddas upp.
+  Väntetiden gäller inte en fil som tjänsten har packat upp ur en zip-fil (FR-003b) i samma
+  körning, eftersom den är färdig när den laddas upp. Läggs en sådan fil i Osorterat igen
+  väntar den som andra filer.
 - **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
   filen saknar genre, artist eller titel, inte går att tolka, har en genre som inte finns i
   genrelistan (efter mappningsreglerna i US2) eller krockar med en befintlig fil på sin plats i

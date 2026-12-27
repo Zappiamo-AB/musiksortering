@@ -19,9 +19,11 @@ körning som avbryts efter uppackningen.
    uppackningen men före flytten av zip-filen gör nästa körning bara flytten. Ingen fil finns
    två gånger.
 3. **De uppackade filerna** behandlas i samma körning som andra filer i Osorterat (ljudfiler
-   sorteras, annat går till `Manuell hantering` med skälet "inte ett ljudformat"). De känns igen
-   på märkningen `urZip` och undantas från väntetiden, som FR-002a säger (ägarens beslut
-   2026-12-26 efter agentgranskningen av #69). De läggs sist i körningens ordning (R15 punkt 5),
+   sorteras, annat går till `Manuell hantering` med skälet "inte ett ljudformat"). De undantas
+   från väntetiden i den körning som laddade upp dem, som FR-002a säger (ägarens beslut
+   2026-12-26 och 2026-12-27 efter agentgranskningen av #69). Undantaget hänger inte på
+   märkningen `urZip`: körningen vet själv vilka filer den har laddat upp (R15 punkt 6). En
+   uppackad fil som en DJ senare lägger i Osorterat igen väntar som andra filer. De läggs sist i körningens ordning (R15 punkt 5),
    eftersom de skapades under körningen, och hinns de inte med inom tidsbudgeten tas de av nästa
    körning.
 4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp till Osorterat som de

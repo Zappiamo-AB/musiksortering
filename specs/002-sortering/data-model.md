@@ -31,7 +31,7 @@ nedan är också ordningen kontrollerna görs i.
 
 | Beslut | När | Krav |
 |--------|-----|------|
-| `Vanta` | Filen ändrades för mindre än `vantetidMinuter` sedan och saknar märkningen `urZip` (tjänsten har inte packat upp den) | FR-002a, US1 s7, R18 punkt 3 |
+| `Vanta` | Filen ändrades för mindre än `vantetidMinuter` sedan och har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
 | `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
