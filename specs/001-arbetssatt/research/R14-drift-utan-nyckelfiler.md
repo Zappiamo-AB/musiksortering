@@ -57,8 +57,8 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    kontrolleras. Utfört 2026-12-28 (`docs/drift.md`): allt tillåtet gick igenom, radering för
    gott gav 404 med filen kvar i papperskorgen, tömning av papperskorgen gav 403 och
    nyckelskapandet nekades av policyn. Drive svarar alltså 404, inte 403, när kontot försöker
-   radera en fil för gott. Jobbet ska inte tolka ett 404 som att en fil redan är borta.
-8. **DJ:arna** får åtkomst till *Musiksortering* genom gruppen `dj-musik@zappiamo.com`, utan
+   radera en fil för gott.
+8. **DJ:arna** får åtkomst till *Musiksortering* genom en egen DJ-grupp i Workspace, utan
    säkerhetsetikett och med externa medlemmar tillåtna, med rollen *Innehållshanterare*.
    *Bidragsgivare* ger bara läsrätt i Google Drive för datorn, som DJ:arna synkar med, och då
    kan de varken lägga filer i `Osorterat` eller skriva cue points. DJ:arna kan därmed flytta
