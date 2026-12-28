@@ -12,6 +12,12 @@ Skriv aldrig hemligheter här.
       mot publik åtkomst och versionshantering (2026-12-25, R13 punkt 2, #14)
 - [x] API:erna för lagring (båda projekten), budgetar, fakturering och Monitoring (prod), och
       ADC:s kvotprojekt satt till prod-projektet (2026-12-25, R13 punkt 3, #14)
+- [x] Organisationens policy mot nycklar för tjänstekonton kontrollerad: skapande och uppladdning
+      av nycklar är påtvingat avstängda (2026-12-27, R14 punkt 3, #15)
+- [x] Cloud Resource Manager API påslaget i båda projekten, före första `tofu apply` för
+      `infra/sortering/` (2026-12-27, R14 punkt 1, #15)
+- [x] Jobbets tjänstekonto `sortering-jobb` och API:erna för IAM och Drive skapade med OpenTofu i
+      test och prod (2026-12-27, R14 punkt 1, #15)
 
 ## 2. Domän och certifikat
 
@@ -52,8 +58,20 @@ rm infra/fakturering/fakturering.tfplan
 
 ## 5. Drive
 
-- [ ] README med texten i `docs/information-till-djs.md` i roten av den delade enheten, och en
-      påminnelse till DJ:arna om att läsa den. Skriv datumet i loggen (R10 punkt 9)
+- [x] Den delade testenheten *Musiksortering testmiljö* med mapparna `Osorterat` och `Sorterat`
+      (2026-12-27, R14 punkt 6, #15)
+- [x] Den riktiga enheten flyttad från en delad mapp i ägarens Min enhet till den delade enheten
+      *Musiksortering*, med innehållet i roten (2026-12-28, R14 punkt 5, T144, #15)
+- [x] Jobbets tjänstekonto som *Innehållshanterare* i sin miljös delade enhet (2026-12-28,
+      R14 punkt 5, #15)
+- [x] DJ-gruppen som *Innehållshanterare* i *Musiksortering*, och DJ:arna i
+      gruppen (2026-12-28, R14 punkt 8, #15). DJ:arna byter synkens källa i #79
+- [x] Provet av det förbjudna i testmiljön: test-kontot får skapa, ladda upp, flytta och lägga i
+      papperskorgen men inte radera för gott, och ingen nyckel kan skapas (2026-12-28,
+      R14 punkt 7, #15)
+- [x] README med texten i `docs/information-till-djs.md` i roten av den delade enheten
+      *Musiksortering* (2026-12-28, R10 punkt 9)
+- [ ] En påminnelse till DJ:arna om att läsa README. Skriv datumet i loggen (R10 punkt 9, #79)
 
 ## Logg
 
@@ -71,3 +89,11 @@ rm infra/fakturering/fakturering.tfplan
 | 2026-12-25 | State-bucketarna och API:erna | Claude Code | `gcloud storage buckets create … --location=europe-north2 --uniform-bucket-level-access --public-access-prevention` och `gcloud storage buckets update … --versioning`, kontrollerat med `describe`. `gcloud services enable` för `storage`, `billingbudgets`, `cloudbilling` och `monitoring`. `gcloud auth application-default set-quota-project` med prod-projektet (R13 punkt 3.4–3.5) |
 | 2026-12-25 | `opentofu/setup-opentofu@*` tillagd bland Zappiamo-AB:s tillåtna actions | ägaren, Claude Code | Listan sätts på organisationsnivå och gäller alla repon. `gh api -X PUT orgs/Zappiamo-AB/actions/permissions/selected-actions` med de tidigare mönstren och det nya, kontrollerat med `gh api`. Organisationen kräver fortfarande SHA-låsning. Utan den stoppades CI-flödet med `startup_failure` i #49 |
 | 2026-12-26 | Budgetlarmet skapat med OpenTofu | ägaren, Claude Code | Ägaren provade driftgruppens adress med ett mejl utifrån. Därefter `tofu init -backend-config=…`, `tofu plan -out=…` (2 att skapa) och `tofu apply` med den sparade planen. Kontrollerat med `gcloud billing budgets list --billing-project=…` (10 SEK, 0,5 och 1,0 av faktisk kostnad) och en tom `tofu plan`. Adressen och kontots id står bara i de lokala filerna under `infra/fakturering/` (R13 punkt 4–6) |
+| 2026-12-27 | Policyn mot nycklar kontrollerad | Claude Code | `gcloud resource-manager org-policies list --organization=…` visar `iam.disableServiceAccountKeyCreation` och `iam.disableServiceAccountKeyUpload` med `enforced: True`, i den äldre varianten. Den effektiva policyn per projekt lästes inte, eftersom det kräver Organization Policy API i projektet. Provet i R14 punkt 7 visar att den håller (R14 punkt 3) |
+| 2026-12-27 | Den delade testenheten *Musiksortering testmiljö* skapad | ägaren | I Drive, med mapparna `Osorterat` och `Sorterat`. Enhetens id står inte i repot (R14 punkt 6) |
+| 2026-12-27 | Jobbets tjänstekonto skapat med OpenTofu i test och prod | ägaren, Claude Code | ADC:s kvotprojekt sattes tillbaka till prod-projektet efter ny inloggning. Första `tofu apply` slog på API:erna men stannade med 403, eftersom providern läser `google_project_service` genom Cloud Resource Manager API. `gcloud services enable cloudresourcemanager.googleapis.com` i båda projekten, `tofu untaint` för de två API-resurserna, ny plan (1 att skapa) och `tofu apply` med den sparade planen. Kontrollerat med `gcloud iam service-accounts list`, `gcloud iam service-accounts keys list --managed-by=user` (inga nycklar) och en tom `tofu plan` i båda miljöerna. `iamcredentials.googleapis.com` slogs på automatiskt med IAM-API:t (R14 punkt 1) |
+| 2026-12-28 | Den riktiga enheten flyttad till den delade enheten *Musiksortering* | ägaren | Prod var en delad mapp i ägarens Min enhet. Ägaren, som ägde alla filer, skapade den delade enheten och flyttade innehållet till roten. Inställningen för migrering till delade enheter var redan påslagen. Den gamla mappen tas bort (T144, R14 punkt 5) |
+| 2026-12-28 | Tjänstekontona tillagda som *Innehållshanterare* | ägaren | Test-kontot i *Musiksortering testmiljö* och prod-kontot i *Musiksortering*. Drive varnade för att adresserna ligger utanför organisationen, och ägaren bekräftade utan att ändra någon inställning (R14 punkt 5) |
+| 2026-12-28 | DJ-gruppen skapad och tillagd i *Musiksortering* | ägaren | En egen grupp i Admin-konsolen, utan säkerhetsetikett och med externa medlemmar tillåtna. Först som Bidragsgivare, sedan ändrad till Innehållshanterare, eftersom Bidragsgivare bara ger läsrätt i Google Drive för datorn. Gruppens adress och DJ:arnas namn står inte i repot (R14 punkt 8) |
+| 2026-12-28 | Provet av det förbjudna i testmiljön | ägaren, Claude Code | Ägaren fick Service Account Token Creator på bara test-kontot (slog igenom efter ungefär en minut). En token för kontot med Drive-scopet och 10 minuters livstid via `generateAccessToken`, ingen nyckel. Som kontot: bara *Musiksortering testmiljö* syns bland de delade enheterna; mappen `prov-T142`, uppladdning av två påhittade textfiler, flytt och papperskorg gav 200; radering för gott gav 404 och filerna fanns kvar i papperskorgen; tömning av papperskorgen gav 403 `insufficientFilePermissions`; filens `canDelete` och enhetens `canDeleteChildren` var `false`. `gcloud iam service-accounts keys create` gav `FAILED_PRECONDITION: Key creation is not allowed on this service account`, och kontot har inga användarnycklar. Rollen togs bort, och kontots IAM-policy är tom. Filerna ligger kvar i testenhetens papperskorg (R14 punkt 7) |
+| 2026-12-28 | README i roten av *Musiksortering* | ägaren | Ett Google-dokument med texten i `docs/information-till-djs.md`. Påminnelsen till DJ:arna görs i #79 (R10 punkt 9) |

@@ -333,3 +333,49 @@ stoppar det förbjudna, och kommentaren med måtten i PR:en visar täckningen oc
 - [X] T052 `docs/grindar.md`: Vitest-raden i tabellen över adaptrar, nyckeln `krav` och
       raden för täckningsgrinden, och checklistans rad om täckning i
       `docs/uppstartschecklista.md` (R9 punkt 7)
+
+---
+
+## Phase 9: Uppstart, drift och CI-driftsättning (#63)
+
+**Mål**: jobbets tjänstekonto finns i test och prod utan nycklar, är medlem med rollen
+*Innehållshanterare* i sin miljös delade enhet, och det är provat att rollen får flytta men
+inte radera för gott och att nycklar inte kan skapas (R1, R14, constitution VI–VIII). #16 och
+#17 lägger sina uppgifter i den här fasen när de påbörjas.
+
+**Klart när** (#15): `make check` kör proven för `infra/sortering/` lokalt och i CI,
+tjänstekontot är skapat med `tofu apply` i båda miljöerna, engångsstegen och provet står med
+datum och vem i `docs/drift.md`, och raden "Drift utan nyckelfiler" i
+`docs/uppstartschecklista.md` är avbockad.
+
+Ägarens beslut (2026-12-27): `infra/sortering/` skapas nu och T064 bygger vidare på den,
+policyn kontrolleras och loggas men skrivs inte som kod, rollen *Innehållshanterare* godtas
+trots att den får lägga i papperskorgen, och den delade testenheten skapas i #15 (R14).
+
+- [ ] T138 Beslut R14 i `specs/001-arbetssatt/research/R14-drift-utan-nyckelfiler.md`, en rad i
+      `research.md`, och T061 och T064 i `specs/002-sortering/tasks.md` hänvisar till att
+      modulen och kontot finns (#15)
+- [ ] T139 Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: tjänstekontot
+      `sortering-jobb` i miljöns projekt, och `iam.googleapis.com` och `drive.googleapis.com`
+      påslagna utan att stängas av vid `destroy` och före kontot (R14 punkt 1), och ett prov i `tests/unit/` som visar att ingen fil under
+      `infra/` har resursen `google_service_account_key` och att provet blir rött på en
+      påhittad modul som har den (R14 punkt 1 och 2). Proven är röda innan T140 (#15)
+- [ ] T140 Rotmodulen `infra/sortering/` med låsta versioner och `.terraform.lock.hcl`, en
+      backend per miljö och exempelfilerna för variablerna och backenden utan riktiga värden
+      (R13 punkt 1 och 6, R14 punkt 1). Huvudagenten skriver modulen (undantaget för
+      infrastruktur som kod) (#15)
+- [ ] T141 Engångsstegen efter ägarens ja, i `docs/drift.md`, avsnitt 1 och 5, med datum och
+      vem, utan id:
+      policyn kontrollerad (R14 punkt 3), `tofu apply` i test och prod, och kontona tillagda
+      som *Innehållshanterare* i *Musiksortering testmiljö* och i den riktiga enheten, med vad
+      Drive krävde för externa medlemmar (R14 punkt 5 och 6) (#15)
+- [ ] T142 Provet i R14 punkt 7 i testmiljön efter ägarens ja, loggat i `docs/drift.md`: mapp,
+      uppladdning, flytt och papperskorg tillåtna, radering för gott och en ny nyckel nekade,
+      och den tillfälliga rollen borttagen och kontrollerad (#15)
+- [ ] T143 Raden "Drift utan nyckelfiler" i `docs/uppstartschecklista.md` avbockad med datum,
+      "Inte kontrollerat" i R22 i spec 002 och raden om den delade enheten i
+      `specs/002-sortering/contracts/jobbet.md` uppdaterade med rollen och provet (R14 punkt 4) (#15)
+- [ ] T144 Den riktiga enheten flyttad från en delad mapp i ägarens Min enhet till en delad enhet,
+      DJ-gruppens roll satt, README i roten och stegen loggade i `docs/drift.md`. Påminnelsen
+      till DJ:arna om README och kontrollen av mapparna mot `contracts/jobbet.md` hör till #79
+      (R14 punkt 5 och 8, R10 punkt 9, ägarens önskemål 2026-12-28) (#15)

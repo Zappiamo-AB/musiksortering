@@ -44,6 +44,6 @@ Den raderar aldrig något, flyttar aldrig något ur Sorterat, `Manuell hantering
 
 | Var | Behörighet | Varför |
 |-----|------------|--------|
-| Den delade enheten | Medlem med den lägsta roll som får flytta, ladda upp och skapa mappar (kontrolleras i #15) | Sorteringen |
+| Den delade enheten | Medlem med rollen *Innehållshanterare*, den lägsta roll som får flytta. Den får lägga i papperskorgen men inte radera för gott, provat i #15 (R14 i 001-arbetssatt) | Sorteringen |
 | Jobbet i Cloud Run | `run.executions.list` | Kontrollen av pågående körningar (R15 punkt 4) |
 | Projektet | Ingen roll för loggar | Cloud Run skickar standard ut till Cloud Logging |

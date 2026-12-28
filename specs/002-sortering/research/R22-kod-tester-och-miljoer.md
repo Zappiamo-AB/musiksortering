@@ -50,5 +50,7 @@ Del av [research för 002-sortering](../research.md). Constitution II, IV och VI
    delade enheterna med rollen *Innehållshanterare*, som får flytta filer men inte radera dem
    för gott.
 
-**Inte kontrollerat**: att rollen *Innehållshanterare* i en delad enhet räcker för att flytta,
-ladda upp och skapa mappar men inte för att radera för gott. Det kontrolleras i #15.
+**Kontrollerat i #15** (2026-12-28, R14 punkt 7 i 001-arbetssatt): rollen *Innehållshanterare*
+räcker för att skapa mappar, ladda upp och flytta, och den får lägga i papperskorgen men inte
+radera för gott. Den delade enheten för prod heter *Musiksortering* och den för test
+*Musiksortering testmiljö*.
