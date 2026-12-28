@@ -10,12 +10,14 @@
 # nyckel (R15 punkt 4). Poolens villkor släpper bara igenom main i det här repot och i rätt miljö
 # (R15 punkt 5), och miljöerna test och prod får bara användas av main (R15 punkt 6).
 #
-# Varje GitHub-miljö har samma variabler, med värdena för sitt projekt (R15 punkt 6):
+# Varje GitHub-miljö har samma miljöhemligheter, med värdena för sitt projekt (R15 punkt 6):
 # - GCP_WIF_PROVIDER: providerns fullständiga namn i miljöns pool för federerade identiteter.
 # - GCP_CI_KONTO: adressen till kontot sortering-ci.
 # - GCP_PROJEKT: id för miljöns GCP-projekt.
 # - GCP_STATE_BUCKET: miljöns state-bucket.
-# Inga värden står i repot (R7 punkt 3).
+# De är identifierare och ger ingen åtkomst, men loggen är publik och GitHub maskerar bara
+# hemligheter. Projektets nummer finns bara inne i providerns namn, så första steget i varje jobb
+# maskerar det för sig. Inga värden står i repot (R7 punkt 3).
 #
 # Inget pull_request eller pull_request_target: koden i en PR får aldrig en token (R7 punkt 5).
 # Utcheckningarna sparar inte jobbets token i .git/config, där koden som jobbet kör kan läsa den.
@@ -48,9 +50,21 @@ jobs:
         working-directory: infra/sortering
     env:
       TF_IN_AUTOMATION: "1"
-      PROJEKT: ${{ vars.GCP_PROJEKT }}
-      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+      PROJEKT: ${{ secrets.GCP_PROJEKT }}
+      STATE_BUCKET: ${{ secrets.GCP_STATE_BUCKET }}
     steps:
+      # Först av allt, så att inget steg hinner skriva ut numret. Stannar om det inte går att läsa.
+      - name: Maskera projektets nummer
+        # Katalogen infra/sortering finns inte före utcheckningen.
+        working-directory: ${{ github.workspace }}
+        env:
+          PROVIDERN: ${{ secrets.GCP_WIF_PROVIDER }}
+        run: |
+          if [[ ! "$PROVIDERN" =~ ^projects/([0-9]+)/ ]]; then
+            echo "::error::GCP_WIF_PROVIDER saknas eller har inte formen projects/<nummer>/..."
+            exit 1
+          fi
+          echo "::add-mask::${BASH_REMATCH[1]}"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -62,8 +76,8 @@ jobs:
           tofu_wrapper: false
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_CI_KONTO }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CI_KONTO }}
       # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
       - name: tofu init
         run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
@@ -86,9 +100,21 @@ jobs:
         working-directory: infra/sortering
     env:
       TF_IN_AUTOMATION: "1"
-      PROJEKT: ${{ vars.GCP_PROJEKT }}
-      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+      PROJEKT: ${{ secrets.GCP_PROJEKT }}
+      STATE_BUCKET: ${{ secrets.GCP_STATE_BUCKET }}
     steps:
+      # Först av allt, så att inget steg hinner skriva ut numret. Stannar om det inte går att läsa.
+      - name: Maskera projektets nummer
+        # Katalogen infra/sortering finns inte före utcheckningen.
+        working-directory: ${{ github.workspace }}
+        env:
+          PROVIDERN: ${{ secrets.GCP_WIF_PROVIDER }}
+        run: |
+          if [[ ! "$PROVIDERN" =~ ^projects/([0-9]+)/ ]]; then
+            echo "::error::GCP_WIF_PROVIDER saknas eller har inte formen projects/<nummer>/..."
+            exit 1
+          fi
+          echo "::add-mask::${BASH_REMATCH[1]}"
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -100,8 +126,8 @@ jobs:
           tofu_wrapper: false
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_CI_KONTO }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CI_KONTO }}
       # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
       - name: tofu init
         run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
