@@ -51,9 +51,9 @@ val. R1 bestämmer regionen och att loggarnas förvalda plats sätts innan proje
    inte har något provmejl för mejlkanaler.
 6. **Miljöns id ligger aldrig i repot**: organisationens, faktureringskontots och projektens id,
    bucketnamnen och gruppadressen läses från lokala filer som git ignorerar (`*.tfvars` och
-   `*.backend.hcl` under `infra/`), och i CI från miljöhemligheter (R15 punkt 6). En sparad plan
-   (`*.tfplan` under `infra/`) innehåller samma värden i klartext och ignoreras också. Ett
-   prov visar att git ignorerar filerna.
+   `*.backend.hcl` under `infra/`). I CI läses projektets id och state-bucketen från
+   miljöhemligheter (R15 punkt 6). En sparad plan (`*.tfplan` under `infra/`) innehåller samma
+   värden i klartext och ignoreras också. Ett prov visar att git ignorerar filerna.
 7. **Prov**: `make check` kör `tofu fmt -check`, `tofu validate` och `tofu test` med en
    mockad provider, så att CI inte behöver nå GCP. Testerna kontrollerar budgetens belopp,
    gränser, filter och kanal. De ligger i `tests/infra/fakturering/`, som är testskrivarens
