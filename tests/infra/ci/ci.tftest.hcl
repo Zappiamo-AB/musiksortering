@@ -11,6 +11,10 @@
 # (R15 punkt 10). Att inget annat står i villkoret prövas för sig, så att utvärderingen
 # täcker hela villkoret.
 #
+# Villkoret på state-bucketen (R15 punkt 7) prövas på samma sätt: det ska bestå av
+# `resource.type == "<typ>"` och `resource.name.startsWith("<början>")` förenade med `||`, och
+# delarna prövas mot påhittade resursnamn i Cloud Storage.
+#
 # Att kontot bara har rollerna i R15 punkt 7 prövas i tests/unit/test_infra_ci.py, eftersom ett
 # prov här bara ser de resurser det nämner.
 
@@ -77,6 +81,33 @@ variables {
       repository_id       = "222222"
       ref                 = "refs/heads/main"
       environment         = "prod"
+    }
+  }
+
+  # En del av villkoret på state-bucketen: resursens typ eller namnets början, och värdet.
+  bucketdel = "resource\\.(type|name)(?:\\s*==\\s*|\\.startsWith\\()\\s*\"([^\"]*)\"\\s*\\)?"
+
+  # Påhittade resurser i Cloud Storage som villkoret på state-bucketen prövas mot (R15 punkt 7).
+  resurser_i_test_bucketen = {
+    bucketen = {
+      type = "storage.googleapis.com/Bucket"
+      name = "projects/_/buckets/exempel-test-tfstate"
+    }
+    objekt_under_sortering = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/sortering/default.tfstate"
+    }
+    objekt_under_ci = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/ci/default.tfstate"
+    }
+    objekt_under_fakturering = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/fakturering/default.tfstate"
+    }
+    objekt_i_annan_bucket = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-annan/objects/sortering/default.tfstate"
     }
   }
 
@@ -273,5 +304,58 @@ run "kontot_far_serviceaccountviewer_och_serviceusageconsumer_pa_projektet" {
       bindning.project == "exempel-test" && bindning.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
     ])
     error_message = "Rollerna på projektet ska ges till kontot sortering-ci i miljöns projekt (R15 punkt 7)."
+  }
+}
+
+run "rollen_pa_state_bucketen_har_villkoret_for_sortering_i_test" {
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).title, "") != ""
+    error_message = "Rollen på state-bucketen ska ha ett villkor med en titel (R15 punkt 7)."
+  }
+
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "") == "resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/exempel-test-tfstate/objects/sortering/\")"
+    error_message = "Villkoret på state-bucketen ska vara uttrycket i R15 punkt 7 med miljöns state-bucket."
+  }
+}
+
+run "rollen_pa_state_bucketen_har_villkoret_for_sortering_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "") == "resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/exempel-prod-tfstate/objects/sortering/\")"
+    error_message = "Villkoret på state-bucketen i prod ska vara uttrycket i R15 punkt 7 med prods state-bucket."
+  }
+}
+
+run "villkoret_pa_state_bucketen_bestar_bara_av_typen_och_namnets_borjan_forenade_med_eller" {
+  assert {
+    condition = replace(
+      replace(try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "saknas"), "/${var.bucketdel}/", ""),
+      "/[\\s|]/", ""
+    ) == ""
+    error_message = "Villkoret på state-bucketen ska bara bestå av resource.type == och resource.name.startsWith förenade med ||, så att provet täcker hela villkoret (R15 punkt 7)."
+  }
+}
+
+run "villkoret_pa_state_bucketen_slapper_bara_igenom_bucketen_och_objekt_under_sortering" {
+  assert {
+    condition = {
+      for fall, resurs in var.resurser_i_test_bucketen : fall => anytrue([
+        for del in regexall(var.bucketdel, try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "")) :
+        del[0] == "type" ? resurs.type == del[1] : startswith(resurs.name, del[1])
+      ])
+      } == {
+      bucketen                 = true
+      objekt_under_sortering   = true
+      objekt_under_ci          = false
+      objekt_under_fakturering = false
+      objekt_i_annan_bucket    = false
+    }
+    error_message = "Villkoret på state-bucketen ska släppa igenom bucketen och objekt under sortering/, men inte objekt under ci/ eller fakturering/ eller objekt i en annan bucket (R15 punkt 7)."
   }
 }
