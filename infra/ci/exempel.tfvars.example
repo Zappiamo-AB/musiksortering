@@ -1,0 +1,7 @@
+# Kopiera till test.tfvars eller prod.tfvars och fyll i miljöns värden. Filerna ignoreras av git.
+# Organisationens och repots id: gh api repos/<ägare>/<repo> --jq '.owner.id, .id'
+projekt            = "exempel-test"
+miljo              = "test"
+organisationens_id = "111111"
+repots_id          = "222222"
+state_bucket       = "exempel-test-tfstate"

@@ -1,0 +1,89 @@
+# Identiteten som CI driftsätter med: en pool för GitHubs token, låst till repot, main och
+# miljön, och kontot sortering-ci som CI tar identiteten för. Bara ägaren kör den här modulen,
+# så att CI aldrig får rätten att ändra IAM (R15 punkt 2–5 och 7).
+
+locals {
+  # Security Token Service byter GitHubs token, Service Account Credentials ger kontots
+  # token (R15 punkt 3). IAM och Cloud Resource Manager är redan påslagna (R14).
+  api = toset(["sts.googleapis.com", "iamcredentials.googleapis.com"])
+
+  # Varje claim i villkoret, med det värde som släpps igenom. Bara likheter förenade med &&,
+  # med de numeriska id:na i stället för namnen (R15 punkt 5).
+  villkor = {
+    repository_owner_id = var.organisationens_id
+    repository_id       = var.repots_id
+    ref                 = "refs/heads/main"
+    environment         = var.miljo
+  }
+
+  # Kontots roller för en apply utan ändringar av infra/sortering/ (R15 punkt 7).
+  projektroller = toset(["roles/iam.serviceAccountViewer", "roles/serviceusage.serviceUsageConsumer"])
+}
+
+resource "google_project_service" "api" {
+  for_each = local.api
+
+  project = var.projekt
+  service = each.value
+
+  # Andra resurser i projektet kan bero på API:erna (R15 punkt 3, R14 punkt 1).
+  disable_on_destroy = false
+}
+
+resource "google_iam_workload_identity_pool" "github" {
+  project                   = var.projekt
+  workload_identity_pool_id = "github"
+  display_name              = "GitHub Actions"
+  description               = "Token från GitHub Actions för driftsättningen (R15)."
+
+  depends_on = [google_project_service.api]
+}
+
+resource "google_iam_workload_identity_pool_provider" "github" {
+  project                            = var.projekt
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github"
+  display_name                       = "GitHub"
+
+  attribute_mapping = merge(
+    { "google.subject" = "assertion.sub" },
+    { for claim in keys(local.villkor) : "attribute.${claim}" => "assertion.${claim}" },
+  )
+
+  attribute_condition = join(" && ", [
+    for claim, varde in local.villkor : "assertion.${claim} == '${varde}'"
+  ])
+
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
+resource "google_service_account" "ci" {
+  project      = var.projekt
+  account_id   = "sortering-ci"
+  display_name = "Musiksorteringens driftsättning"
+  description  = "CI tar kontots identitet via poolen github. Inga nycklar (R15 punkt 4)."
+}
+
+# Den federerade identiteten får bara ta kontots identitet, och bara för repot (R15 punkt 4 och 5).
+resource "google_service_account_iam_member" "federerad" {
+  service_account_id = google_service_account.ci.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.repots_id}"
+}
+
+# Tillståndet och låset för infra/sortering/ (R15 punkt 7).
+resource "google_storage_bucket_iam_member" "tillstand" {
+  bucket = var.state_bucket
+  role   = "roles/storage.objectAdmin"
+  member = google_service_account.ci.member
+}
+
+resource "google_project_iam_member" "roll" {
+  for_each = local.projektroller
+
+  project = var.projekt
+  role    = each.value
+  member  = google_service_account.ci.member
+}

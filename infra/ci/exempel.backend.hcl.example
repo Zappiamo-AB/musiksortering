@@ -1,0 +1,2 @@
+# Kopiera till test.backend.hcl eller prod.backend.hcl och fyll i miljöns state-bucket.
+bucket = "exempel-test-tfstate"
