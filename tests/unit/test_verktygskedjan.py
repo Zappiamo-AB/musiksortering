@@ -1,11 +1,13 @@
 """`make check` blir röd vid varje sorts fel i TypeScript-koden, vid en okörd gren i
-domänlagret och vid en Vitest-märkning som inte stämmer med namnet, och `make e2e` mäter
-täckningen (T001, T048, R9 punkt 7, constitution II).
+domänlagret och vid en Vitest-märkning som inte stämmer med namnet, `make typkontroll` fäller
+syntax som Node inte kan ta bort, och `make e2e` mäter täckningen (T001, T048, T059, R9 punkt 7,
+R22 punkt 3 i 002-sortering, constitution II).
 
 Proven kör `make check` i en tillfällig kopia av projektet. Kopian har repots filer utom
-`tests/`, en symbolisk länk till repots `node_modules` (inga paket hämtas under provet) och
-ett enda fel. I `tests/unit/` finns bara felet och ett tomt Python-prov, så att hookarnas
-Python-prov i `make check` inte kör de här proven en gång till.
+`tests/`, `src/` och täckningens baslinje, som hör ihop med `src/`, en symbolisk länk till
+repots `node_modules` (inga paket hämtas under provet) och ett enda fel. I `tests/unit/` finns
+bara felet och ett tomt Python-prov, så att hookarnas Python-prov i `make check` inte kör de
+här proven en gång till.
 
 Proven förutsätter:
 
@@ -29,6 +31,8 @@ REPOT = Path(__file__).resolve().parents[2]
 # Sekunder. Marginal över de totala gränserna för testkommandona som `make check` (test och
 # pythonprov) och `make e2e` kör (R9 punkt 5). Formateringen, typkontrollen och lint saknar gräns.
 KONTROLLENS_GRANS = 600
+# Det som inte följer med till kopian: proven, projektets egen kod med sin täckning, och paketen.
+UTANFOR_KOPIAN = ("tests/", "src/", "config/tackning-baslinje.json", "node_modules/")
 
 
 @dataclass(frozen=True)
@@ -60,7 +64,7 @@ def _forutsattningarna() -> None:
 
 
 def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom proven och paketen."""
+    """Repots filer som git känner till eller inte ignorerar, utom UTANFOR_KOPIAN."""
     filer = subprocess.run(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
         cwd=REPOT,
@@ -68,7 +72,7 @@ def _projektets_filer() -> list[str]:
         text=True,
         check=True,
     ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(("tests/", "node_modules/"))]
+    return [fil for fil in filer if not fil.startswith(UTANFOR_KOPIAN)]
 
 
 def _kopiera(kopia: Path) -> None:
@@ -125,6 +129,37 @@ def test_make_check_blir_rod_vid_felet(tmp_path: Path, fel: Fel) -> None:
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
     assert fel.kannetecken in utskrift, utskrift
+
+
+# --- Typkontrollen fäller det som Node inte kan köra direkt (T059, R22 punkt 3) ------------
+
+ENUM = Fel(
+    "src/bibliotek/doman/lage.ts",
+    'export enum Lage {\n  Pa = "pa",\n  Av = "av",\n}\n',
+    "TS1294",
+)
+IMPORT_MED_TS = {
+    "src/bibliotek/doman/ett.ts": "export const ett = 1;\n",
+    "src/bibliotek/doman/tva.ts": 'import { ett } from "./ett.ts";\n\n'
+    "export const tva: number = ett + 1;\n",
+}
+
+
+def test_make_typkontroll_faller_ett_enum(tmp_path: Path) -> None:
+    _projekt_med(tmp_path, ENUM)
+    svar = _make(tmp_path, "typkontroll")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert ENUM.kannetecken in utskrift, utskrift
+
+
+def test_make_typkontroll_godtar_en_import_med_andelsen_ts(tmp_path: Path) -> None:
+    _forutsattningarna()
+    _kopiera(tmp_path)
+    for fil, text in IMPORT_MED_TS.items():
+        skriv(tmp_path, fil, text)
+    svar = _make(tmp_path, "typkontroll")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
 def _projekt_med_tom_e2e(kopia: Path) -> None:
