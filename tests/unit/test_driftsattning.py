@@ -116,7 +116,7 @@ def test_korningarna_ligger_i_en_concurrency_grupp_som_inte_avbryts() -> None:
 def test_varje_jobb_har_timeout_minutes() -> None:
     utan = [namn for namn, jobb in _jobben().items() if "timeout-minutes" not in jobb]
     assert _jobben(), "driftsatt.yml har inga jobb"
-    assert not utan, f"jobben {utan} saknar timeout-minutes (constitution II, R15 punkt 8)"
+    assert not utan, f"jobben {utan} saknar timeout-minutes (R15 punkt 8)"
 
 
 def test_alla_actions_ar_lasta_till_en_commit() -> None:

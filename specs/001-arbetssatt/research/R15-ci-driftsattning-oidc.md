@@ -63,7 +63,8 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    `cancel-in-progress`, så att två `apply` aldrig krockar och en påbörjad körning inte
    avbryts. Gruppen håller bara en väntande körning, och en nyare ersätter den: den senaste
    `main` driftsätts alltid, men inte varje commit. Jobbet `test` kör före `prod`, och varje
-   jobb har `timeout-minutes` (constitution II). Bara de jobben har `id-token: write`. Inget `pull_request` eller
+   jobb har `timeout-minutes`, så att en `apply` som hänger inte håller låset i state-bucketen och
+   blockerar nästa driftsättning. Bara de jobben har `id-token: write`. Inget `pull_request` eller
    `pull_request_target` (R7 punkt 5). Alla actions är SHA-låsta (organisationens krav), bland
    dem `google-github-actions/auth` v3.1.0 (`9f7340860df7cdfaba9f643d21e26ff0024a5e77`), och
    OpenTofu är låst till samma version som i `ci.yml`. Utcheckningen sparar inte jobbets token.
