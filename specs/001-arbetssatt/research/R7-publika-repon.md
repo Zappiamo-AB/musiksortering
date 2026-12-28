@@ -9,9 +9,11 @@ Del av [research för 001-arbetssatt](../research.md).
 2. Repot innehåller bara kod, specar, dokumentation och påhittade testdata. Riktiga
    personuppgifter, användarnas data, utdrag ur produktionen, loggar och körplaner ligger i
    molnet eller i Drive, aldrig i git, i en issue eller i en PR.
-3. Miljöns identifierare (molnprojekt, tjänstekonton, mapp- och resurs-id) står i repo-variabler
-   eller i molnets konfiguration, inte i koden. De är inga hemligheter, men repot behöver inte
-   visa dem.
+3. Miljöns identifierare (molnprojekt, tjänstekonton, mapp- och resurs-id) står i variabler,
+   i miljöhemligheter eller i molnets konfiguration, inte i koden. De är inga hemligheter, men
+   repot behöver inte visa dem. Loggarna från Actions är också publika, och GitHub maskerar bara
+   hemligheter. En identifierare som ett arbetsflöde använder är därför en miljöhemlighet
+   (ägarens beslut 2026-12-28, #85, R15 punkt 6).
 4. Den federerade identiteten för CI (OIDC) är låst till repot och till `main` för driftsättning.
    Utan villkoret kan arbetsflöden i andra repon få en token för projektets moln.
 5. Inget arbetsflöde kör kod från en PR med hemligheter eller skrivrätt. `pull_request_target`

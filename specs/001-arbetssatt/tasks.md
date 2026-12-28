@@ -426,3 +426,24 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       borttagna (#16)
 - [X] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum
       (#16)
+
+**Klart när** (#85): `make check` kör proven för maskeringen, en ny logg från `driftsatt.yml`
+visar inte miljöns identifierare, och variablerna och de gamla loggarna är borttagna med datum
+och vem i `docs/drift.md`.
+
+Ägarens beslut (2026-12-28): #85 tas före #17. Hemligheterna läggs in av ägaren före mergen,
+variablerna tas bort först när en driftsättning har gått igenom, projektets nummer maskeras i
+ett eget steg, och loggarna från de tre körningarna före #85 raderas när den nya loggen är
+kontrollerad (R7 punkt 3, R15 punkt 6).
+
+- [ ] T154 Prov i `tests/unit/test_driftsattning.py`: `driftsatt.yml` läser inga `vars`, och
+      jobben `test` och `prod` läser alla fyra identifierarna ur `secrets`. Första steget i båda
+      jobben maskerar projektets nummer med `::add-mask::` före alla andra steg. Provet kör
+      stegets skript med ett påhittat providernamn: rätt nummer maskeras, och ett tomt eller
+      felformat namn stoppar jobbet utan att värdet skrivs ut (R15 punkt 6).
+      Proven är röda innan T155 (#85)
+- [ ] T155 `.github/workflows/driftsatt.yml` med miljöhemligheterna och steget som maskerar
+      projektets nummer, i `test` och `prod` (R15 punkt 6) (#85)
+- [ ] T156 Efter mergen, loggat i `docs/drift.md`, avsnitt 3: den nya loggen kontrollerad utan
+      att värdena skrivs ut, de fyra variablerna borttagna i båda miljöerna och loggarna från de
+      tre körningarna före #85 raderade (R15 punkt 6) (#85)
