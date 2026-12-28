@@ -54,7 +54,10 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    token skapas en mapp i den delade testenheten, en påhittad fil laddas upp och flyttas och
    läggs i papperskorgen, och därefter ska ett försök att radera den för gott nekas. Ett försök
    att skapa en nyckel för kontot ska nekas av policyn. Efteråt tas rollen bort, och det
-   kontrolleras.
+   kontrolleras. Utfört 2026-12-28 (`docs/drift.md`): allt tillåtet gick igenom, radering för
+   gott gav 404 med filen kvar i papperskorgen, tömning av papperskorgen gav 403 och
+   nyckelskapandet nekades av policyn. Drive svarar alltså 404, inte 403, när kontot försöker
+   radera en fil för gott. Jobbet ska inte tolka ett 404 som att en fil redan är borta.
 8. **DJ:arna** får åtkomst till *Musiksortering* genom gruppen `dj-musik@zappiamo.com`, utan
    säkerhetsetikett och med externa medlemmar tillåtna, med rollen *Innehållshanterare*.
    *Bidragsgivare* ger bara läsrätt i Google Drive för datorn, som DJ:arna synkar med, och då
@@ -90,7 +93,6 @@ Underlag, kontrollerat 2026-12-27:
   att begära där. Dokumentationen för Cloud Run säger det inte. Prövas med det driftsatta
   jobbet i #17. Provet i punkt 7 begär scopet för Drive vid impersoneringen och prövar därför
   bara rollen, inte Cloud Run.
-- Om Drive godtar en token för tjänstekontot med scopet för Drive. Det visar provet i punkt 7.
 
 **Motivering**: Ett tjänstekonto knutet till resursen har inga hemligheter att läcka eller
 rotera. Medlemskap i en delad enhet begränsar åtkomsten till just den enheten, medan
