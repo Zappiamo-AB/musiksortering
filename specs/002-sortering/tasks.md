@@ -194,7 +194,8 @@ begrepp står i `docs/doman/ordlista.md`.
 - [ ] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
       Prettiers formatkontroll omfattar dem (plan.md, *Ändringar i verktygen*). `Dockerfile` kopierar
-      `config/sortering/` till containern (R22 punkt 4)
+      `config/sortering/` till containern (R22 punkt 4), och en `.dockerignore` utesluter allt
+      utom det som `Dockerfile` kopierar, med prov (agentgranskningen av #83)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
       `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
       `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
