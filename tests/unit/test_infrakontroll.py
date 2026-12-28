@@ -6,12 +6,17 @@ inte ignorerar, utom `tests/` och `node_modules/`, och proven i `tests/infra/`. 
 `infra/fakturering/.terraform` i repot länkas den in, så att inget behöver hämtas.
 
 Provet förutsätter att `tofu` finns i PATH.
+
+Proven för `infra/<modul>` ligger i `tests/infra/<modul>`, och `make infrakontroll` kör dem bara
+när `infra/<modul>` har `.tf`-filer. Ett prov kontrollerar att målet kör varje katalog under
+`tests/infra/`, så att prov för en rotmodul som saknas inte hoppas över utan att det syns (T146).
 """
 
 import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
@@ -96,3 +101,18 @@ def test_make_check_kor_infrakontroll() -> None:
     check = _torrkorning("check")
     saknas = [rad for rad in infrakontroll if rad not in check]
     assert not saknas, f"make check kör inte {saknas}"
+
+
+def _infraproven() -> list[str]:
+    """Katalogerna under `tests/infra/` som har prov för `tofu test`."""
+    kataloger = {fil.parent for fil in (REPOT / "tests/infra").glob("*/*.tftest.hcl")}
+    return sorted(katalog.name for katalog in kataloger)
+
+
+@pytest.mark.parametrize("modul", _infraproven())
+def test_make_infrakontroll_kor_proven_i_varje_katalog_under_tests_infra(modul: str) -> None:
+    kommandona = "\n".join(_torrkorning("infrakontroll"))
+    assert f"-test-directory=../../tests/infra/{modul}" in kommandona, (
+        f"make infrakontroll kör inte proven i tests/infra/{modul}: "
+        f"infra/{modul} saknas eller har inga .tf-filer (R13 punkt 7)"
+    )
