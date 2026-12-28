@@ -8,6 +8,8 @@ argumenten i Cloud Run ersätter `CMD` men inte `ENTRYPOINT`. Kommandot måste d
 Steget i `ci.yml` körs på riktigt med en påhittad `docker` först i PATH. Den skriver sina
 argument i en fil och avslutar `docker run` med den slutkod som provet väljer. Då syns det att
 steget fallerar när containern gör det, och att inget publiceras.
+
+`dependabot.yml` bevakar basbilden med samma inställningar som `github-actions`.
 """
 
 from __future__ import annotations
@@ -79,6 +81,29 @@ def test_containern_innehaller_src_och_inget_utover_det_som_jobbet_behover() -> 
 def test_containern_kor_kommandot_sa_att_prov_gar_att_lagga_till() -> None:
     assert [json.loads(rad) for rad in _instruktionerna("ENTRYPOINT")] == [KOMMANDOT]
     assert _instruktionerna("CMD") in ([], ["[]"])
+
+
+def test_containern_kor_som_anvandaren_node_utan_root() -> None:
+    assert _instruktionerna("USER")[-1:] == ["node"]
+
+
+# --- Basbilden i dependabot.yml (T152) ---------------------------------------------------
+
+
+def _bevakningen(ekosystemet: str) -> dict[str, Any]:
+    """Den enda bevakningen av ekosystemet i `.github/dependabot.yml`."""
+    installningen = yaml.safe_load((REPOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
+    traffar = [b for b in installningen["updates"] if b["package-ecosystem"] == ekosystemet]
+    assert len(traffar) == 1, f"dependabot.yml har {len(traffar)} bevakningar av {ekosystemet}"
+    return traffar[0]
+
+
+def test_dependabot_bevakar_basbilden_med_samma_vantetid_och_sparr_som_github_actions() -> None:
+    basbilden = _bevakningen("docker")
+    assert basbilden["directory"] == "/"
+    assert basbilden["schedule"]["interval"] == "weekly"
+    assert basbilden["cooldown"] == {"default-days": 7}
+    assert basbilden["ignore"] == _bevakningen("github-actions")["ignore"]
 
 
 # --- Steget i ci.yml som bygger och kör containern (T152) --------------------------------
