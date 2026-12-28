@@ -73,11 +73,19 @@ resource "google_service_account_iam_member" "federerad" {
   member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.repots_id}"
 }
 
-# Tillståndet och låset för infra/sortering/ (R15 punkt 7).
+# Tillståndet och låset för infra/sortering/, och bara det (R15 punkt 7). Bucketen har också
+# tillståndet för infra/ci/ och, i prod, för infra/fakturering/. Listningen ges på bucketens nivå
+# och kan inte begränsas till ett prefix, så CI ser namnen men inte innehållet.
 resource "google_storage_bucket_iam_member" "tillstand" {
   bucket = var.state_bucket
   role   = "roles/storage.objectAdmin"
   member = google_service_account.ci.member
+
+  condition {
+    title       = "bara-sortering"
+    description = "Listning i bucketen, och läsa och skriva bara under sortering/ (R15 punkt 7)."
+    expression  = "resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/${var.state_bucket}/objects/sortering/\")"
+  }
 }
 
 resource "google_project_iam_member" "roll" {
