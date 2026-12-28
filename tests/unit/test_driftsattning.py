@@ -32,8 +32,13 @@ MILJOJOBBEN = {"test": "test", "prod": "prod"}
 SHA_LAST = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 AUTH = "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77"
 TOFU_VERSION = re.compile(r"^\s*tofu_version: (.+)$", re.MULTILINE)
-IDENTIFIERARNA = {"GCP_WIF_PROVIDER", "GCP_CI_KONTO", "GCP_PROJEKT", "GCP_STATE_BUCKET"}
-HEMLIGHET = re.compile(r"\bsecrets\.(\w+)")
+# Var jobbet använder varje identifierare, och uttrycket som ska stå där (R15 punkt 6).
+IDENTIFIERARNA = {
+    "workload_identity_provider": "${{ secrets.GCP_WIF_PROVIDER }}",
+    "service_account": "${{ secrets.GCP_CI_KONTO }}",
+    "PROJEKT": "${{ secrets.GCP_PROJEKT }}",
+    "STATE_BUCKET": "${{ secrets.GCP_STATE_BUCKET }}",
+}
 VARIABEL = re.compile(r"\bvars\s*[.\[)]")
 PROVIDERN = re.compile(r"^\$\{\{\s*secrets\.GCP_WIF_PROVIDER\s*\}\}$")
 MASKERING = "::add-mask::"
@@ -100,6 +105,13 @@ def _miljon(jobb: dict[str, Any]) -> Any:
 def _behoven(jobb: dict[str, Any]) -> list[str]:
     behov = jobb.get("needs") or []
     return [behov] if isinstance(behov, str) else list(behov)
+
+
+def _inloggningen(jobbet: str) -> dict[str, Any]:
+    stegen = _stegen(_jobben().get(jobbet, {}))
+    inloggningarna = [steg for steg in stegen if steg.get("uses") == AUTH]
+    assert len(inloggningarna) == 1, f"jobbet {jobbet} har {len(inloggningarna)} inloggningar"
+    return inloggningarna[0].get("with", {})
 
 
 def _maskeringssteget(jobbet: str) -> dict[str, Any]:
@@ -233,10 +245,11 @@ def test_arbetsflodet_laser_inga_variabler() -> None:
 
 
 @pytest.mark.parametrize("jobbet", MILJOJOBBEN)
-def test_jobben_laser_alla_identifierare_ur_miljohemligheterna(jobbet: str) -> None:
-    lasta = set(HEMLIGHET.findall(json.dumps(_jobben().get(jobbet, {}))))
-    saknas = sorted(IDENTIFIERARNA - lasta)
-    assert not saknas, f"jobbet {jobbet} läser inte {saknas} ur secrets (R15 punkt 6)"
+def test_inloggningen_och_jobbets_env_laser_ratt_miljohemlighet(jobbet: str) -> None:
+    varden = {**_jobben()[jobbet].get("env", {}), **_inloggningen(jobbet)}
+    # Bara namnen skrivs ut: ett värde i klartext ska inte hamna i den publika loggen från CI.
+    fel = [namn for namn, uttrycket in IDENTIFIERARNA.items() if varden.get(namn) != uttrycket]
+    assert not fel, f"jobbet {jobbet} läser inte {fel} ur rätt hemlighet (R15 punkt 6)"
 
 
 @pytest.mark.parametrize("jobbet", MILJOJOBBEN)
