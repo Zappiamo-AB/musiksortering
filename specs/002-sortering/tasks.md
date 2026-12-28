@@ -39,8 +39,9 @@ OIDC) och #17 (testmiljö och röktest). Deras egna uppgifter skrivs i
 jobbets del av kedjan.
 
 **Två PR:er** (ägarens beslut 2026-12-28, undantag från en PR per fas): PR A har T059, T060,
-T062, T063, T066, T152 och T153 och byggs medan #16 och #17 pågår. Den mergas inte förrän #16
-och #17 är klara (constitution VI). PR B har T061, T064, T065 och T067.
+T062, T063, T066, T152 och T153 och mergas när #16 är klar, eftersom kedjan då är provad med en
+tom ändring (constitution VI) och PR A inte ändrar `infra/`. PR B har T061, T064, T065 och T067
+och väntar på #17.
 
 **Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
 kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
@@ -382,8 +383,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 
 ### Faserna
 
-- **Fas 1** (skiva 0) mergas först när #15–#17 är klara och blockerar allt annat
-  (constitution VI). PR A byggs under tiden.
+- **Fas 1** (skiva 0) blockerar allt annat (constitution VI). PR A väntar på #15 och #16, och
+  PR B också på #17.
 - **Fas 2** (skiva 1) blockerar fas 3–7. Prods schema startas först efter T104.
 - **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
   tar dem i ordning. Demon av US1 (T117) görs efter fas 3 och 4, av US2 (T136) efter fas 5

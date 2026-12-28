@@ -50,6 +50,9 @@ Del av [research för 002-sortering](../research.md). Constitution II, IV och VI
    delade enheterna med rollen *Innehållshanterare*, som får flytta filer men inte radera dem
    för gott.
 
+**Ägarens beslut 2026-12-28 till punkt 8**: del A av skiva 0 (#83), som inte ändrar `infra/`,
+mergas utan att vänta på #17. Del B, som driftsätter jobbet, väntar på #17.
+
 **Kontrollerat i #15** (2026-12-28, R14 punkt 7 i 001-arbetssatt): rollen *Innehållshanterare*
 räcker för att skapa mappar, ladda upp och flytta, och den får lägga i papperskorgen men inte
 radera för gott. Den delade enheten för prod heter *Musiksortering* och den för test
