@@ -371,8 +371,10 @@ trots att den får lägga i papperskorgen, och den delade testenheten skapas i #
       Drive krävde för externa medlemmar (R14 punkt 5 och 6) (#15)
 - [ ] T142 Provet i R14 punkt 7 i testmiljön efter ägarens ja, loggat i `docs/drift.md`: mapp,
       uppladdning, flytt och papperskorg tillåtna, radering för gott och en ny nyckel nekade,
-      och den tillfälliga rollen och `iamcredentials.googleapis.com` borttagna och
-      kontrollerade (#15)
+      och den tillfälliga rollen borttagen och kontrollerad (#15)
 - [ ] T143 Raden "Drift utan nyckelfiler" i `docs/uppstartschecklista.md` avbockad med datum,
       "Inte kontrollerat" i R22 i spec 002 och raden om den delade enheten i
       `specs/002-sortering/contracts/jobbet.md` uppdaterade med rollen och provet (R14 punkt 4) (#15)
+- [ ] T144 Den riktiga enheten flyttad från en delad mapp i ägarens Min enhet till en delad enhet,
+      med `Osorterat`, `Sorterat` och README i roten (`contracts/jobbet.md`), DJ:arnas roll satt
+      och stegen loggade i `docs/drift.md` (R14 punkt 5 och 8, ägarens önskemål 2026-12-28) (#15)

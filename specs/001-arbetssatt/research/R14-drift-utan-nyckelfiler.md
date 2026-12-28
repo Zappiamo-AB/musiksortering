@@ -15,16 +15,20 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    miljöns egen state-bucket (R13 punkt 2), och väljer miljö med `-backend-config` och
    `-var-file` som git ignorerar (R13 punkt 6). Modulen slår också på `iam.googleapis.com`,
    som krävs för att skapa kontot, och `drive.googleapis.com`. Ingen av dem stängs av vid
-   `tofu destroy`, eftersom andra resurser i projektet kan bero på dem.
+   `tofu destroy`, eftersom andra resurser i projektet kan bero på dem. Providern läser
+   API:erna genom `cloudresourcemanager.googleapis.com`, som därför slås på för hand i båda
+   projekten före första `tofu apply` (engångssteg, som R13 punkt 3.4). Det kan inte ligga i
+   modulen, eftersom providern behöver det redan för att slå på API:er (2026-12-27).
    Ingen resurs `google_service_account_key` finns i `infra/`, och ett prov visar det.
    T064 i spec 002 bygger vidare på samma modul med jobbet (ägarens beslut 2026-12-27).
 2. **Inga nycklar**: jobbet får sina uppgifter från det tjänstekonto som knyts till jobbet
    i Cloud Run, via metadataservern och ADC. Domänomfattande delegering används inte (R1).
-3. **Organisationspolicyn** `iam.managed.disableServiceAccountKeyCreation` och
-   `iam.disableServiceAccountKeyUpload` kontrolleras och loggas i `docs/drift.md`, men skrivs
-   inte som kod, eftersom den gäller hela Zappiamo (som R13 punkt 3). Den gäller som förval i
-   organisationer skapade från 2024-05-03. Gäller den inte slår ägaren på den som engångssteg,
-   vilket kräver `roles/orgpolicy.policyAdmin` (ägarens beslut 2026-12-27).
+3. **Organisationspolicyn** mot nycklar kontrolleras och loggas i `docs/drift.md`, men skrivs
+   inte som kod, eftersom den gäller hela Zappiamo (som R13 punkt 3) (ägarens beslut
+   2026-12-27). Kontrollerat 2026-12-27: `iam.disableServiceAccountKeyCreation` och
+   `iam.disableServiceAccountKeyUpload` är påtvingade på organisationen, i den äldre varianten
+   och inte som `iam.managed.disableServiceAccountKeyCreation`. De hindrar samma sak, och provet
+   i punkt 7 visar att de håller.
 4. **Rollen** i den delade enheten är *Innehållshanterare* (`fileOrganizer`), den lägsta roll
    som får flytta inom enheten. Rollen får också lägga filer i papperskorgen, där de kan
    återställas i 30 dagar, men inte radera för gott. Ägaren godtar det (2026-12-27): skyddet
@@ -32,20 +36,31 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    (constitution VIII, `contracts/jobbet.md`).
 5. **Medlemskapet** läggs till för hand i Drive, eftersom Drive inte styrs av OpenTofus
    Google-provider: test-projektets konto i den delade enheten *Musiksortering testmiljö* och
-   prod-projektets konto i den riktiga enheten. Om Drive kräver att externa medlemmar släpps
-   in ändrar ägaren, som är administratör i Workspace, den inställningen och loggar vad som
-   krävdes.
+   prod-projektets konto i den delade enheten *Musiksortering*. Drive varnade för att
+   adresserna ligger utanför organisationen men lade till dem efter ägarens bekräftelse,
+   utan att någon inställning ändrades (2026-12-28).
+   Den riktiga enheten var tidigare en delad mapp i ägarens Min enhet. Ägaren, som ägde alla
+   filer, skapade den delade enheten *Musiksortering* och flyttade innehållet till dess rot
+   (T144, ägarens önskemål 2026-12-28). Inställningen för migrering till delade enheter var
+   redan påslagen.
 6. **Den delade testenheten** *Musiksortering testmiljö* skapades av ägaren 2026-12-27 med
    mapparna `Osorterat` och `Sorterat`. Påhittade ljudfiler och röktestet hör till #17.
 7. **Provet av det förbjudna**, en gång i testmiljön efter ägarens ja, loggat i
-   `docs/drift.md`. Förberedelser: `iamcredentials.googleapis.com` slås på i test-projektet,
-   och ägaren får rollen Service Account Token Creator på bara test-kontot. Ägaren hämtar en
+   `docs/drift.md`. Förberedelse: ägaren får rollen Service Account Token Creator på bara
+   test-kontot. `iamcredentials.googleapis.com` slogs på automatiskt med `iam.googleapis.com`
+   och får vara kvar (2026-12-27). Ägaren hämtar en
    kortlivad token för kontot med REST-anropet `generateAccessToken` och scopet för Drive,
    eftersom `gcloud auth print-access-token` inte kan välja scope. Ingen nyckel skapas. Med
    token skapas en mapp i den delade testenheten, en påhittad fil laddas upp och flyttas och
    läggs i papperskorgen, och därefter ska ett försök att radera den för gott nekas. Ett försök
-   att skapa en nyckel för kontot ska nekas av policyn. Efteråt tas rollen bort och API:t
-   stängs av, och båda kontrolleras.
+   att skapa en nyckel för kontot ska nekas av policyn. Efteråt tas rollen bort, och det
+   kontrolleras.
+8. **DJ:arna** får åtkomst till *Musiksortering* genom gruppen `dj-musik@zappiamo.com`, utan
+   säkerhetsetikett och med externa medlemmar tillåtna, med rollen *Innehållshanterare*.
+   *Bidragsgivare* ger bara läsrätt i Google Drive för datorn, som DJ:arna synkar med, och då
+   kan de varken lägga filer i `Osorterat` eller skriva cue points. DJ:arna kan därmed flytta
+   och lägga i papperskorgen, men bara ägaren, som *Administratör*, kan radera för gott
+   (ägarens beslut 2026-12-28). Bytet av synkens källa är #79.
 
 Underlag, kontrollerat 2026-12-27:
 
@@ -61,12 +76,16 @@ Underlag, kontrollerat 2026-12-27:
 | Skapa tjänstekonton | Kräver att IAM-API:t är påslaget i projektet | docs.cloud.google.com/iam/docs/service-accounts-create |
 | Impersonering | Service Account Credentials API påslaget "in the project that you're operating in". Rollen `roles/iam.serviceAccountTokenCreator` ges på det enskilda kontot. `generateAccessToken` tar en lista med scope | docs.cloud.google.com/docs/authentication/use-service-account-impersonation, docs.cloud.google.com/iam/docs/create-short-lived-credentials-direct |
 | `gcloud auth print-access-token` | Har bara `--lifetime`, ingen flagga för scope | docs.cloud.google.com/sdk/gcloud/reference/auth/print-access-token |
+| Drive för datorn | "In Google Drive for desktop or files in the Chrome OS Files app, Contributor access gives only read access to files." För att skapa, ladda upp och redigera krävs Content manager eller Manager | support.google.com/a/users/answer/12380484, support.google.com/a/users/answer/9310249 |
+| Flytta en mapp till en delad enhet | Bara *Administratör* i den delade enheten. Den delade enheten blir ägare. Filer som andra äger flyttas inte | support.google.com/a/users/answer/9310154, knowledge.workspace.google.com/admin/drive/move-your-organizations-content-to-shared-drives |
+| Säkerhetsgrupper | Etiketten är permanent och begränsar medlemskapet. Den behövs för admin-policyer, inte för delning | knowledge.workspace.google.com/admin/groups/control-access-to-sensitive-data-with-security-groups |
+| Providerns API-resurser | `google_project_service` fick 403 "Cloud Resource Manager API has not been used in project … or it is disabled" tills det API:t slogs på | `tofu apply` 2026-12-27 |
 | Uppgifter utan nyckel | "Attach a user-managed service account to the resource and use ADC to authenticate" | docs.cloud.google.com/docs/authentication |
 
 **Inte kontrollerat**:
 
-- Om ett tjänstekonto räknas som extern medlem i en delad enhet. Prövas när medlemskapet läggs
-  till (punkt 5).
+- Om DJ:ar med privata konton når den delade enheten genom gruppen utan att enheten tillåter
+  åtkomst utifrån. Visar sig när en sådan DJ synkar (#79).
 - Vilka OAuth-scope en token från metadataservern i Cloud Run har, och om scopet för Drive går
   att begära där. Dokumentationen för Cloud Run säger det inte. Prövas med det driftsatta
   jobbet i #17. Provet i punkt 7 begär scopet för Drive vid impersoneringen och prövar därför
@@ -86,5 +105,9 @@ inte fungera. Ett eget konto per projekt håller test och prod isär.
 - **Rollen Bidragsgivare**: kan inte flytta inom enheten.
 - **En egen rotmodul för identiteten** (`infra/identitet/`): ett tillstånd till att förvalta,
   och jobbet behöver ändå kontot i samma modul.
+- **DJ:arna som Bidragsgivare**: kan inte lägga till filer eller skriva cue points via Drive
+  för datorn.
+- **djpiggvar-gruppen för DJ:arna**: den tar emot bokningsmejl och vem som helst kan posta
+  till den, så åtkomst till musiken och mejl skulle blandas.
 - **Policyn som kod** (`google_org_policy_policy`): gäller hela organisationen och kräver
   `orgpolicy.policyAdmin` vid varje `tofu apply`.
