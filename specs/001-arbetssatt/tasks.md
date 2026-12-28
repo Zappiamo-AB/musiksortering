@@ -444,6 +444,6 @@ kontrollerad (R7 punkt 3, R15 punkt 6).
       Proven är röda innan T155 (#85)
 - [X] T155 `.github/workflows/driftsatt.yml` med miljöhemligheterna och steget som maskerar
       projektets nummer, i `test` och `prod` (R15 punkt 6) (#85)
-- [ ] T156 Efter mergen, loggat i `docs/drift.md`, avsnitt 3: den nya loggen kontrollerad utan
+- [X] T156 Efter mergen, loggat i `docs/drift.md`, avsnitt 3: den nya loggen kontrollerad utan
       att värdena skrivs ut, de fyra variablerna borttagna i båda miljöerna och loggarna från de
       tre körningarna före #85 raderade (R15 punkt 6) (#85)
