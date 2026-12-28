@@ -270,5 +270,21 @@
       "par": 0,
       "dubbletter": 0
     }
+  },
+  {
+    "commit": "3eba53537d76c745f681b275142062d4a71704f4",
+    "datum": "2026-12-28",
+    "pr": 86,
+    "matt": {
+      "tackning": null,
+      "tackning_alla": null,
+      "scenarier_med_test": 0,
+      "luckor": 26,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
   }
 ]
