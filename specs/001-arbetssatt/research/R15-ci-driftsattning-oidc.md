@@ -1,0 +1,109 @@
+# R15. CI-driftsättning med OIDC (2026-12-28)
+
+Del av [research för 001-arbetssatt](../research.md). Uppgift T145, issue #16, fas-kort #63.
+
+**Bakgrund**: Constitution VI säger att en merge till `main` driftsätter till test och sedan prod,
+och att kedjan (CI, OIDC, rättigheter) provas med en tom ändring innan riktig kod mergas. R7
+punkt 4 låser den federerade identiteten till repot och till `main`. R13 punkt 8 lämnade
+rotmodulen per miljö till #16 och #17. R14 skapade jobbets tjänstekonto i `infra/sortering/`.
+Jobbet, registret och containern hör till T064–T065 i spec 002, och röktestet till #17.
+
+**Beslut** (ägarens beslut 2026-12-28):
+
+1. **Omfattning**: #16 bygger kedjan, inte jobbet. Efter en merge till `main` loggar CI in i
+   GCP med OIDC och kör `tofu plan` och `tofu apply` för `infra/sortering/`, först i test och
+   sedan i prod. Den tomma ändringen är en merge utan ändringar i `infra/`: kedjan går igenom och
+   `apply` ändrar ingenting. Röktestet läggs mellan test och prod i #17.
+2. **Egen rotmodul `infra/ci/`** med identiteten, som bara ägaren kör lokalt. Om identiteten låg
+   i `infra/sortering/` skulle CI behöva rätten att ändra IAM för att köra `apply` på sina egna
+   rollbindningar, och då kunna ge sig själv vilken roll som helst. Modulen har ett tillstånd per
+   miljö i miljöns state-bucket med prefixet `ci`, och väljer miljö med `-backend-config` och
+   `-var-file` som git ignorerar (R13 punkt 2 och 6), som `infra/sortering/`.
+3. **En pool per projekt**: test och prod har var sin pool för federerade identiteter med en
+   provider för GitHub, inte ett eget projekt för poolerna som Google föreslår. Det följer R13:
+   inget tredje projekt, och test och prod hålls isär. Poolen och providern heter `github`.
+   Modulen slår på `sts.googleapis.com` och `iamcredentials.googleapis.com`, utan att stänga av
+   dem vid `tofu destroy` (som R14 punkt 1). IAM och Cloud Resource Manager är redan påslagna
+   (R14).
+4. **Tjänstekonto för driftsättningen** (väg B, ägarens beslut 2026-12-28): CI tar identiteten
+   för kontot `sortering-ci` i miljöns projekt, i stället för att få roller direkt på den
+   federerade identiteten. Cloud Run stöder inte direkt åtkomst, och T065 driftsätter jobbet i
+   Cloud Run. Ett sätt att logga in räcker då för hela kedjan. Den federerade identiteten får
+   bara `roles/iam.workloadIdentityUser` på kontot, och kontot får rollerna. Kontot har ingen
+   nyckel: policyn hindrar att nycklar skapas (R14 punkt 3), och ingen resurs
+   `google_service_account_key` finns i `infra/` (provet från T139 gäller också `infra/ci/`).
+5. **Villkoret** i providern kräver `repository_owner_id`, `repository_id` och
+   `ref == 'refs/heads/main'` i GitHubs token, och att `environment` är miljöns namn (`test` i
+   test-projektet, `prod` i prod-projektet). De numeriska id:na används i stället för namnen,
+   som Google varnar för. Villkoret läser claims för sig, inte `sub`, eftersom `sub` saknar gren
+   när jobbet använder en miljö. Mappningen är `google.subject = assertion.sub` och attribut för
+   claims i villkoret. Rollen på kontot ges till `principalSet` med `attribute.repository_id`.
+   Repots och organisationens id står i `<miljö>.tfvars` och i repo-variabler, inte i koden
+   (R7 punkt 3).
+6. **GitHub-miljöerna** `test` och `prod` får bara användas av `main`, utan krav på
+   godkännande, eftersom en merge driftsätter (constitution VI). Varje miljö har variablerna
+   för sitt projekt: providerns namn, kontots adress, projektets id och state-bucketen.
+7. **Rollerna nu** är bara de som `infra/sortering/` behöver för en `apply` utan ändringar
+   (ägarens beslut 2026-12-28): `roles/storage.objectAdmin` på miljöns state-bucket, för
+   tillståndet och låset, `roles/iam.serviceAccountViewer` och
+   `roles/serviceusage.serviceUsageConsumer` på projektet, för att läsa kontot och API:erna och
+   för `user_project_override` i providern. T064 lägger till rollerna för jobbet och registret,
+   bland dem `roles/iam.serviceAccountUser` på `sortering-jobb`.
+8. **Arbetsflödet** `.github/workflows/driftsatt.yml` körs vid varje push till `main`, också när
+   bara dokumentation ändras, så att kedjan provas ofta. Körningarna köas i en
+   `concurrency`-grupp utan avbrott, så att två `apply` aldrig krockar. Jobbet `test` kör före
+   `prod`. Bara de jobben har `id-token: write`. Inget `pull_request` eller
+   `pull_request_target` (R7 punkt 5). Alla actions är SHA-låsta (organisationens krav), bland
+   dem `google-github-actions/auth` v3.1.0 (`9f7340860df7cdfaba9f643d21e26ff0024a5e77`), och
+   OpenTofu är låst till samma version som i `ci.yml`. Utcheckningen sparar inte jobbets token.
+9. **Engångsstegen**, efter ägarens ja, loggade i `docs/drift.md`: `tofu apply` lokalt för
+   `infra/ci/` i test och prod, `google-github-actions/auth@*` bland organisationens tillåtna
+   actions, och miljöerna `test` och `prod` med sina variabler och grenpolicyn `main`.
+10. **Provet av det förbjudna**, efter ägarens ja, loggat i `docs/drift.md`: den tomma
+    ändringen går genom test och prod med en `apply` utan ändringar. Ett tillfälligt
+    arbetsflöde på en annan gren än `main` begär en token och försöker logga in mot test-poolen,
+    och det nekas av villkoret. Ett jobb med miljön `test` försöker logga in mot prod-poolen
+    och nekas. Det tillfälliga arbetsflödet och grenen tas bort efteråt.
+
+Underlag, kontrollerat 2026-12-28:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Villkor för GitHub | "you must use an attribute condition that restricts access to tokens issued by your GitHub organization" | docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines |
+| Namn eller id | Fälten med namn, som `repository` och `repository_owner`, ökar risken för cybersquatting och typosquatting. Använd de numeriska `*_id` | samma |
+| Mappning | "At minimum, you should map google.subject to assertion.sub", och claims som används i villkor mappas | samma |
+| Direkt åtkomst eller konto | Google rekommenderar direkt åtkomst, men vissa produkter har begränsningar och kräver då att man tar ett kontos identitet | samma |
+| Cloud Run | "Cloud Run doesn't support Workload Identity Federation direct resource access. To allow access, use service account impersonation." | docs.cloud.google.com/iam/docs/federated-identity-supported-services |
+| Cloud Storage | Federation stöds bara för buckets med enhetlig åtkomst. State-bucketarna har det (R13 punkt 2) | samma |
+| API:er | IAM, Resource Manager, Service Account Credentials och Security Token Service påslagna i poolens projekt | docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines |
+| Actionen | `google-github-actions/auth` v3.1.0 är den senaste. Kräver `id-token: write`. Med `service_account` tar den kontots identitet. Utcheckningen före actionen | github.com/google-github-actions/auth, `gh api repos/google-github-actions/auth/git/ref/tags/v3.1.0` |
+| `sub` med miljö | "The subject claim includes the environment name when the job references an environment", formatet `repo:…:environment:NAMN` | docs.github.com/en/actions/reference/security/oidc |
+| Repots `sub` | Repon skapade efter 2026-07-15 har ett oföränderligt `sub` med ägarens och repots id. Repot skapades 2026-12-21 | samma, `gh api repos/Zappiamo-AB/musiksortering` |
+
+**Inte kontrollerat**:
+
+- Att `ref` finns i token när jobbet använder en miljö. Dokumentationen listar claimet men säger
+  inte det uttryckligen. Provet i punkt 10 visar det: `main` med miljö släpps igenom och en annan
+  gren nekas.
+- Om tokens från ett konto som CI tar identiteten för räcker för en lång `apply` utan att
+  förnyas. Förvalet är en timme. Visar sig med jobbet i T065.
+- Om ett villkor på prefixet i state-bucketen hade gått att kombinera med att backenden listar
+  objekt. Rollen ges på hela bucketen (se *Alternativ*).
+
+**Motivering**: Ett konto som CI tar identiteten för fungerar för alla tjänster som kedjan
+behöver, också Cloud Run. En egen modul som bara ägaren kör håller rätten att ändra IAM borta
+från CI. Villkoret på organisationens och repots id, grenen och miljön gör att bara `main` i
+just det här repot får en token för just den miljön. Ett tomt `apply` vid varje merge visar att
+kedjan håller utan att den behöver något jobb.
+
+**Alternativ som övervägdes**:
+
+- **Identiteten i `infra/sortering/`**: CI skulle behöva rätten att ändra IAM (punkt 2).
+- **Direkt åtkomst för den federerade identiteten**: Cloud Run stöder det inte, så T065 skulle
+  behöva ett konto ändå, och CI fick två sätt att logga in (väg A, avböjd 2026-12-28).
+- **Ett eget projekt för poolerna**: ett tredje projekt att förvalta (R13).
+- **Villkor på `repository` och `repository_owner`**: namnen kan återanvändas (Google).
+- **Godkännande före prod**: strider mot att en merge driftsätter (constitution VI).
+- **Rollen på state-bucketen med villkor på prefixet `sortering`**: skulle hindra CI från att
+  ändra tillståndet för `infra/ci/`. Avböjt för enkelhetens skull: en ändring där syns först när
+  ägaren kör `plan` för `infra/ci/`, och ger CI inga nya rättigheter förrän ägaren kör `apply`.

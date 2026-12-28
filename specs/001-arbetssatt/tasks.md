@@ -340,8 +340,9 @@ stoppar det förbjudna, och kommentaren med måtten i PR:en visar täckningen oc
 
 **Mål**: jobbets tjänstekonto finns i test och prod utan nycklar, är medlem med rollen
 *Innehållshanterare* i sin miljös delade enhet, och det är provat att rollen får flytta men
-inte radera för gott och att nycklar inte kan skapas (R1, R14, constitution VI–VIII). #16 och
-#17 lägger sina uppgifter i den här fasen när de påbörjas.
+inte radera för gott och att nycklar inte kan skapas (R1, R14, constitution VI–VIII). En merge
+till `main` driftsätter med OIDC till test och sedan prod (R15). #17 lägger sina uppgifter i
+den här fasen när den påbörjas.
 
 **Klart när** (#15): `make check` kör proven för `infra/sortering/` lokalt och i CI,
 tjänstekontot är skapat med `tofu apply` i båda miljöerna, engångsstegen och provet står med
@@ -379,3 +380,44 @@ trots att den får lägga i papperskorgen, och den delade testenheten skapas i #
       DJ-gruppens roll satt, README i roten och stegen loggade i `docs/drift.md`. Påminnelsen
       till DJ:arna om README och kontrollen av mapparna mot `contracts/jobbet.md` hör till #79
       (R14 punkt 5 och 8, R10 punkt 9, ägarens önskemål 2026-12-28) (#15)
+
+**Klart när** (#16): `make check` kör proven för `infra/ci/` och för arbetsflödet lokalt och i
+CI, identiteten är skapad med `tofu apply` i båda miljöerna, en tom ändring har gått genom test
+och prod med `driftsatt.yml`, provet av det förbjudna och engångsstegen står med datum och vem
+i `docs/drift.md`, och raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` är
+avbockad.
+
+Ägarens beslut (2026-12-28): en egen rotmodul `infra/ci/` som bara ägaren kör, en pool per
+projekt, ett tjänstekonto för driftsättningen som CI tar identiteten för (väg B, eftersom Cloud
+Run inte stöder direkt åtkomst), villkor på repots och organisationens id, `main` och miljön,
+GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom `apply` för
+`infra/sortering/` behöver, och driftsättning vid varje push till `main` (R15).
+
+- [ ] T145 Beslut R15 i `specs/001-arbetssatt/research/R15-ci-driftsattning-oidc.md` och en rad
+      i `research.md` (#16)
+- [ ] T146 Prov i `tests/infra/ci/` med `tofu test` och mockad provider: poolen och providern
+      `github` med GitHubs utfärdare, mappningen och villkoret på `repository_owner_id`,
+      `repository_id`, `refs/heads/main` och miljön, API:erna `sts` och `iamcredentials` utan
+      att stängas av vid `destroy`, kontot `sortering-ci` med `workloadIdentityUser` för
+      `principalSet` med repots id, och kontots roller enligt R15 punkt 7 och inga andra (R15
+      punkt 2–5 och 7). Prov i `tests/unit/` för `.github/workflows/driftsatt.yml`: bara push
+      till `main`, inget `pull_request` eller `pull_request_target`, `id-token: write` bara i
+      jobben `test` och `prod`, `prod` efter `test`, miljöerna, `concurrency` utan avbrott,
+      SHA-låsta actions och utcheckning utan sparad token (R15 punkt 6 och 8, R7 punkt 5).
+      Proven är röda innan T147 och T148 (#16)
+- [ ] T147 Rotmodulen `infra/ci/` med låsta versioner och `.terraform.lock.hcl`, en backend per
+      miljö med prefixet `ci` och exempelfilerna för variablerna och backenden utan riktiga
+      värden (R15 punkt 2–5 och 7, R13 punkt 1 och 6). Huvudagenten skriver modulen
+      (undantaget för infrastruktur som kod) (#16)
+- [ ] T148 `.github/workflows/driftsatt.yml`: inloggning med `google-github-actions/auth` och
+      kontot från miljöns variabler, `tofu init`, `plan` och `apply` med den sparade planen för
+      `infra/sortering/` i test och sedan prod (R15 punkt 1, 6 och 8) (#16)
+- [ ] T149 Engångsstegen efter ägarens ja, i `docs/drift.md`, avsnitt 1 och 3, med datum och
+      vem, utan id: `tofu apply` för `infra/ci/` i test och prod, actionen bland organisationens
+      tillåtna, och miljöerna `test` och `prod` med variablerna och grenpolicyn `main`
+      (R15 punkt 6 och 9) (#16)
+- [ ] T150 Provet i R15 punkt 10 efter ägarens ja, loggat i `docs/drift.md`: den tomma ändringen
+      genom test och prod, en annan gren än `main` och fel miljö nekade, och det tillfälliga
+      arbetsflödet och grenen borttagna (#16)
+- [ ] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum,
+      och "Repo-variabler för OIDC" i `docs/drift.md` ersatt med miljöernas variabler (#16)
