@@ -59,7 +59,7 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       `europe-north2` (R22 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
       ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
 - [ ] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
-      (R22 punkt 3, `plan.md:196`)
+      (R22 punkt 3, plan.md, *Ändringar i verktygen*)
 - [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
       `src/sortering/adaptrar/logg.ts` (`plan.md`, *Source Code*) och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
@@ -71,16 +71,18 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       körs mot jobbet (R22 punkt 4 och 7)
 - [ ] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
       `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
-      `docs/doman/kontextkarta.md` (`plan.md:200-201`). Rör `.claude/` och förgranskas
+      `docs/doman/kontextkarta.md` (plan.md, *Ändringar i verktygen*). Rör `.claude/` och förgranskas
       (huvudagenten)
 - [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
       `contracts/jobbet.md:27-41` och påhittade ljudfiler, med datum och vem, utan id
-      (`plan.md:202-203`) (huvudagenten)
+      (plan.md, *Ändringar i verktygen*) (huvudagenten)
 - [ ] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
       den, och fallerar om slutkoden inte är 0. Inget publiceras och jobbet har bara läsrätt.
       Prov i `tests/unit/` skrivs först: basbilden är låst med digest, `npm ci --omit=dev`,
-      kommandot i `contracts/jobbet.md`, och CI-steget utan inloggning och publicering
-      (R22 punkt 4, ägarens beslut 2026-12-28)
+      kommandot i `contracts/jobbet.md`, användaren utan root, och CI-steget utan inloggning och
+      publicering (R22 punkt 4, ägarens beslut 2026-12-28). `.github/dependabot.yml` bevakar
+      basbilden (`docker`) med samma väntetid och spärr för huvudversioner som de andra, med prov
+      (förgranskningen av #83)
 - [ ] T153 `make e2e` i `.github/workflows/ci.yml`, före steget med måtten så att täckningen för
       e2e kommer med, med prov i `tests/unit/` skrivet först, och den första baslinjen
       `config/tackning-baslinje.json` med `make tackningsbaslinje`, motiverad i PR:en
@@ -191,7 +193,7 @@ begrepp står i `docs/doman/ordlista.md`.
 
 - [ ] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
-      Prettiers formatkontroll omfattar dem (`plan.md:198-199`). `Dockerfile` kopierar
+      Prettiers formatkontroll omfattar dem (plan.md, *Ändringar i verktygen*). `Dockerfile` kopierar
       `config/sortering/` till containern (R22 punkt 4)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
       `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
@@ -221,7 +223,7 @@ begrepp står i `docs/doman/ordlista.md`.
       (`contracts/jobbet.md:5-25`) (beror på T089–T093)
 - [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
-      artefakt (R22 punkt 6, `plan.md:197-199`)
+      artefakt (R22 punkt 6, plan.md, *Ändringar i verktygen*)
 
 ### Molnet, dokumentationen och prod
 
@@ -231,7 +233,7 @@ begrepp står i `docs/doman/ordlista.md`.
 - [ ] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
       (huvudagenten)
 - [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
-      texten i `docs/information-till-djs.md` justerad efter det (`plan.md:204-205`)
+      texten i `docs/information-till-djs.md` justerad efter det (plan.md, *Ändringar i verktygen*)
       (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
