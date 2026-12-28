@@ -83,8 +83,8 @@ motivering (III). Issue #9.
      `config/tackning-baslinje.json` och motiverar den. Kravet på domänlagret gäller från den
      första raden kod. Kravmatrisens grind körs alltid, och dess baslinje är tom tills en spec
      har acceptansscenarier.
-   - **E2E**: `make e2e` mäter täckningen för e2e, men CI kör den inte än. Den kommer in i CI
-     och i måtten i PR:en med testmiljön och röktestet (#17).
+   - **E2E**: `make e2e` mäter täckningen för e2e, och CI kör den efter `make check` och före
+     måtten i PR:en (T153 i spec 002, ägarens beslut 2026-12-28, i stället för med #17).
    - Täckningen för frontend tas med när en webbvy tillkommer. Ändringen i täckningsgrinden förs
      tillbaka till projektmallen som en lärdom.
 

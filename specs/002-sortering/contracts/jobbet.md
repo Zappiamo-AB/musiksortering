@@ -22,7 +22,7 @@ gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT 
 | Kod | När |
 |-----|-----|
 | 0 | Körningen är klar, också när tidsbudgeten tog slut, när en annan körning pågick eller när filer gick till `Manuell hantering` |
-| 1 | Fel: Drive svarade inte efter omförsöken, konfigurationen underkändes, en mapp saknades, en kontroll efter en flytt stämde inte, eller pågående körningar gick inte att fråga efter. Ger larmet (FR-024) |
+| 1 | Fel: Drive svarade inte efter omförsöken, konfigurationen underkändes, en mapp saknades, en kontroll efter en flytt stämde inte, pågående körningar gick inte att fråga efter, eller ett okänt argument, så att ett felskrivet `--prov` aldrig blir en vanlig körning. Ett okänt argument stoppar jobbet före den första posten. Ger larmet (FR-024) |
 
 ## Mapparna i den delade enheten
 

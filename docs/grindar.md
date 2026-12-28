@@ -169,8 +169,9 @@ nivåer, scenarierna med test, luckorna, avvikelserna, cyklerna, beroendena, par
 ihop och de dubblerade blocken. En grind utan avsnitt i `config/grindar.json` ger mått som
 saknas.
 
-- Jobbet *Projektets kontroller* kör `scripts/matt_insamling.py` efter `make check`, också när
-  den fallerar, och sparar måtten som artefakten `matt`. Rapporterna för täckningen och
+- Jobbet *Projektets kontroller* kör `scripts/matt_insamling.py` efter `make check` och
+  `make e2e`, också när de fallerar, och sparar måtten som artefakten `matt`. Fallerar
+  `make check` körs inte `make e2e`, och då saknas täckningen för e2e. Rapporterna för täckningen och
   kravmatrisen står i jobbets sammanfattning. Jobbet har bara läsrätt, eftersom det kör PR:ens
   kod.
 - Jobbet *Måtten i PR:en* checkar ut `main` (PR:ens bas), läser artefakten och skriver eller

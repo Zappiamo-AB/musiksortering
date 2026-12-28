@@ -7,7 +7,8 @@
 # - "Projektets kontroller" kör `make check`, som är projektets gemensamma gränssnitt för lint,
 #   typkontroll, arkitektur och tester, med Node från .nvmrc och paketen från package-lock.json
 #   (beslut R9). Lint för Python och hookarnas Python-prov hoppas över där, eftersom det första
-#   jobbet kör dem.
+#   jobbet kör dem. Sedan kör jobbet `make e2e`, och bygger och kör containern ur Dockerfile
+#   utan att publicera den (beslut R22 punkt 4 och 5 i specs/002-sortering).
 #   Utan en Makefile med målet check säger jobbet det och är grönt. Jobbet räknar också
 #   grindarnas mått och sparar dem som artefakten matt (beslut R8).
 #
@@ -92,6 +93,14 @@ jobs:
           else
             echo "::notice::Ingen Makefile med målet check. Lägg till den innan första PR:en med kod."
           fi
+      # Före måtten, så att täckningen för e2e kommer med.
+      - name: make e2e
+        run: make e2e
+      # Containern byggs och körs men publiceras inte. Steget fallerar när slutkoden inte är 0.
+      - name: Bygg och kör containern
+        run: |
+          docker build --tag sortering .
+          docker run --rm sortering
       # Måtten och rapporterna, också när make check fallerar, så att kommentaren visar dem.
       # Jobbet har bara läsrätt, eftersom det kör PR:ens kod (beslut R7 punkt 5, R8).
       - name: Måtten och rapporterna

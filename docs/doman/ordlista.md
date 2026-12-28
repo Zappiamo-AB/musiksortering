@@ -31,5 +31,6 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Felplacerad | `felplacerad` | En fil i Sorterat vars plats inte stämmer med taggarna |
 | Revisionslogg | `Revisionslogg` | Loggen över flyttar, manuell hantering, dubbletter, uppackningar och ändrade taggar, sparad 13 månader |
 | Revisionsrad | `Revisionsrad` | En post i revisionsloggen |
+| Driftpost | `Driftpost` | En post om körningen själv (start, slut, omförsök och fel), utan taggar, sparad 30 dagar |
 | Sammanställning | `Sammanstallning` | Posten som sammanfattar en körning |
 | Extern källa | `ExternKalla` | Musikdatabasen som kompletterar saknade taggar (US3, R14) |

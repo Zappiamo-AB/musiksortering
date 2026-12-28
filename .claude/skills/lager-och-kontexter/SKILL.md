@@ -25,7 +25,7 @@ R8 punkt 8). Fråga i den här ordningen:
    |-------|-----------|---------------|
    | `doman` | Värdeobjekt, entiteter, aggregat och regler. Ingen I/O | Kontextens egen `doman` och `src/gemensamt/index.ts`. Inga av Nodes inbyggda moduler och inga npm-paket (R8 punkt 8) |
    | `tillampning` | Användningsfall och portar (protokoll som adaptrarna uppfyller) | `doman`, och andra kontexter via deras publicerade modul |
-   | `adaptrar` | Externa tjänster, databaser, filer och HTTP ([PROJEKT: vilka]). Uppfyller portarna | Kontextens egna `tillampning`, `doman` och `adaptrar` och `src/gemensamt/index.ts`, inte andra kontexter |
+   | `adaptrar` | Externa tjänster, databaser, filer och HTTP (Drive, ljudfilernas taggar, zip, loggen, Cloud Runs körningar, konfigurationen och klockan, se *Portar i Sortering* i kontextkartan). Uppfyller portarna | Kontextens egna `tillampning`, `doman` och `adaptrar` och `src/gemensamt/index.ts`, inte andra kontexter |
 
 3. **Kopplar koden ihop ett användningsfall med adaptrar?** Då hör den hemma i `src/ingangar/`
    (hanterare, kommandon, jobb, den lokala servern). Där ligger ingen affärslogik.
@@ -53,5 +53,7 @@ synonym och inte det engelska ordet.
 
 ## Utanför `src/`
 
-[PROJEKT: var systemtexter, regler som data, mallar och skript ligger.] Skripten som är hooks
+Regler som data (genrelistan, mappningsreglerna och inställningarna) ligger i `config/sortering/`,
+infrastrukturen i `infra/` och arbetssättets skript i `scripts/`. Texten till DJ:arna är
+`docs/information-till-djs.md`. Skripten som är hooks
 använder bara standardbiblioteket.

@@ -70,3 +70,16 @@ En post i slutet av varje körning (FR-023, FR-023a).
 ## Driftposter (`logg: "drift"`)
 
 Start, slut, omförsök mot Drive och fel. De innehåller aldrig taggar och sparas 30 dagar.
+Utöver de gemensamma fälten har de (ägarens beslut 2026-12-28):
+
+| Fält | Typ | Innehåll |
+|------|-----|----------|
+| `handelse` | `"start"`, `"slut"` | Körningens första och sista driftpost. Värdena för omförsök och fel läggs till med T077 |
+| `slutkod` | tal | Bara för `slut`: slutkoden i [jobbet.md](./jobbet.md), avsnittet *Slutkoder* |
+
+Exempel på en körning utanför Cloud Run:
+
+```json
+{"logg":"drift","severity":"INFO","tid":"2027-01-10T08:00:00Z","korning":"lokal","prov":false,"handelse":"start"}
+{"logg":"drift","severity":"INFO","tid":"2027-01-10T08:00:01Z","korning":"lokal","prov":false,"handelse":"slut","slutkod":0}
+```
