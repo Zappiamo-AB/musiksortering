@@ -18,6 +18,22 @@ Skriv aldrig hemligheter här.
       `infra/sortering/` (2026-12-27, R14 punkt 1, #15)
 - [x] Jobbets tjänstekonto `sortering-jobb` och API:erna för IAM och Drive skapade med OpenTofu i
       test och prod (2026-12-27, R14 punkt 1, #15)
+- [x] Identiteten för CI-driftsättningen i `infra/ci/`: poolen och providern `github`, kontot
+      `sortering-ci` och dess roller, skapade med OpenTofu i test och prod (2026-12-28,
+      R15 punkt 2–5 och 7, #16)
+
+Identiteten för CI ändras bara av ägaren, lokalt, i `infra/ci/` (R15 punkt 2). Värdena står i
+de lokala filerna `<miljö>.tfvars` och `<miljö>.backend.hcl`, som skapas ur exempelfilerna och
+som git ignorerar, liksom den sparade planen:
+
+```fish
+tofu -chdir=infra/ci init -reconfigure -backend-config=test.backend.hcl
+tofu -chdir=infra/ci plan -var-file=test.tfvars -out=test.tfplan
+tofu -chdir=infra/ci apply test.tfplan
+rm infra/ci/test.tfplan
+```
+
+Samma sak för prod med `prod` i filnamnen. `-reconfigure` behövs när miljön byts.
 
 ## 2. Domän och certifikat
 
@@ -32,7 +48,11 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Miljön `bocka-av`, bara för `main`, med `BOCKA_AV_NYCKEL` och `PROJEKT_TOKEN`, och
       variabeln `PROJEKT_NUMMER` (2026-12-22, #6)
 - [x] `opentofu/setup-opentofu@*` bland organisationens tillåtna actions (2026-12-25, R13 punkt 1, #14)
-- [ ] Repo-variabler för OIDC
+- [x] `google-github-actions/auth@*` bland organisationens tillåtna actions (2026-12-28,
+      R15 punkt 8, #16)
+- [x] Miljöerna `test` och `prod`, bara för `main` och utan godkännande, med variablerna
+      `GCP_WIF_PROVIDER`, `GCP_CI_KONTO`, `GCP_PROJEKT` och `GCP_STATE_BUCKET` för sitt
+      projekt (2026-12-28, R15 punkt 6, #16)
 - [x] CodeScene i PR:erna: under *Project configuration → Pull Request Integration* är
       "Enable pull request integration for this project" och "Configuration as code"
       påslagna, och kontrollen `CodeScene Code Health Review (main)` krävs i rulesetet `main`
@@ -96,4 +116,9 @@ rm infra/fakturering/fakturering.tfplan
 | 2026-12-28 | Tjänstekontona tillagda som *Innehållshanterare* | ägaren | Test-kontot i *Musiksortering testmiljö* och prod-kontot i *Musiksortering*. Drive varnade för att adresserna ligger utanför organisationen, och ägaren bekräftade utan att ändra någon inställning (R14 punkt 5) |
 | 2026-12-28 | DJ-gruppen skapad och tillagd i *Musiksortering* | ägaren | En egen grupp i Admin-konsolen, utan säkerhetsetikett och med externa medlemmar tillåtna. Först som Bidragsgivare, sedan ändrad till Innehållshanterare, eftersom Bidragsgivare bara ger läsrätt i Google Drive för datorn. Gruppens adress och DJ:arnas namn står inte i repot (R14 punkt 8) |
 | 2026-12-28 | Provet av det förbjudna i testmiljön | ägaren, Claude Code | Ägaren fick Service Account Token Creator på bara test-kontot (slog igenom efter ungefär en minut). En token för kontot med Drive-scopet och 10 minuters livstid via `generateAccessToken`, ingen nyckel. Som kontot: bara *Musiksortering testmiljö* syns bland de delade enheterna; mappen `prov-T142`, uppladdning av två påhittade textfiler, flytt och papperskorg gav 200; radering för gott gav 404 och filerna fanns kvar i papperskorgen; tömning av papperskorgen gav 403 `insufficientFilePermissions`; filens `canDelete` och enhetens `canDeleteChildren` var `false`. `gcloud iam service-accounts keys create` gav `FAILED_PRECONDITION: Key creation is not allowed on this service account`, och kontot har inga användarnycklar. Rollen togs bort, och kontots IAM-policy är tom. Filerna ligger kvar i testenhetens papperskorg (R14 punkt 7) |
+| 2026-12-28 | Identiteten för CI skapad med OpenTofu i test och prod | ägaren, Claude Code | Ny inloggning i gcloud och ADC, och ADC:s kvotprojekt satt tillbaka till prod-projektet. `tofu init -reconfigure -backend-config=…`, `tofu plan -out=…` (9 att skapa i varje miljö) och `tofu apply` med den sparade planen, först i test och sedan i prod. Kontrollerat med en tom `tofu plan -detailed-exitcode` i båda miljöerna, `gcloud iam workload-identity-pools providers describe` (`ACTIVE` i båda) och `gcloud iam service-accounts keys list --managed-by=user` (inga nycklar för `sortering-ci`). `iamcredentials.googleapis.com` var redan påslaget och togs under förvaltning. Repots och organisationens id och projektens nummer står bara i de lokala filerna under `infra/ci/` och i miljöernas variabler (R15 punkt 2–5, 7 och 9) |
+| 2026-12-28 | `google-github-actions/auth@*` tillagd bland Zappiamo-AB:s tillåtna actions | ägaren, Claude Code | `gh api -X PUT orgs/Zappiamo-AB/actions/permissions/selected-actions` med de tidigare mönstren och det nya, kontrollerat med `gh api`. Arbetsflödet låser actionen till v3.1.0:s SHA (R15 punkt 8) |
+| 2026-12-28 | Miljöerna `test` och `prod` skapade | ägaren, Claude Code | `gh api -X PUT repos/…/environments/<miljö>` med `custom_branch_policies` och grenpolicyn `main`, utan krav på godkännande. Variablerna satta med `gh variable set --env`. Kontrollerat med `gh variable list --env` och `gh api …/deployment-branch-policies` (R15 punkt 6) |
+| 2026-12-28 | Villkoret `bara-sortering` på rollen för tillståndet | ägaren, Claude Code | Efter förgranskningen av #82: prods state-bucket har också budgetens tillstånd. `tofu plan` (1 att ersätta i varje miljö) och `tofu apply` med den sparade planen, först i test och sedan i prod. Kontrollerat med `gcloud storage buckets get-iam-policy` (en bindning för `sortering-ci`, `objectAdmin` med villkoret) och en tom `tofu plan -detailed-exitcode` i båda miljöerna (R15 punkt 7) |
+| 2026-12-28 | CodeScenes kontroll i PR:erna fungerar igen | ägaren, Claude Code | Efter bytet till Community edition hoppades kontrollen över i #80. Ägaren lade musiksortering, dj-piggvar och projektmall i ett gemensamt CodeScene-projekt, som heter Zappiamo. I #82 kördes `CodeScene Code Health Review (main)` och blev grön. Repot nämner inte projektets namn (#81, R12) |
 | 2026-12-28 | README i roten av *Musiksortering* | ägaren | Ett Google-dokument med texten i `docs/information-till-djs.md`. Påminnelsen till DJ:arna görs i #79 (R10 punkt 9) |

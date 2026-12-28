@@ -1,0 +1,361 @@
+# Identiteten för CI-driftsättningen i rotmodulen infra/ci/ (T146, R15 punkt 2–5, 7 och 10).
+#
+# Körs från repots rot med
+#   tofu -chdir=infra/ci test -test-directory=../../tests/infra/ci
+# Providern är mockad, så inget anrop går till GCP. Värdena nedan är påhittade.
+#
+# OpenTofu kan inte utvärdera Googles CEL. Villkoret prövas därför så här: det ska bestå av
+# likheter mellan ett claim och ett värde (`assertion.<claim> == '<värde>'`, eller
+# `attribute.<namn>` som mappningen pekar på ett claim), förenade med `&&`. Proven läser ut
+# likheterna med regexall och prövar dem mot påhittade token, där en del i taget är fel
+# (R15 punkt 10). Att inget annat står i villkoret prövas för sig, så att utvärderingen
+# täcker hela villkoret.
+#
+# Villkoret på state-bucketen (R15 punkt 7) prövas på samma sätt: det ska bestå av
+# `resource.type == "<typ>"` och `resource.name.startsWith("<början>")` förenade med `||`, och
+# delarna prövas mot påhittade resursnamn i Cloud Storage.
+#
+# Att kontot bara har rollerna i R15 punkt 7 prövas i tests/unit/test_infra_ci.py, eftersom ett
+# prov här bara ser de resurser det nämner.
+
+mock_provider "google" {
+  mock_resource "google_service_account" {
+    defaults = {
+      email  = "sortering-ci@exempel-test.iam.gserviceaccount.com"
+      member = "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+      name   = "projects/exempel-test/serviceAccounts/sortering-ci@exempel-test.iam.gserviceaccount.com"
+      id     = "projects/exempel-test/serviceAccounts/sortering-ci@exempel-test.iam.gserviceaccount.com"
+    }
+  }
+
+  mock_resource "google_iam_workload_identity_pool" {
+    defaults = {
+      name = "projects/123456789012/locations/global/workloadIdentityPools/github"
+    }
+  }
+}
+
+variables {
+  projekt            = "exempel-test"
+  miljo              = "test"
+  organisationens_id = "111111"
+  repots_id          = "222222"
+  state_bucket       = "exempel-test-tfstate"
+
+  # En likhet i villkoret: typen (assertion eller attribute), namnet och värdet.
+  klausul = "(assertion|attribute)\\.([a-z_]+)\\s*==\\s*[\"']([^\"']*)[\"']"
+
+  # Token från GitHub, där varje fel token har en del fel (R15 punkt 5 och 10).
+  token_mot_test = {
+    ratt = {
+      sub                 = "repo:exempel/exempel:environment:test"
+      repository_owner_id = "111111"
+      repository_id       = "222222"
+      ref                 = "refs/heads/main"
+      environment         = "test"
+    }
+    fel_organisation = {
+      sub                 = "repo:exempel/exempel:environment:test"
+      repository_owner_id = "999999"
+      repository_id       = "222222"
+      ref                 = "refs/heads/main"
+      environment         = "test"
+    }
+    fel_repo = {
+      sub                 = "repo:exempel/exempel:environment:test"
+      repository_owner_id = "111111"
+      repository_id       = "999999"
+      ref                 = "refs/heads/main"
+      environment         = "test"
+    }
+    annan_gren = {
+      sub                 = "repo:exempel/exempel:environment:test"
+      repository_owner_id = "111111"
+      repository_id       = "222222"
+      ref                 = "refs/heads/annan"
+      environment         = "test"
+    }
+    fel_miljo = {
+      sub                 = "repo:exempel/exempel:environment:prod"
+      repository_owner_id = "111111"
+      repository_id       = "222222"
+      ref                 = "refs/heads/main"
+      environment         = "prod"
+    }
+  }
+
+  # En del av villkoret på state-bucketen: resursens typ eller namnets början, och värdet.
+  bucketdel = "resource\\.(type|name)(?:\\s*==\\s*|\\.startsWith\\()\\s*\"([^\"]*)\"\\s*\\)?"
+
+  # Påhittade resurser i Cloud Storage som villkoret på state-bucketen prövas mot (R15 punkt 7).
+  resurser_i_test_bucketen = {
+    bucketen = {
+      type = "storage.googleapis.com/Bucket"
+      name = "projects/_/buckets/exempel-test-tfstate"
+    }
+    objekt_under_sortering = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/sortering/default.tfstate"
+    }
+    objekt_under_ci = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/ci/default.tfstate"
+    }
+    objekt_under_fakturering = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-test-tfstate/objects/fakturering/default.tfstate"
+    }
+    objekt_i_annan_bucket = {
+      type = "storage.googleapis.com/Object"
+      name = "projects/_/buckets/exempel-annan/objects/sortering/default.tfstate"
+    }
+  }
+
+  token_mot_prod = {
+    ratt = {
+      sub                 = "repo:exempel/exempel:environment:prod"
+      repository_owner_id = "111111"
+      repository_id       = "222222"
+      ref                 = "refs/heads/main"
+      environment         = "prod"
+    }
+    fel_miljo = {
+      sub                 = "repo:exempel/exempel:environment:test"
+      repository_owner_id = "111111"
+      repository_id       = "222222"
+      ref                 = "refs/heads/main"
+      environment         = "test"
+    }
+  }
+}
+
+run "api_erna_sts_och_iamcredentials_ar_paslagna_och_stangs_inte_av" {
+  assert {
+    condition     = toset(keys(google_project_service.api)) == toset(["sts.googleapis.com", "iamcredentials.googleapis.com"])
+    error_message = "Modulen ska slå på sts.googleapis.com och iamcredentials.googleapis.com, och bara dem (R15 punkt 3)."
+  }
+
+  assert {
+    condition = alltrue([
+      for namn, tjanst in google_project_service.api : tjanst.service == namn && tjanst.project == "exempel-test"
+    ])
+    error_message = "Varje API ska slås på med sitt eget namn i miljöns projekt (R15 punkt 3)."
+  }
+
+  assert {
+    condition = alltrue([
+      for tjanst in google_project_service.api : tjanst.disable_on_destroy == false
+    ])
+    error_message = "Inget API ska stängas av vid tofu destroy (R15 punkt 3, R14 punkt 1)."
+  }
+}
+
+run "poolen_och_providern_heter_github_med_githubs_utfardare" {
+  assert {
+    condition     = google_iam_workload_identity_pool.github.workload_identity_pool_id == "github"
+    error_message = "Poolen ska heta github (R15 punkt 3)."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool.github.project == "exempel-test"
+    error_message = "Poolen ska ligga i miljöns projekt, en pool per projekt (R15 punkt 3)."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool_provider.github.workload_identity_pool_provider_id == "github"
+    error_message = "Providern ska heta github (R15 punkt 3)."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool_provider.github.workload_identity_pool_id == "github"
+    error_message = "Providern ska ligga i poolen github (R15 punkt 3)."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool_provider.github.project == "exempel-test"
+    error_message = "Providern ska ligga i miljöns projekt (R15 punkt 3)."
+  }
+
+  assert {
+    condition     = google_iam_workload_identity_pool_provider.github.oidc[0].issuer_uri == "https://token.actions.githubusercontent.com"
+    error_message = "Providern ska lita på GitHubs utfärdare (R15 punkt 3)."
+  }
+}
+
+run "mappningen_har_subject_och_attributen_for_claims_i_villkoret" {
+  assert {
+    condition = google_iam_workload_identity_pool_provider.github.attribute_mapping == tomap({
+      "google.subject"                = "assertion.sub"
+      "attribute.repository_owner_id" = "assertion.repository_owner_id"
+      "attribute.repository_id"       = "assertion.repository_id"
+      "attribute.ref"                 = "assertion.ref"
+      "attribute.environment"         = "assertion.environment"
+    })
+    error_message = "Mappningen ska vara google.subject = assertion.sub och ett attribut för varje claim i villkoret (R15 punkt 5)."
+  }
+}
+
+run "villkoret_bestar_bara_av_likheter_forenade_med_och" {
+  assert {
+    condition = replace(
+      replace(google_iam_workload_identity_pool_provider.github.attribute_condition, "/${var.klausul}/", ""),
+      "/[\\s()&]/", ""
+    ) == ""
+    error_message = "Villkoret ska bara bestå av likheter mellan claims och värden förenade med &&, så att proven täcker hela villkoret (R15 punkt 5 och 10)."
+  }
+}
+
+run "villkoret_slapper_bara_igenom_ratt_organisation_repo_gren_och_miljo_i_test" {
+  assert {
+    condition = {
+      for fall, token in var.token_mot_test : fall => length(regexall(var.klausul, google_iam_workload_identity_pool_provider.github.attribute_condition)) > 0 && alltrue([
+        for likhet in regexall(var.klausul, google_iam_workload_identity_pool_provider.github.attribute_condition) :
+        lookup(token, likhet[0] == "assertion" ? likhet[1] : trimprefix(lookup(google_iam_workload_identity_pool_provider.github.attribute_mapping, "attribute.${likhet[1]}", ""), "assertion."), null) == likhet[2]
+      ])
+      } == {
+      ratt             = true
+      fel_organisation = false
+      fel_repo         = false
+      annan_gren       = false
+      fel_miljo        = false
+    }
+    error_message = "Villkoret i test ska släppa igenom rätt token, och fel organisation, fel repo, en annan gren än main och fel miljö ska var för sig ge falskt (R15 punkt 5 och 10)."
+  }
+}
+
+run "villkoret_slapper_bara_igenom_miljon_prod_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition = {
+      for fall, token in var.token_mot_prod : fall => length(regexall(var.klausul, google_iam_workload_identity_pool_provider.github.attribute_condition)) > 0 && alltrue([
+        for likhet in regexall(var.klausul, google_iam_workload_identity_pool_provider.github.attribute_condition) :
+        lookup(token, likhet[0] == "assertion" ? likhet[1] : trimprefix(lookup(google_iam_workload_identity_pool_provider.github.attribute_mapping, "attribute.${likhet[1]}", ""), "assertion."), null) == likhet[2]
+      ])
+      } == {
+      ratt      = true
+      fel_miljo = false
+    }
+    error_message = "Villkoret i prod ska släppa igenom miljön prod, och en token för miljön test ska ge falskt mot prod-poolen (R15 punkt 5 och 10)."
+  }
+}
+
+run "kontot_sortering_ci_i_miljons_projekt" {
+  assert {
+    condition     = google_service_account.ci.account_id == "sortering-ci"
+    error_message = "Kontot för driftsättningen ska heta sortering-ci (R15 punkt 4)."
+  }
+
+  assert {
+    condition     = google_service_account.ci.project == "exempel-test"
+    error_message = "Kontot ska ligga i miljöns projekt (R15 punkt 4)."
+  }
+}
+
+run "repots_principalset_far_workloadidentityuser_pa_kontot" {
+  assert {
+    condition     = google_service_account_iam_member.federerad.role == "roles/iam.workloadIdentityUser"
+    error_message = "Den federerade identiteten ska bara få roles/iam.workloadIdentityUser på kontot (R15 punkt 4)."
+  }
+
+  assert {
+    condition     = google_service_account_iam_member.federerad.service_account_id == "projects/exempel-test/serviceAccounts/sortering-ci@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges på kontot sortering-ci (R15 punkt 4)."
+  }
+
+  assert {
+    condition     = google_service_account_iam_member.federerad.member == "principalSet://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/github/attribute.repository_id/222222"
+    error_message = "Rollen ska ges till principalSet med attribute.repository_id och repots id (R15 punkt 5)."
+  }
+}
+
+run "kontot_far_objectadmin_pa_miljons_state_bucket" {
+  assert {
+    condition     = google_storage_bucket_iam_member.tillstand.bucket == "exempel-test-tfstate"
+    error_message = "Rollen för tillståndet ska ges på miljöns state-bucket (R15 punkt 7)."
+  }
+
+  assert {
+    condition     = google_storage_bucket_iam_member.tillstand.role == "roles/storage.objectAdmin"
+    error_message = "Kontot ska ha roles/storage.objectAdmin på state-bucketen (R15 punkt 7)."
+  }
+
+  assert {
+    condition     = google_storage_bucket_iam_member.tillstand.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen på state-bucketen ska ges till kontot sortering-ci (R15 punkt 7)."
+  }
+}
+
+run "kontot_far_serviceaccountviewer_och_serviceusageconsumer_pa_projektet" {
+  assert {
+    condition = toset([
+      for bindning in google_project_iam_member.roll : bindning.role
+    ]) == toset(["roles/iam.serviceAccountViewer", "roles/serviceusage.serviceUsageConsumer"])
+    error_message = "Kontot ska ha roles/iam.serviceAccountViewer och roles/serviceusage.serviceUsageConsumer på projektet, och bara dem (R15 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue([
+      for bindning in google_project_iam_member.roll :
+      bindning.project == "exempel-test" && bindning.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    ])
+    error_message = "Rollerna på projektet ska ges till kontot sortering-ci i miljöns projekt (R15 punkt 7)."
+  }
+}
+
+run "rollen_pa_state_bucketen_har_villkoret_for_sortering_i_test" {
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).title, "") != ""
+    error_message = "Rollen på state-bucketen ska ha ett villkor med en titel (R15 punkt 7)."
+  }
+
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "") == "resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/exempel-test-tfstate/objects/sortering/\")"
+    error_message = "Villkoret på state-bucketen ska vara uttrycket i R15 punkt 7 med miljöns state-bucket."
+  }
+}
+
+run "rollen_pa_state_bucketen_har_villkoret_for_sortering_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "") == "resource.type == \"storage.googleapis.com/Bucket\" || resource.name.startsWith(\"projects/_/buckets/exempel-prod-tfstate/objects/sortering/\")"
+    error_message = "Villkoret på state-bucketen i prod ska vara uttrycket i R15 punkt 7 med prods state-bucket."
+  }
+}
+
+run "villkoret_pa_state_bucketen_bestar_bara_av_typen_och_namnets_borjan_forenade_med_eller" {
+  assert {
+    condition = replace(
+      replace(try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "saknas"), "/${var.bucketdel}/", ""),
+      "/[\\s|]/", ""
+    ) == ""
+    error_message = "Villkoret på state-bucketen ska bara bestå av resource.type == och resource.name.startsWith förenade med ||, så att provet täcker hela villkoret (R15 punkt 7)."
+  }
+}
+
+run "villkoret_pa_state_bucketen_slapper_bara_igenom_bucketen_och_objekt_under_sortering" {
+  assert {
+    condition = {
+      for fall, resurs in var.resurser_i_test_bucketen : fall => anytrue([
+        for del in regexall(var.bucketdel, try(one(google_storage_bucket_iam_member.tillstand.condition).expression, "")) :
+        del[0] == "type" ? resurs.type == del[1] : startswith(resurs.name, del[1])
+      ])
+      } == {
+      bucketen                 = true
+      objekt_under_sortering   = true
+      objekt_under_ci          = false
+      objekt_under_fakturering = false
+      objekt_i_annan_bucket    = false
+    }
+    error_message = "Villkoret på state-bucketen ska släppa igenom bucketen och objekt under sortering/, men inte objekt under ci/ eller fakturering/ eller objekt i en annan bucket (R15 punkt 7)."
+  }
+}
