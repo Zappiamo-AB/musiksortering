@@ -436,13 +436,13 @@ variablerna tas bort först när en driftsättning har gått igenom, projektets 
 ett eget steg, och loggarna från de tre körningarna före #85 raderas när den nya loggen är
 kontrollerad (R7 punkt 3, R15 punkt 6).
 
-- [ ] T154 Prov i `tests/unit/test_driftsattning.py`: `driftsatt.yml` läser inga `vars`, och
+- [X] T154 Prov i `tests/unit/test_driftsattning.py`: `driftsatt.yml` läser inga `vars`, och
       jobben `test` och `prod` läser alla fyra identifierarna ur `secrets`. Första steget i båda
       jobben maskerar projektets nummer med `::add-mask::` före alla andra steg. Provet kör
       stegets skript med ett påhittat providernamn: rätt nummer maskeras, och ett tomt eller
       felformat namn stoppar jobbet utan att värdet skrivs ut (R15 punkt 6).
       Proven är röda innan T155 (#85)
-- [ ] T155 `.github/workflows/driftsatt.yml` med miljöhemligheterna och steget som maskerar
+- [X] T155 `.github/workflows/driftsatt.yml` med miljöhemligheterna och steget som maskerar
       projektets nummer, i `test` och `prod` (R15 punkt 6) (#85)
 - [ ] T156 Efter mergen, loggat i `docs/drift.md`, avsnitt 3: den nya loggen kontrollerad utan
       att värdena skrivs ut, de fyra variablerna borttagna i båda miljöerna och loggarna från de
