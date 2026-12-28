@@ -1,0 +1,111 @@
+# Driftsättningen efter en merge till main (constitution VI, beslut R15).
+#
+# Jobbet test kör tofu plan och tofu apply med den sparade planen för infra/sortering/ i
+# test-projektet, och jobbet prod gör samma sak i prod-projektet när test är klart. Arbetsflödet
+# körs vid varje push till main, också när bara dokumentationen ändras, så att kedjan provas ofta
+# (R15 punkt 1 och 8). Avbockningens commits har [skip ci] och driftsätter inte.
+#
+# Inloggningen sker med OIDC: bara jobben test och prod får begära en token (id-token: write),
+# och google-github-actions/auth tar identiteten för miljöns konto sortering-ci. Kontot har ingen
+# nyckel (R15 punkt 4). Poolens villkor släpper bara igenom main i det här repot och i rätt miljö
+# (R15 punkt 5), och miljöerna test och prod får bara användas av main (R15 punkt 6).
+#
+# Varje GitHub-miljö har samma variabler, med värdena för sitt projekt (R15 punkt 6):
+# - GCP_WIF_PROVIDER: providerns fullständiga namn i miljöns pool för federerade identiteter.
+# - GCP_CI_KONTO: adressen till kontot sortering-ci.
+# - GCP_PROJEKT: id för miljöns GCP-projekt.
+# - GCP_STATE_BUCKET: miljöns state-bucket.
+# Inga värden står i repot (R7 punkt 3).
+#
+# Inget pull_request eller pull_request_target: koden i en PR får aldrig en token (R7 punkt 5).
+# Utcheckningarna sparar inte jobbets token i .git/config, där koden som jobbet kör kan läsa den.
+name: Driftsättning
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Två apply krockar aldrig, och en påbörjad körning avbryts inte. Gruppen håller en väntande
+# körning, och en nyare ersätter den, så att den senaste main alltid driftsätts (R15 punkt 8).
+concurrency:
+  group: driftsatt
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Driftsätt i test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/sortering
+    env:
+      TF_IN_AUTOMATION: "1"
+      PROJEKT: ${{ vars.GCP_PROJEKT }}
+      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Samma version som i ci.yml (R15 punkt 8).
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.13
+          # Utan omslaget, så att utskriften från plan och apply är densamma som lokalt.
+          tofu_wrapper: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_KONTO }}
+      # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
+      - name: tofu init
+        run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - name: tofu plan
+        run: tofu plan -input=false -var="projekt=$PROJEKT" -out=driftsatt.tfplan
+      - name: tofu apply
+        run: tofu apply -input=false driftsatt.tfplan
+
+  prod:
+    name: Driftsätt i prod
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/sortering
+    env:
+      TF_IN_AUTOMATION: "1"
+      PROJEKT: ${{ vars.GCP_PROJEKT }}
+      STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Samma version som i ci.yml (R15 punkt 8).
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.13
+          # Utan omslaget, så att utskriften från plan och apply är densamma som lokalt.
+          tofu_wrapper: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CI_KONTO }}
+      # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
+      - name: tofu init
+        run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
+      - name: tofu plan
+        run: tofu plan -input=false -var="projekt=$PROJEKT" -out=driftsatt.tfplan
+      - name: tofu apply
+        run: tofu apply -input=false driftsatt.tfplan
