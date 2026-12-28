@@ -38,11 +38,18 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    som Google varnar för. Villkoret läser claims för sig, inte `sub`, eftersom `sub` saknar gren
    när jobbet använder en miljö. Mappningen är `google.subject = assertion.sub` och attribut för
    claims i villkoret. Rollen på kontot ges till `principalSet` med `attribute.repository_id`.
-   Repots och organisationens id står i `<miljö>.tfvars` och i repo-variabler, inte i koden
-   (R7 punkt 3).
+   Repots och organisationens id står i `<miljö>.tfvars`, inte i koden (R7 punkt 3).
 6. **GitHub-miljöerna** `test` och `prod` får bara användas av `main`, utan krav på
-   godkännande, eftersom en merge driftsätter (constitution VI). Varje miljö har variablerna
-   för sitt projekt: providerns namn, kontots adress, projektets id och state-bucketen.
+   godkännande, eftersom en merge driftsätter (constitution VI). Varje miljö har fyra
+   miljöhemligheter för sitt projekt: `GCP_WIF_PROVIDER` (providerns namn), `GCP_CI_KONTO`
+   (kontots adress), `GCP_PROJEKT` (projektets id) och `GCP_STATE_BUCKET` (state-bucketen).
+   De är identifierare, inte hemligheter (R7 punkt 3), och ligger som hemligheter bara för att
+   GitHub ska maskera dem i den publika loggen. De ger ingen åtkomst och roteras därför inte
+   (ägarens beslut 2026-12-28, #85; dessförinnan var de variabler).
+   Projektets nummer finns bara inne i providerns namn, och GitHub maskerar i huvudsak exakta
+   träffar. Första steget i varje jobb tar därför ut numret ur providerns namn och maskerar det
+   med `::add-mask::`, och stannar om numret inte går att läsa. En ny identifierare som
+   arbetsflödet behöver, till exempel i T064, blir också en miljöhemlighet.
 7. **Rollerna nu** är bara de som `infra/sortering/` behöver för en `apply` utan ändringar
    (ägarens beslut 2026-12-28): `roles/storage.objectAdmin` på miljöns state-bucket, för
    tillståndet och låset, med villkoret
@@ -70,7 +77,7 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    OpenTofu är låst till samma version som i `ci.yml`. Utcheckningen sparar inte jobbets token.
 9. **Engångsstegen**, efter ägarens ja, loggade i `docs/drift.md`: `tofu apply` lokalt för
    `infra/ci/` i test och prod, `google-github-actions/auth@*` bland organisationens tillåtna
-   actions, och miljöerna `test` och `prod` med sina variabler och grenpolicyn `main`.
+   actions, och miljöerna `test` och `prod` med sina miljöhemligheter och grenpolicyn `main`.
 10. **Provet av det förbjudna** (ägarens beslut 2026-12-28), efter ägarens ja, loggat i
     `docs/drift.md`. Det har tre lager:
     - **Villkoret**, varje del för sig, prövas i `tofu test` (T146): fel organisation, fel
@@ -105,6 +112,9 @@ Underlag, kontrollerat 2026-12-28:
 | Actionen | `google-github-actions/auth` v3.1.0 är den senaste. Kräver `id-token: write`. Med `service_account` tar den kontots identitet. Utcheckningen före actionen | github.com/google-github-actions/auth, `gh api repos/google-github-actions/auth/git/ref/tags/v3.1.0` |
 | `sub` med miljö | "The subject claim includes the environment name when the job references an environment", formatet `repo:…:environment:NAMN` | docs.github.com/en/actions/reference/security/oidc |
 | Repots `sub` | Repon skapade efter 2026-07-15 har ett oföränderligt `sub` med ägarens och repots id. Repot skapades 2026-12-21 | samma, `gh api repos/Zappiamo-AB/musiksortering` |
+| Maskering | "By default, variables render unmasked in your build outputs" (2026-12-28) | docs.github.com/en/actions/concepts/workflows-and-actions/variables |
+| Maskeringens gräns | "redaction largely relies on finding an exact match for the specific secret value", och den garanteras inte. Känsliga värden som inte är hemligheter maskeras med `::add-mask::` (2026-12-28) | docs.github.com/en/actions/reference/security/secure-use |
+| Saknad hemlighet | Uttrycket ger en tom sträng (2026-12-28) | docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets |
 
 **Inte kontrollerat**:
 

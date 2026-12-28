@@ -1,4 +1,4 @@
-"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146).
+"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146, T154).
 
 Arbetsflödet körs bara vid push till `main`, aldrig för en PR (R15 punkt 8, R7 punkt 5). Bara
 jobben `test` och `prod` får begära en token från GitHub (`id-token: write`), var och en i sin
@@ -7,10 +7,18 @@ miljö, och `prod` kör efter `test` (R15 punkt 6 och 8). Körningarna ligger i 
 är låsta till en commit, OpenTofu har samma version som i `ci.yml` och utcheckningen sparar inte
 jobbets token (R15 punkt 8).
 
+Miljöns identifierare läses ur miljöhemligheter, aldrig ur variabler, så att GitHub maskerar dem
+i den publika loggen. Projektets nummer finns bara inne i providerns namn, och därför maskerar
+första steget i varje jobb det (R15 punkt 6, R7 punkt 3). Proven kör stegets skript med påhittade
+providernamn, i en tom arbetskatalog som före utcheckningen.
+
 Provet läser filen med PyYAML, som läser nyckeln `on` som `True`.
 """
 
+import json
+import os
 import re
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +32,32 @@ MILJOJOBBEN = {"test": "test", "prod": "prod"}
 SHA_LAST = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 AUTH = "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77"
 TOFU_VERSION = re.compile(r"^\s*tofu_version: (.+)$", re.MULTILINE)
+# Var jobbet använder varje identifierare, och uttrycket som ska stå där (R15 punkt 6).
+IDENTIFIERARNA = {
+    "workload_identity_provider": "${{ secrets.GCP_WIF_PROVIDER }}",
+    "service_account": "${{ secrets.GCP_CI_KONTO }}",
+    "PROJEKT": "${{ secrets.GCP_PROJEKT }}",
+    "STATE_BUCKET": "${{ secrets.GCP_STATE_BUCKET }}",
+}
+VARIABEL = re.compile(r"\bvars\s*[.\[)]")
+PROVIDERN = re.compile(r"^\$\{\{\s*secrets\.GCP_WIF_PROVIDER\s*\}\}$")
+MASKERING = "::add-mask::"
+# GitHubs kommandon för run-steg på Linux, utan shell och med shell: bash.
+SKALEN = {
+    None: ["bash", "-e", "-c"],
+    "bash": ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c"],
+}
+PROJEKTNUMRET = "123456789012"
+RESTEN = "locations/global/workloadIdentityPools/pahittad-pool/providers/pahittad-provider"
+FELFORMADE = {
+    "tomt": "",
+    "utan nummer": f"projects//{RESTEN}",
+    "id i stället för nummer": f"projects/pahittat-projekt/{RESTEN}",
+    "bokstäver i numret": f"projects/{PROJEKTNUMRET}x/{RESTEN}",
+    "annan text": "pahittad-text",
+}
+# Delar av de påhittade namnen, som inte får synas i utskriften.
+AVSLOJANDE = re.compile(rf"pahitta[dt]|{PROJEKTNUMRET}")
 
 
 def _flodet() -> dict[Any, Any]:
@@ -71,6 +105,58 @@ def _miljon(jobb: dict[str, Any]) -> Any:
 def _behoven(jobb: dict[str, Any]) -> list[str]:
     behov = jobb.get("needs") or []
     return [behov] if isinstance(behov, str) else list(behov)
+
+
+def _inloggningen(jobbet: str) -> dict[str, Any]:
+    stegen = _stegen(_jobben().get(jobbet, {}))
+    inloggningarna = [steg for steg in stegen if steg.get("uses") == AUTH]
+    assert len(inloggningarna) == 1, f"jobbet {jobbet} har {len(inloggningarna)} inloggningar"
+    return inloggningarna[0].get("with", {})
+
+
+def _maskeringssteget(jobbet: str) -> dict[str, Any]:
+    forsta = next(iter(_stegen(_jobben().get(jobbet, {}))), {})
+    assert MASKERING in forsta.get("run", ""), (
+        f"första steget i jobbet {jobbet} maskerar inte projektets nummer (R15 punkt 6)"
+    )
+    return forsta
+
+
+def _run_installningen(jobbet: str, namn: str) -> Any:
+    """Stegets värde, annars jobbets och sist arbetsflödets förval, som GitHub väljer."""
+    nivaerna = [_jobben()[jobbet], _flodet()]
+    forvalen = [niva.get("defaults", {}).get("run", {}) for niva in nivaerna]
+    kallorna = [_maskeringssteget(jobbet), *forvalen]
+    return next((kalla[namn] for kalla in kallorna if namn in kalla), None)
+
+
+def _arbetskatalogen(jobbet: str, arbetsytan: Path) -> Path:
+    vald = str(_run_installningen(jobbet, "working-directory") or ".")
+    return arbetsytan / re.sub(r"\$\{\{\s*github\.workspace\s*\}\}", str(arbetsytan), vald)
+
+
+def _stegets_env(jobbet: str, providern: str) -> dict[str, str]:
+    env = _maskeringssteget(jobbet).get("env", {})
+    return {
+        namn: providern if PROVIDERN.match(str(varde)) else str(varde)
+        for namn, varde in env.items()
+    }
+
+
+def _kor_maskeringen(
+    jobbet: str, providern: str, arbetsytan: Path
+) -> subprocess.CompletedProcess[str]:
+    """Kör stegets skript som GitHub gör, i en arbetsyta där koden inte är utcheckad än."""
+    skalet = SKALEN[_run_installningen(jobbet, "shell")]
+    return subprocess.run(
+        [*skalet, _maskeringssteget(jobbet)["run"]],
+        cwd=_arbetskatalogen(jobbet, arbetsytan),
+        env={"PATH": os.environ["PATH"], **_stegets_env(jobbet, providern)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
 
 
 def test_arbetsflodet_kors_bara_vid_push_till_main() -> None:
@@ -151,3 +237,62 @@ def test_ingen_utcheckning_sparar_jobbets_token() -> None:
         if steg.get("with", {}).get("persist-credentials") is not False
     ]
     assert not sparar, f"utcheckningar som sparar jobbets token: {sparar}"
+
+
+def test_arbetsflodet_laser_inga_variabler() -> None:
+    traffar = VARIABEL.findall(json.dumps(_flodet()))
+    assert not traffar, f"driftsatt.yml läser vars på {len(traffar)} ställen (R15 punkt 6)"
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+def test_inloggningen_och_jobbets_env_laser_ratt_miljohemlighet(jobbet: str) -> None:
+    varden = {**_jobben()[jobbet].get("env", {}), **_inloggningen(jobbet)}
+    # Bara namnen skrivs ut: ett värde i klartext ska inte hamna i den publika loggen från CI.
+    fel = [namn for namn, uttrycket in IDENTIFIERARNA.items() if varden.get(namn) != uttrycket]
+    assert not fel, f"jobbet {jobbet} läser inte {fel} ur rätt hemlighet (R15 punkt 6)"
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+def test_maskeringen_far_providern_via_stegets_env(jobbet: str) -> None:
+    steget = _maskeringssteget(jobbet)
+    ur_providern = [v for v in steget.get("env", {}).values() if PROVIDERN.match(str(v))]
+    assert ur_providern, f"steget i {jobbet} får inte GCP_WIF_PROVIDER via env"
+    assert "${{" not in steget["run"], f"skriptet i {jobbet} har ett uttryck i run"
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+def test_maskeringen_hoppas_inte_over_och_stoppar_jobbet_vid_fel(jobbet: str) -> None:
+    undantagen = {"if", "continue-on-error"} & set(_maskeringssteget(jobbet))
+    assert not undantagen, f"steget i {jobbet} har {undantagen}"
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+def test_maskeringen_gar_att_kora_fore_utcheckningen(jobbet: str, tmp_path: Path) -> None:
+    katalogen = _arbetskatalogen(jobbet, tmp_path)
+    assert katalogen.is_dir(), (
+        f"stegets working-directory i {jobbet} finns inte före utcheckningen: "
+        f"{_run_installningen(jobbet, 'working-directory')}"
+    )
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+def test_maskeringen_maskerar_projektets_nummer(jobbet: str, tmp_path: Path) -> None:
+    korningen = _kor_maskeringen(jobbet, f"projects/{PROJEKTNUMRET}/{RESTEN}", tmp_path)
+    avslojande = [
+        rad for rad in (korningen.stdout + korningen.stderr).splitlines() if AVSLOJANDE.search(rad)
+    ]
+    assert korningen.returncode == 0, korningen.stderr
+    assert f"{MASKERING}{PROJEKTNUMRET}" in korningen.stdout.splitlines(), korningen.stdout
+    assert avslojande == [f"{MASKERING}{PROJEKTNUMRET}"], avslojande
+
+
+@pytest.mark.parametrize("jobbet", MILJOJOBBEN)
+@pytest.mark.parametrize("providern", FELFORMADE.values(), ids=FELFORMADE.keys())
+def test_ett_felformat_providernamn_stoppar_jobbet_utan_att_skrivas_ut(
+    jobbet: str, providern: str, tmp_path: Path
+) -> None:
+    korningen = _kor_maskeringen(jobbet, providern, tmp_path)
+    utskriften = korningen.stdout + korningen.stderr
+    assert korningen.returncode != 0, "steget stoppade inte jobbet"
+    assert MASKERING not in utskriften, utskriften
+    assert not AVSLOJANDE.search(utskriften), utskriften
