@@ -47,9 +47,9 @@ och väntar på #17.
 kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
 `docs/doman/ordlista.md` (constitution IV).
 
-- [ ] T059 [P] Prov i `tests/unit/` som visar att `make typkontroll` fäller syntax som inte går
+- [X] T059 [P] Prov i `tests/unit/` som visar att `make typkontroll` fäller syntax som inte går
       att ta bort (ett `enum`) och godtar en import med ändelsen `.ts` (R22 punkt 3)
-- [ ] T060 [P] Prov i `tests/e2e/jobb.test.ts`: `node src/ingangar/jobb.ts` avslutas med kod 0
+- [X] T060 [P] Prov i `tests/e2e/jobb.test.ts`: `node src/ingangar/jobb.ts` avslutas med kod 0
       och skriver driftposterna för start och slut i formatet i `contracts/revisionslogg.md`,
       avsnitten *Gemensamma fält* och *Driftposter*, också med `--prov`. Integrationstest i
       `tests/integration/sortering/logg.test.ts` för driftposterna i adaptern `logg.ts`
@@ -59,9 +59,9 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       miljövariablerna i `contracts/konfiguration.md:70-78` från variabler, registret i
       `europe-north2` (R22 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
       ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
-- [ ] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
+- [X] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
       (R22 punkt 3, plan.md, *Ändringar i verktygen*)
-- [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
+- [X] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
       `src/sortering/adaptrar/logg.ts` (`plan.md`, *Source Code*) och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
 - [ ] T064 Jobbet och registret i rotmodulen `infra/sortering/`, som T140 skapade med
@@ -70,21 +70,21 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 - [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
       `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
       körs mot jobbet (R22 punkt 4 och 7)
-- [ ] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
+- [X] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
       `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
       `docs/doman/kontextkarta.md` (plan.md, *Ändringar i verktygen*). Rör `.claude/` och förgranskas
       (huvudagenten)
 - [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
       `contracts/jobbet.md:27-41` och påhittade ljudfiler, med datum och vem, utan id
       (plan.md, *Ändringar i verktygen*) (huvudagenten)
-- [ ] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
+- [X] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
       den, och fallerar om slutkoden inte är 0. Inget publiceras och jobbet har bara läsrätt.
       Prov i `tests/unit/` skrivs först: basbilden är låst med digest, `npm ci --omit=dev`,
       kommandot i `contracts/jobbet.md`, användaren utan root, och CI-steget utan inloggning och
       publicering (R22 punkt 4, ägarens beslut 2026-12-28). `.github/dependabot.yml` bevakar
       basbilden (`docker`) med samma väntetid och spärr för huvudversioner som de andra, med prov
       (förgranskningen av #83)
-- [ ] T153 `make e2e` i `.github/workflows/ci.yml`, före steget med måtten så att täckningen för
+- [X] T153 `make e2e` i `.github/workflows/ci.yml`, före steget med måtten så att täckningen för
       e2e kommer med, med prov i `tests/unit/` skrivet först, och den första baslinjen
       `config/tackning-baslinje.json` med `make tackningsbaslinje`, motiverad i PR:en
       (R8, R22 punkt 5, ägarens beslut 2026-12-28). Kontexten `sortering` läggs i
