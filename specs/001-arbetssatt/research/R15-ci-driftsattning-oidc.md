@@ -50,20 +50,31 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    för `user_project_override` i providern. T064 lägger till rollerna för jobbet och registret,
    bland dem `roles/iam.serviceAccountUser` på `sortering-jobb`.
 8. **Arbetsflödet** `.github/workflows/driftsatt.yml` körs vid varje push till `main`, också när
-   bara dokumentation ändras, så att kedjan provas ofta. Körningarna köas i en
-   `concurrency`-grupp utan avbrott, så att två `apply` aldrig krockar. Jobbet `test` kör före
-   `prod`. Bara de jobben har `id-token: write`. Inget `pull_request` eller
+   bara dokumentation ändras, så att kedjan provas ofta. Avbockningens commits har `[skip ci]`
+   och driftsätter inte. Körningarna ligger i en `concurrency`-grupp utan
+   `cancel-in-progress`, så att två `apply` aldrig krockar och en påbörjad körning inte
+   avbryts. Gruppen håller bara en väntande körning, och en nyare ersätter den: den senaste
+   `main` driftsätts alltid, men inte varje commit. Jobbet `test` kör före `prod`, och varje
+   jobb har `timeout-minutes` (constitution II). Bara de jobben har `id-token: write`. Inget `pull_request` eller
    `pull_request_target` (R7 punkt 5). Alla actions är SHA-låsta (organisationens krav), bland
    dem `google-github-actions/auth` v3.1.0 (`9f7340860df7cdfaba9f643d21e26ff0024a5e77`), och
    OpenTofu är låst till samma version som i `ci.yml`. Utcheckningen sparar inte jobbets token.
 9. **Engångsstegen**, efter ägarens ja, loggade i `docs/drift.md`: `tofu apply` lokalt för
    `infra/ci/` i test och prod, `google-github-actions/auth@*` bland organisationens tillåtna
    actions, och miljöerna `test` och `prod` med sina variabler och grenpolicyn `main`.
-10. **Provet av det förbjudna**, efter ägarens ja, loggat i `docs/drift.md`: den tomma
-    ändringen går genom test och prod med en `apply` utan ändringar. Ett tillfälligt
-    arbetsflöde på en annan gren än `main` begär en token och försöker logga in mot test-poolen,
-    och det nekas av villkoret. Ett jobb med miljön `test` försöker logga in mot prod-poolen
-    och nekas. Det tillfälliga arbetsflödet och grenen tas bort efteråt.
+10. **Provet av det förbjudna** (ägarens beslut 2026-12-28), efter ägarens ja, loggat i
+    `docs/drift.md`. Det har tre lager:
+    - **Villkoret**, varje del för sig, prövas i `tofu test` (T146): fel organisation, fel
+      repo, en annan gren än `main` och fel miljö ger var för sig falskt.
+    - **I molnet**: den tomma ändringen går genom test och prod med en `apply` utan
+      ändringar, vilket också visar att `ref` finns i token när jobbet använder en miljö. Ett
+      tillfälligt arbetsflöde på en annan gren än `main`, utan miljö, begär en token och
+      försöker logga in mot test-poolen, och det nekas av villkoret.
+    - **GitHubs grenpolicy**: ett jobb på samma tillfälliga gren som anger `environment: test`
+      stoppas av GitHub innan någon token finns.
+    En token med rätt miljö men fel gren, eller med miljön `test` mot prod-poolen, går inte att
+    få fram utan att försvaga grenpolicyn, så de fallen prövas bara i `tofu test`. Det
+    tillfälliga arbetsflödet och grenen tas bort efteråt.
 
 Underlag, kontrollerat 2026-12-28:
 
@@ -83,8 +94,7 @@ Underlag, kontrollerat 2026-12-28:
 **Inte kontrollerat**:
 
 - Att `ref` finns i token när jobbet använder en miljö. Dokumentationen listar claimet men säger
-  inte det uttryckligen. Provet i punkt 10 visar det: `main` med miljö släpps igenom och en annan
-  gren nekas.
+  inte det uttryckligen. Provet i punkt 10 visar det: `main` med miljö släpps igenom.
 - Om tokens från ett konto som CI tar identiteten för räcker för en lång `apply` utan att
   förnyas. Förvalet är en timme. Visar sig med jobbet i T065.
 - Om ett villkor på prefixet i state-bucketen hade gått att kombinera med att backenden listar

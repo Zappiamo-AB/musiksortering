@@ -400,10 +400,13 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       `repository_id`, `refs/heads/main` och miljön, API:erna `sts` och `iamcredentials` utan
       att stängas av vid `destroy`, kontot `sortering-ci` med `workloadIdentityUser` för
       `principalSet` med repots id, och kontots roller enligt R15 punkt 7 och inga andra (R15
-      punkt 2–5 och 7). Prov i `tests/unit/` för `.github/workflows/driftsatt.yml`: bara push
-      till `main`, inget `pull_request` eller `pull_request_target`, `id-token: write` bara i
-      jobben `test` och `prod`, `prod` efter `test`, miljöerna, `concurrency` utan avbrott,
-      SHA-låsta actions och utcheckning utan sparad token (R15 punkt 6 och 8, R7 punkt 5).
+      punkt 2–5 och 7). Villkoret prövas del för del: fel organisation, fel repo, en annan gren
+      än `main` och fel miljö ger var för sig falskt (R15 punkt 10). Prov i `tests/unit/` för
+      `.github/workflows/driftsatt.yml`: bara push till `main`, inget `pull_request` eller
+      `pull_request_target`, `id-token: write` bara i jobben `test` och `prod`, `prod` efter
+      `test`, miljöerna, `concurrency` utan `cancel-in-progress`, `timeout-minutes` på varje
+      jobb, SHA-låsta actions, `tofu_version` samma som i `ci.yml` och utcheckning utan sparad
+      token (R15 punkt 6 och 8, R7 punkt 5).
       Proven är röda innan T147 och T148 (#16)
 - [ ] T147 Rotmodulen `infra/ci/` med låsta versioner och `.terraform.lock.hcl`, en backend per
       miljö med prefixet `ci` och exempelfilerna för variablerna och backenden utan riktiga
@@ -417,7 +420,8 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       tillåtna, och miljöerna `test` och `prod` med variablerna och grenpolicyn `main`
       (R15 punkt 6 och 9) (#16)
 - [ ] T150 Provet i R15 punkt 10 efter ägarens ja, loggat i `docs/drift.md`: den tomma ändringen
-      genom test och prod, en annan gren än `main` och fel miljö nekade, och det tillfälliga
-      arbetsflödet och grenen borttagna (#16)
+      genom test och prod, en annan gren än `main` utan miljö nekad av villkoret, samma gren med
+      miljön `test` stoppad av GitHub, och det tillfälliga arbetsflödet och grenen borttagna
+      (#16)
 - [ ] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum,
       och "Repo-variabler för OIDC" i `docs/drift.md` ersatt med miljöernas variabler (#16)
