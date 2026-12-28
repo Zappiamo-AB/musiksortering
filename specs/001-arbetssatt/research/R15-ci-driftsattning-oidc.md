@@ -45,10 +45,18 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    för sitt projekt: providerns namn, kontots adress, projektets id och state-bucketen.
 7. **Rollerna nu** är bara de som `infra/sortering/` behöver för en `apply` utan ändringar
    (ägarens beslut 2026-12-28): `roles/storage.objectAdmin` på miljöns state-bucket, för
-   tillståndet och låset, `roles/iam.serviceAccountViewer` och
+   tillståndet och låset, med villkoret
+   `resource.type == "storage.googleapis.com/Bucket" || resource.name.startsWith("projects/_/buckets/<bucket>/objects/sortering/")`,
+   `roles/iam.serviceAccountViewer` och
    `roles/serviceusage.serviceUsageConsumer` på projektet, för att läsa kontot och API:erna och
    för `user_project_override` i providern. T064 lägger till rollerna för jobbet och registret,
    bland dem `roles/iam.serviceAccountUser` på `sortering-jobb`.
+   Villkoret (ägarens beslut 2026-12-28, efter förgranskningen av #82): prods state-bucket har
+   också tillståndet för `infra/fakturering/`, med budgeten och faktureringskontot, och båda
+   bucketarna har tillståndet för `infra/ci/`. Villkoret låter CI läsa och skriva bara under
+   `sortering/`. Listningen ges på nivån för hela bucketen och kan inte begränsas till ett
+   prefix, så CI ser objektens namn men inte innehållet. Backenden behöver listningen för att
+   hitta tillståndet.
 8. **Arbetsflödet** `.github/workflows/driftsatt.yml` körs vid varje push till `main`, också när
    bara dokumentation ändras, så att kedjan provas ofta. Avbockningens commits har `[skip ci]`
    och driftsätter inte. Körningarna ligger i en `concurrency`-grupp utan
@@ -72,6 +80,10 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
       försöker logga in mot test-poolen, och det nekas av villkoret.
     - **GitHubs grenpolicy**: ett jobb på samma tillfälliga gren som anger `environment: test`
       stoppas av GitHub innan någon token finns.
+    - **Villkoret på state-bucketen**, i test: ägaren får tillfälligt rollen Service Account
+      Token Creator på bara test-kontot `sortering-ci`, som i R14 punkt 7. Med kontots token går
+      det att läsa under `sortering/` men inte under `ci/`. Rollen tas bort efteråt, och det
+      kontrolleras.
     En token med rätt miljö men fel gren, eller med miljön `test` mot prod-poolen, går inte att
     få fram utan att försvaga grenpolicyn, så de fallen prövas bara i `tofu test`. Det
     tillfälliga arbetsflödet och grenen tas bort efteråt.
@@ -86,6 +98,8 @@ Underlag, kontrollerat 2026-12-28:
 | Direkt åtkomst eller konto | Google rekommenderar direkt åtkomst, men vissa produkter har begränsningar och kräver då att man tar ett kontos identitet | samma |
 | Cloud Run | "Cloud Run doesn't support Workload Identity Federation direct resource access. To allow access, use service account impersonation." | docs.cloud.google.com/iam/docs/federated-identity-supported-services |
 | Cloud Storage | Federation stöds bara för buckets med enhetlig åtkomst. State-bucketarna har det (R13 punkt 2) | samma |
+| Villkor i Cloud Storage | "You must enable uniform bucket-level access on a bucket before adding conditions at the bucket level." Objektens namn är `projects/_/buckets/BUCKET/objects/OBJECT`, med exemplet `resource.name.startsWith('projects/_/buckets/BUCKET_NAME/objects/OBJECT_PREFIX')` | docs.cloud.google.com/storage/docs/access-control/iam |
+| Listning | "Since the storage.objects.list permission is granted at the bucket level, you cannot use the resource.name condition attribute to restrict object listing access to a subset of objects in the bucket." | samma |
 | API:er | IAM, Resource Manager, Service Account Credentials och Security Token Service påslagna i poolens projekt | docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines |
 | Actionen | `google-github-actions/auth` v3.1.0 är den senaste. Kräver `id-token: write`. Med `service_account` tar den kontots identitet. Utcheckningen före actionen | github.com/google-github-actions/auth, `gh api repos/google-github-actions/auth/git/ref/tags/v3.1.0` |
 | `sub` med miljö | "The subject claim includes the environment name when the job references an environment", formatet `repo:…:environment:NAMN` | docs.github.com/en/actions/reference/security/oidc |
@@ -97,8 +111,9 @@ Underlag, kontrollerat 2026-12-28:
   inte det uttryckligen. Provet i punkt 10 visar det: `main` med miljö släpps igenom.
 - Om tokens från ett konto som CI tar identiteten för räcker för en lång `apply` utan att
   förnyas. Förvalet är en timme. Visar sig med jobbet i T065.
-- Om ett villkor på prefixet i state-bucketen hade gått att kombinera med att backenden listar
-  objekt. Rollen ges på hela bucketen (se *Alternativ*).
+- Att villkoret räcker för backenden: visas av första körningen efter merge. Att det nekar
+  `ci/` prövas i test i T150 (punkt 10). Att det nekar `fakturering/` i prod prövas bara i
+  `tofu test`.
 
 **Motivering**: Ett konto som CI tar identiteten för fungerar för alla tjänster som kedjan
 behöver, också Cloud Run. En egen modul som bara ägaren kör håller rätten att ändra IAM borta
@@ -114,6 +129,7 @@ kedjan håller utan att den behöver något jobb.
 - **Ett eget projekt för poolerna**: ett tredje projekt att förvalta (R13).
 - **Villkor på `repository` och `repository_owner`**: namnen kan återanvändas (Google).
 - **Godkännande före prod**: strider mot att en merge driftsätter (constitution VI).
-- **Rollen på state-bucketen med villkor på prefixet `sortering`**: skulle hindra CI från att
-  ändra tillståndet för `infra/ci/`. Avböjt för enkelhetens skull: en ändring där syns först när
-  ägaren kör `plan` för `infra/ci/`, och ger CI inga nya rättigheter förrän ägaren kör `apply`.
+- **Rollen på hela state-bucketen utan villkor**: CI skulle nå budgetens tillstånd i prod och
+  tillståndet för `infra/ci/` (förgranskningen av #82, avböjt 2026-12-28).
+- **En egen state-bucket för det som CI förvaltar**: en resurs till per projekt, och
+  tillståndet för `infra/sortering/` skulle behöva flyttas (avböjt 2026-12-28).

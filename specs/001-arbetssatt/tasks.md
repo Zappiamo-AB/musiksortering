@@ -399,8 +399,8 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       `github` med GitHubs utfärdare, mappningen och villkoret på `repository_owner_id`,
       `repository_id`, `refs/heads/main` och miljön, API:erna `sts` och `iamcredentials` utan
       att stängas av vid `destroy`, kontot `sortering-ci` med `workloadIdentityUser` för
-      `principalSet` med repots id, och kontots roller enligt R15 punkt 7 och inga andra (R15
-      punkt 2–5 och 7). Villkoret prövas del för del: fel organisation, fel repo, en annan gren
+      `principalSet` med repots id, och kontots roller enligt R15 punkt 7 och inga andra,
+      med villkoret på state-bucketen (R15 punkt 2–5 och 7). Villkoret prövas del för del: fel organisation, fel repo, en annan gren
       än `main` och fel miljö ger var för sig falskt (R15 punkt 10). Prov i `tests/unit/` för
       `.github/workflows/driftsatt.yml`: bara push till `main`, inget `pull_request` eller
       `pull_request_target`, `id-token: write` bara i jobben `test` och `prod`, `prod` efter
@@ -421,7 +421,8 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       ersätter raden "Repo-variabler för OIDC" (R15 punkt 6 och 9) (#16)
 - [ ] T150 Provet i R15 punkt 10 efter ägarens ja, loggat i `docs/drift.md`: den tomma ändringen
       genom test och prod, en annan gren än `main` utan miljö nekad av villkoret, samma gren med
-      miljön `test` stoppad av GitHub, och det tillfälliga arbetsflödet och grenen borttagna
-      (#16)
+      miljön `test` stoppad av GitHub, test-kontot nekat under `ci/` i state-bucketen med den
+      tillfälliga rollen borttagen och kontrollerad, och det tillfälliga arbetsflödet och grenen
+      borttagna (#16)
 - [ ] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum
       (#16)
