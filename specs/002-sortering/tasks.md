@@ -84,7 +84,9 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 - [ ] T153 `make e2e` i `.github/workflows/ci.yml`, före steget med måtten så att täckningen för
       e2e kommer med, med prov i `tests/unit/` skrivet först, och den första baslinjen
       `config/tackning-baslinje.json` med `make tackningsbaslinje`, motiverad i PR:en
-      (R8, R22 punkt 5, ägarens beslut 2026-12-28)
+      (R8, R22 punkt 5, ägarens beslut 2026-12-28). Kontexten `sortering` läggs i
+      `config/arkitektur-baslinje.json` med `make arkitekturbaslinje`. T060 kör jobbet i en egen
+      process, som täckningen inte mäter, så e2e visar 0 % tills T078 kör ingången i testet
 
 ---
 
@@ -189,7 +191,8 @@ begrepp står i `docs/doman/ordlista.md`.
 
 - [ ] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
-      Prettiers formatkontroll omfattar dem (`plan.md:198-199`)
+      Prettiers formatkontroll omfattar dem (`plan.md:198-199`). `Dockerfile` kopierar
+      `config/sortering/` till containern (R22 punkt 4)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
       `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
       `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
