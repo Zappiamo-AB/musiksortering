@@ -417,11 +417,11 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       `infra/sortering/` i test och sedan prod (R15 punkt 1, 6 och 8) (#16)
 - [ ] T149 Engångsstegen efter ägarens ja, i `docs/drift.md`, avsnitt 1 och 3, med datum och
       vem, utan id: `tofu apply` för `infra/ci/` i test och prod, actionen bland organisationens
-      tillåtna, och miljöerna `test` och `prod` med variablerna och grenpolicyn `main`
-      (R15 punkt 6 och 9) (#16)
+      tillåtna, och miljöerna `test` och `prod` med variablerna och grenpolicyn `main`, som
+      ersätter raden "Repo-variabler för OIDC" (R15 punkt 6 och 9) (#16)
 - [ ] T150 Provet i R15 punkt 10 efter ägarens ja, loggat i `docs/drift.md`: den tomma ändringen
       genom test och prod, en annan gren än `main` utan miljö nekad av villkoret, samma gren med
       miljön `test` stoppad av GitHub, och det tillfälliga arbetsflödet och grenen borttagna
       (#16)
-- [ ] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum,
-      och "Repo-variabler för OIDC" i `docs/drift.md` ersatt med miljöernas variabler (#16)
+- [ ] T151 Raden "CI-driftsättning och OIDC" i `docs/uppstartschecklista.md` avbockad med datum
+      (#16)
