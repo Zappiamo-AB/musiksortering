@@ -393,9 +393,9 @@ Run inte stöder direkt åtkomst), villkor på repots och organisationens id, `m
 GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom `apply` för
 `infra/sortering/` behöver, och driftsättning vid varje push till `main` (R15).
 
-- [ ] T145 Beslut R15 i `specs/001-arbetssatt/research/R15-ci-driftsattning-oidc.md` och en rad
+- [X] T145 Beslut R15 i `specs/001-arbetssatt/research/R15-ci-driftsattning-oidc.md` och en rad
       i `research.md` (#16)
-- [ ] T146 Prov i `tests/infra/ci/` med `tofu test` och mockad provider: poolen och providern
+- [X] T146 Prov i `tests/infra/ci/` med `tofu test` och mockad provider: poolen och providern
       `github` med GitHubs utfärdare, mappningen och villkoret på `repository_owner_id`,
       `repository_id`, `refs/heads/main` och miljön, API:erna `sts` och `iamcredentials` utan
       att stängas av vid `destroy`, kontot `sortering-ci` med `workloadIdentityUser` för
@@ -408,14 +408,14 @@ GitHub-miljöerna `test` och `prod` utan godkännande, bara de roller som en tom
       jobb, SHA-låsta actions, `tofu_version` samma som i `ci.yml` och utcheckning utan sparad
       token (R15 punkt 6 och 8, R7 punkt 5).
       Proven är röda innan T147 och T148 (#16)
-- [ ] T147 Rotmodulen `infra/ci/` med låsta versioner och `.terraform.lock.hcl`, en backend per
+- [X] T147 Rotmodulen `infra/ci/` med låsta versioner och `.terraform.lock.hcl`, en backend per
       miljö med prefixet `ci` och exempelfilerna för variablerna och backenden utan riktiga
       värden (R15 punkt 2–5 och 7, R13 punkt 1 och 6). Huvudagenten skriver modulen
       (undantaget för infrastruktur som kod) (#16)
-- [ ] T148 `.github/workflows/driftsatt.yml`: inloggning med `google-github-actions/auth` och
+- [X] T148 `.github/workflows/driftsatt.yml`: inloggning med `google-github-actions/auth` och
       kontot från miljöns variabler, `tofu init`, `plan` och `apply` med den sparade planen för
       `infra/sortering/` i test och sedan prod (R15 punkt 1, 6 och 8) (#16)
-- [ ] T149 Engångsstegen efter ägarens ja, i `docs/drift.md`, avsnitt 1 och 3, med datum och
+- [X] T149 Engångsstegen efter ägarens ja, i `docs/drift.md`, avsnitt 1 och 3, med datum och
       vem, utan id: `tofu apply` för `infra/ci/` i test och prod, actionen bland organisationens
       tillåtna, och miljöerna `test` och `prod` med variablerna och grenpolicyn `main`, som
       ersätter raden "Repo-variabler för OIDC" (R15 punkt 6 och 9) (#16)
