@@ -38,6 +38,10 @@ OIDC) och #17 (testmiljö och röktest). Deras egna uppgifter skrivs i
 `specs/001-arbetssatt/tasks.md` när de påbörjas (CLAUDE.md, *Projektet*). Den här fasen är
 jobbets del av kedjan.
 
+**Två PR:er** (ägarens beslut 2026-12-28, undantag från en PR per fas): PR A har T059, T060,
+T062, T063, T066, T152 och T153 och byggs medan #16 och #17 pågår. Den mergas inte förrän #16
+och #17 är klara (constitution VI). PR B har T061, T064, T065 och T067.
+
 **Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
 kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
 `docs/doman/ordlista.md` (constitution IV).
@@ -45,8 +49,9 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 - [ ] T059 [P] Prov i `tests/unit/` som visar att `make typkontroll` fäller syntax som inte går
       att ta bort (ett `enum`) och godtar en import med ändelsen `.ts` (R22 punkt 3)
 - [ ] T060 [P] Prov i `tests/e2e/jobb.test.ts`: `node src/ingangar/jobb.ts` avslutas med kod 0
-      och skriver driftposterna för start och slut i formatet i
-      `contracts/revisionslogg.md:70-72`
+      och skriver driftposterna för start och slut i formatet i `contracts/revisionslogg.md`,
+      avsnitten *Gemensamma fält* och *Driftposter*, också med `--prov`. Integrationstest i
+      `tests/integration/sortering/logg.test.ts` för driftposterna i adaptern `logg.ts`
 - [ ] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
       region, resurser och tidsgräns (R15 punkt 2 och 3), att jobbet kör som tjänstekontot
       från #15 (T139, R14 punkt 1),
@@ -55,7 +60,8 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
 - [ ] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
       (R22 punkt 3, `plan.md:196`)
-- [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna och avslutas med kod 0, och
+- [ ] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
+      `src/sortering/adaptrar/logg.ts` (`plan.md`, *Source Code*) och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
 - [ ] T064 Jobbet och registret i rotmodulen `infra/sortering/`, som T140 skapade med
       tjänstekontot, låsta versioner och exempelfilerna (R19 punkt 5, R22 punkt 4,
@@ -70,6 +76,15 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 - [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
       `contracts/jobbet.md:27-41` och påhittade ljudfiler, med datum och vem, utan id
       (`plan.md:202-203`) (huvudagenten)
+- [ ] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
+      den, och fallerar om slutkoden inte är 0. Inget publiceras och jobbet har bara läsrätt.
+      Prov i `tests/unit/` skrivs först: basbilden är låst med digest, `npm ci --omit=dev`,
+      kommandot i `contracts/jobbet.md`, och CI-steget utan inloggning och publicering
+      (R22 punkt 4, ägarens beslut 2026-12-28)
+- [ ] T153 `make e2e` i `.github/workflows/ci.yml`, före steget med måtten så att täckningen för
+      e2e kommer med, med prov i `tests/unit/` skrivet först, och den första baslinjen
+      `config/tackning-baslinje.json` med `make tackningsbaslinje`, motiverad i PR:en
+      (R8, R22 punkt 5, ägarens beslut 2026-12-28)
 
 ---
 
@@ -195,7 +210,8 @@ begrepp står i `docs/doman/ordlista.md`.
       `Musikfil.md5`, `Musikfil.storlek`, `Musikfil.skapad`, `Musikfil.andrad` och
       `Musikfil.markning` (R16 punkt 1, 3, 4, 6 och 7)
 - [ ] T091 [P] [US1] `src/sortering/adaptrar/taggar.ts` (R17 punkt 1–3 och 8)
-- [ ] T092 [P] [US1] `src/sortering/adaptrar/logg.ts`, `klocka.ts` och `konfiguration.ts`
+- [ ] T092 [P] [US1] `src/sortering/adaptrar/logg.ts` (utökar den från T063), `klocka.ts` och
+      `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
@@ -360,7 +376,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 
 ### Faserna
 
-- **Fas 1** (skiva 0) väntar på #15–#17 och blockerar allt annat (constitution VI).
+- **Fas 1** (skiva 0) mergas först när #15–#17 är klara och blockerar allt annat
+  (constitution VI). PR A byggs under tiden.
 - **Fas 2** (skiva 1) blockerar fas 3–7. Prods schema startas först efter T104.
 - **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
   tar dem i ordning. Demon av US1 (T117) görs efter fas 3 och 4, av US2 (T136) efter fas 5
@@ -380,7 +397,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 
 ### Parallellt
 
-- Fas 1: T059, T060 och T061 samtidigt, sedan T062, T063 och T066.
+- Fas 1, PR A: T059, T060 och proven för T152 och T153 samtidigt, sedan T062, T063, T152 och
+  T153. T066 när som helst. PR B: T061 före T064, sedan T065 och T067.
 - Fas 2, tester: T069–T083, T133 och T134 är olika filer och kan skrivas samtidigt.
 - Fas 2, kod: T084, T085 och T087 samtidigt, sedan T086 och T088. T090–T093 samtidigt när
   portarna i T089 finns.
