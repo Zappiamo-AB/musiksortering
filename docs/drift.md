@@ -50,10 +50,10 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] `opentofu/setup-opentofu@*` bland organisationens tillåtna actions (2026-12-25, R13 punkt 1, #14)
 - [x] `google-github-actions/auth@*` bland organisationens tillåtna actions (2026-12-28,
       R15 punkt 8, #16)
-- [x] Miljöerna `test` och `prod`, bara för `main` och utan godkännande, med variablerna
-      `GCP_WIF_PROVIDER`, `GCP_CI_KONTO`, `GCP_PROJEKT` och `GCP_STATE_BUCKET` för sitt
-      projekt (2026-12-28, R15 punkt 6, #16)
-- [x] Samma fyra namn som miljöhemligheter i `test` och `prod`, så att GitHub maskerar värdena
+- [x] Miljöerna `test` och `prod`, bara för `main` och utan godkännande (2026-12-28,
+      R15 punkt 6, #16)
+- [x] Miljöhemligheterna `GCP_WIF_PROVIDER`, `GCP_CI_KONTO`, `GCP_PROJEKT` och
+      `GCP_STATE_BUCKET` i `test` och `prod`, i stället för variabler med samma namn, så att GitHub maskerar värdena
       i den publika loggen (2026-12-28, R15 punkt 6, #85)
 - [x] Den nya loggen från `driftsatt.yml` kontrollerad, och därefter de fyra variablerna och
       loggarna från körningarna före #85 borttagna (2026-12-29, R15 punkt 6, #85)
