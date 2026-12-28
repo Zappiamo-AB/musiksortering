@@ -61,7 +61,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] `.claude/omraden.json` har testfilernas mönster för det valda språket
 - [ ] Projektboard med fälten Status, Spec, Prioritet och Framdrift, och platshållarna i `.claude/agents/efterarbetare.md` ifyllda
 - [x] Budgetlarm skapat (2026-12-26, #14)
-- [ ] CI-driftsättning och OIDC (låst till repot) provade med en tom ändring
+- [x] CI-driftsättning och OIDC (låst till repot) provade med en tom ändring (2026-12-28, R15, #16)
 - [x] Drift utan nyckelfiler: tjänsten kör med en identitet knuten till resursen, och nyckelskapande är avstängt där det går (2026-12-28, R14, #15)
 - [ ] Testmiljö planerad (senast när riktiga personuppgifter eller mejl kommer in)
 - [ ] Arkitekturkontroll i CI med ett test som visar att den fångar brott
