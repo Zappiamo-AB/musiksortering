@@ -11,8 +11,21 @@
     "par": []
   },
   "ingangar": {
-    "importerar": []
+    "importerar": [
+      "sortering"
+    ]
   },
-  "kontexter": {},
-  "publicerade_moduler": {}
+  "kontexter": {
+    "sortering": {
+      "fan_in": [],
+      "fan_out": [],
+      "instabilitet": 0.0
+    }
+  },
+  "publicerade_moduler": {
+    "sortering": {
+      "direkt": [],
+      "indirekt": []
+    }
+  }
 }
