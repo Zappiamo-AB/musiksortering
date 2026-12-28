@@ -30,7 +30,7 @@ const FALLEN: readonly Fall[] = [
 ];
 
 /** Kör jobbet i en egen process, utan testkörningens miljövariabler. */
-const korJobbet = ({ argument, miljon }: Fall) =>
+const korJobbet = ({ argument, miljon }: Pick<Fall, "argument" | "miljon">) =>
   spawnSync(process.execPath, ["src/ingangar/jobb.ts", ...argument], {
     cwd: REPOT,
     env: miljon,
@@ -46,4 +46,11 @@ test.each(FALLEN)("jobbet skriver start och slut och avslutas med kod 0 $namn", 
     driftpost(fallet, { handelse: "start" }),
     driftpost(fallet, { handelse: "slut", slutkod: 0 }),
   ]);
+});
+
+test("ett felskrivet --prov ger slutkod 1 och ingen post, så att det inte blir en vanlig körning", () => {
+  const svar = korJobbet({ argument: ["--Prov"], miljon: {} });
+
+  expect(svar.status, svar.stderr).toBe(1);
+  expect(svar.stdout).toBe("");
 });
