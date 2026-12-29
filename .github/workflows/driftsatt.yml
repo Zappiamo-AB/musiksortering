@@ -116,12 +116,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Node och paketen som i ci.yml, före inloggningen (R23 punkt 4).
+      # Samma Node som i ci.yml.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      # Före inloggningen och utan paketens installationsskript: id-token: write gäller hela jobbet,
+      # så ett sådant skript skulle kunna begära en token (R23 punkt 4).
       - name: npm ci
-        run: npm ci
+        run: npm ci --ignore-scripts
       # En token med bara scopet för Drive i 10 minuter, utan uppgifter i en fil eller i
       # miljövariabler. Bara steget make rok får den (R23 punkt 4).
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
