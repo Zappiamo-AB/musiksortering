@@ -119,7 +119,20 @@ resource "google_artifact_registry_repository" "sortering" {
   format        = "DOCKER"
   description   = "Containern för musiksorteringens jobb (R24)."
 
-  # En version som matchar båda policyerna behålls.
+  # En version som matchar både en policy som behåller och den som raderar behålls.
+  # driftsatt.yml sätter taggen aktuell på versionen som driftsätts, så att den aldrig raderas,
+  # inte heller efter en återställning till en äldre version. Taggarna matchas på sin början, och
+  # innehållets taggar är hextecken, så ingen annan börjar så.
+  cleanup_policies {
+    id     = "behall-den-aktuella"
+    action = "KEEP"
+
+    condition {
+      tag_state    = "TAGGED"
+      tag_prefixes = ["aktuell"]
+    }
+  }
+
   cleanup_policies {
     id     = "behall-de-senaste"
     action = "KEEP"
