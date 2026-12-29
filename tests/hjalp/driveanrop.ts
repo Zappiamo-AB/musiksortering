@@ -36,11 +36,19 @@ const deklarationerna = (
     ? [typerna.getResolvedSignature(noden)?.declaration]
     : (typerna.getSymbolAtLocation(noden)?.declarations ?? []);
 
-/** Det i en eller flera filer som når Google: metoderna i Drives API och adresserna. */
-export interface Googleanropen {
+/** Det i en eller flera filer som når nätet: metoderna i Drives API och alla webbadresser. */
+export interface Natanropen {
   readonly metoder: readonly string[];
   readonly adresser: readonly string[];
 }
+
+const WEBBPROTOKOLLEN = new Set(["http:", "https:"]);
+
+const arWebbadress = (text: string): boolean =>
+  URL.canParse(text) && WEBBPROTOKOLLEN.has(new URL(text).protocol);
+
+/** Om texten är en webbadress, eller början på en, som `https://` före värden i en mall. */
+const arAdress = (text: string): boolean => arWebbadress(text) || arWebbadress(`${text}x`);
 
 const unika = (texterna: readonly string[]): string[] => [...new Set(texterna)].sort();
 
@@ -60,15 +68,15 @@ export class Kodlasaren {
     this.#program = ts.createProgram([...this.#filerna, PAHITTAD], options, varden);
   }
 
-  iSrc(): Googleanropen {
+  iSrc(): Natanropen {
     return this.#anropen(this.#filerna);
   }
 
-  iDenPahittade(): Googleanropen {
+  iDenPahittade(): Natanropen {
     return this.#anropen([PAHITTAD]);
   }
 
-  #anropen(filerna: readonly string[]): Googleanropen {
+  #anropen(filerna: readonly string[]): Natanropen {
     const typerna = this.#program.getTypeChecker();
     const noderna = filerna
       .map((fil) => this.#program.getSourceFile(fil))
@@ -80,7 +88,7 @@ export class Kodlasaren {
         noderna
           .filter((nod) => ts.isStringLiteralLike(nod) || ts.isTemplateHead(nod))
           .map(({ text }) => text)
-          .filter((text) => text.includes("googleapis.com")),
+          .filter(arAdress),
       ),
     };
   }

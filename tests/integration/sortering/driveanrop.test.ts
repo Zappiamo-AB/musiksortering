@@ -24,6 +24,8 @@ await kopiera({ fileId: "a" });
 const { emptyTrash } = klient.files;
 await emptyTrash({});
 await fetch(\`https://www.googleapis.com/drive/v3/files/\${"a"}\`, { method: "DELETE" });
+await fetch("https://exempel.invalid/filer");
+await fetch(\`https://\${"exempel.invalid"}/filer\`);
 `;
 
 /** Typerna för hela Drives API läses in en gång, vilket kan ta några sekunder i CI. */
@@ -48,7 +50,11 @@ test(
   () => {
     expect(kodlasaren.iDenPahittade()).toEqual({
       metoder: ["drives.create", "files.copy", "files.delete", "files.emptyTrash", "files.update"],
-      adresser: ["https://www.googleapis.com/drive/v3/files/"],
+      adresser: [
+        "https://",
+        "https://exempel.invalid/filer",
+        "https://www.googleapis.com/drive/v3/files/",
+      ],
     });
   },
   INLASNINGENS_GRANS_MS,
