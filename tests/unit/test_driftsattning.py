@@ -1,9 +1,11 @@
-"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146, T154, T159).
+"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146, T154, T159, T065).
 
 Arbetsflödet körs bara vid push till `main`, aldrig för en PR (R15 punkt 8, R7 punkt 5). Bara
 jobben `test`, `roktest` och `prod` får begära en token från GitHub (`id-token: write`), i sin
-miljö, och de kör i den ordningen (R15 punkt 6 och 8, R23 punkt 3). Det som bara gäller
-`roktest` prövas i `test_roktestet.py`. Körningarna ligger i en
+miljö, och de kör i den ordningen (R15 punkt 6 och 8, R23 punkt 3). Före dem bygger jobbet `bygg`
+containern, utan miljö, utan hemligheter och utan `id-token: write` (R24 punkt 5 i spec 002). Det
+som bara gäller `roktest` prövas i `test_roktestet.py`, och containerns väg till registren i
+`test_containertaggen.py`. Körningarna ligger i en
 `concurrency`-grupp utan `cancel-in-progress`, varje jobb har `timeout-minutes`, alla actions
 är låsta till en commit, OpenTofu har samma version som i `ci.yml` och utcheckningen sparar inte
 jobbets token (R15 punkt 8).
@@ -43,7 +45,7 @@ DRIFTSATTNINGENS = {
     "PROJEKT": "${{ secrets.GCP_PROJEKT }}",
     "STATE_BUCKET": "${{ secrets.GCP_STATE_BUCKET }}",
 }
-# Röktestet kör inte OpenTofu och behöver varken projektets id eller state-bucketen.
+# Röktestet kör inte OpenTofu. Projektets id läser bara dess eget steg (test_roktestet.py).
 IDENTIFIERARNA = {
     "test": DRIFTSATTNINGENS,
     "roktest": INLOGGNINGENS,
@@ -117,11 +119,15 @@ def _behoven(jobb: dict[str, Any]) -> list[str]:
     return [behov] if isinstance(behov, str) else list(behov)
 
 
-def _inloggningen(jobbet: str) -> dict[str, Any]:
+def _inloggningarna(jobbet: str) -> list[dict[str, Any]]:
+    """Uppgifterna i jobbets inloggningar: en i test och prod och två i roktest (R24 punkt 8)."""
     stegen = _stegen(_jobben().get(jobbet, {}))
-    inloggningarna = [steg for steg in stegen if steg.get("uses") == AUTH]
-    assert len(inloggningarna) == 1, f"jobbet {jobbet} har {len(inloggningarna)} inloggningar"
-    return inloggningarna[0].get("with", {})
+    inloggningarna = [steg.get("with", {}) for steg in stegen if steg.get("uses") == AUTH]
+    antalet = 2 if jobbet == "roktest" else 1
+    assert len(inloggningarna) == antalet, (
+        f"jobbet {jobbet} har {len(inloggningarna)} inloggningar, det ska vara {antalet}"
+    )
+    return inloggningarna
 
 
 def _maskeringssteget(jobbet: str) -> dict[str, Any]:
@@ -205,6 +211,20 @@ def test_roktestet_kor_efter_test_och_fore_prod(jobbet: str, fore: str) -> None:
     assert fore in behoven, f"{jobbet} ska ha needs: {fore} (R23 punkt 3)"
 
 
+def test_containern_byggs_i_ett_jobb_utan_miljo_hemligheter_och_id_token() -> None:
+    jobben = _jobben()
+    assert "bygg" in jobben, "driftsatt.yml saknar jobbet bygg (R24 punkt 5)"
+    behorigheterna = jobben["bygg"].get("permissions", _flodet().get("permissions"))
+    assert behorigheterna == {"contents": "read"}, behorigheterna
+    assert "environment" not in jobben["bygg"], "bygg kör i en miljö"
+    assert not re.search(r"\bsecrets\b", json.dumps(jobben["bygg"])), "bygg läser en hemlighet"
+
+
+@pytest.mark.parametrize("jobbet", ["test", "prod"])
+def test_driftsattningen_vantar_pa_bygget(jobbet: str) -> None:
+    assert "bygg" in _behoven(_jobben().get(jobbet, {})), f"{jobbet} ska ha needs: bygg"
+
+
 def test_korningarna_ligger_i_en_concurrency_grupp_som_inte_avbryts() -> None:
     concurrency = _flodet().get("concurrency")
     assert isinstance(concurrency, dict) and concurrency.get("group"), concurrency
@@ -258,10 +278,14 @@ def test_arbetsflodet_laser_inga_variabler() -> None:
 
 @pytest.mark.parametrize("jobbet", MILJOJOBBEN)
 def test_inloggningen_och_jobbets_env_laser_ratt_miljohemlighet(jobbet: str) -> None:
-    varden = {**_jobben().get(jobbet, {}).get("env", {}), **_inloggningen(jobbet)}
+    env = _jobben().get(jobbet, {}).get("env", {})
     # Bara namnen skrivs ut: ett värde i klartext ska inte hamna i den publika loggen från CI.
-    ratt = IDENTIFIERARNA[jobbet]
-    fel = [namn for namn, uttrycket in ratt.items() if varden.get(namn) != uttrycket]
+    fel = [
+        namn
+        for inloggningen in _inloggningarna(jobbet)
+        for namn, uttrycket in IDENTIFIERARNA[jobbet].items()
+        if {**env, **inloggningen}.get(namn) != uttrycket
+    ]
     assert not fel, f"jobbet {jobbet} läser inte {fel} ur rätt hemlighet (R15 punkt 6)"
 
 

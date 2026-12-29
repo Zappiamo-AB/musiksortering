@@ -1,0 +1,225 @@
+"""Containerns tagg och dess väg till registren (T065, R24 punkt 5 och 6 i spec 002).
+
+`scripts/containertagg.py` skriver taggen på standard ut: en kontrollsumma av `Dockerfile` och
+allt som `Dockerfile` kopierar. Proven kör skriptet i en kopia av de filerna, utan git. Vilka
+filer det är läses ur repots `Dockerfile`, så att en ny `COPY` måste ingå i taggen.
+
+Jobben `bygg`, `test` och `prod` i `driftsatt.yml` körs på riktigt med de påhittade verktygen i
+`tests/hjalp/falskt_verktyg.py`, som säger vilka kommandon de kan. Containern byggs en gång, förs
+mellan jobben som en artefakt och laddas bara upp när taggen inte finns i miljöns register.
+OpenTofu får alltid containern med digesten från registret.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from arbetsflode import Arbetsflodet
+
+SKRIPTET = "scripts/containertagg.py"
+# Reglerna för en tagg i Docker: högst 128 tecken, och inte en punkt eller ett streck först.
+EN_TAGG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+UTANFOR = ["README.md", "Makefile", "docs/drift.md", "tests/e2e/jobb.test.ts", "infra/ci/main.tf"]
+SKRAPET = shutil.ignore_patterns("__pycache__", ".terraform")
+SKRIPTETS_GRANS = 30  # sekunder
+
+
+def _hemligheterna(miljon: str) -> dict[str, str]:
+    return {
+        "GCP_WIF_PROVIDER": "projects/123456789012/locations/global/pahittat",
+        "GCP_CI_KONTO": f"pahittat-konto-{miljon}",
+        "GCP_PROJEKT": f"pahittat-projekt-{miljon}",
+        "GCP_STATE_BUCKET": f"pahittad-bucket-{miljon}",
+        "DELAD_ENHET": f"pahittad-enhet-{miljon}",
+    }
+
+
+# --- Taggen ------------------------------------------------------------------------------
+
+
+def _kopierade() -> list[str]:
+    """Källorna i varje `COPY` ur repot i `Dockerfile`, till exempel `src` och `package.json`."""
+    texten = (REPOT / "Dockerfile").read_text(encoding="utf-8")
+    raderna = re.findall(r"^COPY\s+(?!--from)(.+)$", texten, re.MULTILINE)
+    orden = [[ordet for ordet in rad.split() if not ordet.startswith("--")] for rad in raderna]
+    return [kallan.removeprefix("./").rstrip("/") for rad in orden for kallan in rad[:-1]]
+
+
+def _filerna_i(sokvag: str) -> list[str]:
+    hela = REPOT / sokvag
+    filerna = [hela] if hela.is_file() else [f for f in hela.rglob("*") if f.is_file()]
+    return sorted(str(fil.relative_to(REPOT)) for fil in filerna)
+
+
+INNEHALLET = ["Dockerfile", *(fil for kallan in _kopierade() for fil in _filerna_i(kallan))]
+
+
+def _kopiera_repot(malet: Path) -> Path:
+    """Det som jobben i driftsättningen och skriptet kan behöva ur repot."""
+    for sokvag in ("scripts", "infra/sortering", *_kopierade()):
+        if (REPOT / sokvag).is_dir():
+            shutil.copytree(REPOT / sokvag, malet / sokvag, ignore=SKRAPET)
+    for fil in ("Dockerfile", *(k for k in _kopierade() if (REPOT / k).is_file())):
+        shutil.copy(REPOT / fil, malet / fil)
+    return malet
+
+
+def _lagg_till(fil: Path, text: str) -> None:
+    fil.parent.mkdir(parents=True, exist_ok=True)
+    with fil.open("a", encoding="utf-8") as oppen:
+        oppen.write(text)
+
+
+def _taggen(repot: Path) -> str:
+    svar = subprocess.run(
+        [sys.executable, str(repot / SKRIPTET)],
+        cwd=repot,
+        capture_output=True,
+        text=True,
+        timeout=SKRIPTETS_GRANS,
+        check=False,
+    )
+    assert svar.returncode == 0, svar.stderr
+    return svar.stdout.removesuffix("\n")
+
+
+def test_taggen_ar_en_rad_som_docker_godtar(tmp_path: Path) -> None:
+    taggen = _taggen(_kopiera_repot(tmp_path / "repot"))
+    assert EN_TAGG.fullmatch(taggen), repr(taggen)
+
+
+def test_samma_innehall_ger_samma_tagg_i_en_annan_katalog_med_andra_tider(tmp_path: Path) -> None:
+    # Kopian får nya ändringstider, som en ny utcheckning.
+    forsta, andra = (_kopiera_repot(tmp_path / namn) for namn in ("forsta", "andra"))
+    assert _taggen(forsta) == _taggen(andra)
+
+
+@pytest.mark.parametrize("fil", INNEHALLET)
+def test_en_andring_i_en_fil_som_containern_byggs_av_ger_en_ny_tagg(
+    fil: str, tmp_path: Path
+) -> None:
+    repot = _kopiera_repot(tmp_path / "repot")
+    fore = _taggen(repot)
+    _lagg_till(repot / fil, "\n")
+    assert _taggen(repot) != fore, f"{fil} ingår inte i taggen"
+
+
+def test_en_ny_fil_i_src_ger_en_ny_tagg(tmp_path: Path) -> None:
+    repot = _kopiera_repot(tmp_path / "repot")
+    fore = _taggen(repot)
+    _lagg_till(repot / "src/sortering/ny.ts", "")
+    assert _taggen(repot) != fore
+
+
+def test_en_fil_som_byter_namn_ger_en_ny_tagg(tmp_path: Path) -> None:
+    repot = _kopiera_repot(tmp_path / "repot")
+    fore = _taggen(repot)
+    (repot / "src/ingangar/jobb.ts").rename(repot / "src/ingangar/jobbet.ts")
+    assert _taggen(repot) != fore
+
+
+@pytest.mark.parametrize("fil", UTANFOR)
+def test_en_andring_utanfor_containern_ger_samma_tagg(fil: str, tmp_path: Path) -> None:
+    repot = _kopiera_repot(tmp_path / "repot")
+    fore = _taggen(repot)
+    _lagg_till(repot / fil, "en ändring\n")
+    assert _taggen(repot) == fore
+
+
+# --- Containerns väg till registren --------------------------------------------------------
+
+
+def _arbetsflodet(tmp_path: Path) -> Arbetsflodet:
+    texten = (REPOT / ".github/workflows/driftsatt.yml").read_text(encoding="utf-8")
+    korningen = tmp_path / "korningen"
+    korningen.mkdir()
+    return Arbetsflodet(korningen, _kopiera_repot(tmp_path / "repot"), yaml.safe_load(texten))
+
+
+def _driftsatt(flodet: Arbetsflodet, *miljoerna: str) -> dict[str, Any]:
+    """En merge: bygget och sedan driftsättningen i miljöerna. Ger verktygens tillstånd efteråt."""
+    flodet.andra_tillstandet(uppladdade=[], tofu=[])
+    flodet.kor_jobbet("bygg", {})
+    for miljon in miljoerna:
+        flodet.kor_jobbet(miljon, _hemligheterna(miljon))
+    return flodet.tillstandet()
+
+
+def _planens_variabler(tillstandet: dict[str, Any]) -> dict[str, str]:
+    planerna = [k["variabler"] for k in tillstandet["tofu"] if k["kommando"] == "plan"]
+    assert len(planerna) == 1, f"{len(planerna)} tofu plan"
+    return planerna[0]
+
+
+def test_containern_byggs_en_gang_och_samma_laggs_i_bada_miljoernas_register(
+    tmp_path: Path,
+) -> None:
+    tillstandet = _driftsatt(_arbetsflodet(tmp_path), "test", "prod")
+    projekten = [bild.split("/")[1] for bild in tillstandet["registret"]]
+    byggena = {i_registret["bygget"] for i_registret in tillstandet["registret"].values()}
+    assert tillstandet["byggen"] == 1
+    assert projekten == ["pahittat-projekt-test", "pahittat-projekt-prod"]
+    assert byggena == {"bygge-1"}
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_containern_laggs_i_miljons_register_med_taggen(miljon: str, tmp_path: Path) -> None:
+    flodet = _arbetsflodet(tmp_path)
+    uppladdade = _driftsatt(flodet, miljon)["uppladdade"]
+    registret = f"europe-north2-docker.pkg.dev/pahittat-projekt-{miljon}/sortering"
+    ratt = re.compile(rf"{re.escape(registret)}/[^/:@]+:{re.escape(_taggen(flodet.repot))}")
+    assert len(uppladdade) == 1 and ratt.fullmatch(uppladdade[0]), uppladdade
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_opentofu_far_containern_med_digest_och_miljons_varden(miljon: str, tmp_path: Path) -> None:
+    tillstandet = _driftsatt(_arbetsflodet(tmp_path), miljon)
+    variablerna = _planens_variabler(tillstandet)
+    ((bilden, i_registret),) = tillstandet["registret"].items()
+    utan_tagg = bilden.rsplit(":", 1)[0]
+    med_digest = {f"{namn}@{i_registret['digest']}" for namn in (bilden, utan_tagg)}
+    assert variablerna.get("projekt") == f"pahittat-projekt-{miljon}"
+    assert variablerna.get("delad_enhet") == f"pahittad-enhet-{miljon}"
+    assert variablerna.get("container") in med_digest, variablerna
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_en_befintlig_tagg_laddas_inte_upp_igen_och_opentofu_far_dess_digest(
+    miljon: str, tmp_path: Path
+) -> None:
+    flodet = _arbetsflodet(tmp_path)
+    forsta = _planens_variabler(_driftsatt(flodet, miljon))["container"]
+    # Nästa merge bygger samma innehåll igen, och det nya bygget skulle få en annan digest.
+    tillstandet = _driftsatt(flodet, miljon)
+    assert tillstandet["byggen"] == 2
+    assert tillstandet["uppladdade"] == []
+    assert _planens_variabler(tillstandet)["container"] == forsta
+
+
+def test_ett_andrat_innehall_laddas_upp_med_en_ny_tagg(tmp_path: Path) -> None:
+    flodet = _arbetsflodet(tmp_path)
+    forsta = _planens_variabler(_driftsatt(flodet, "test"))["container"]
+    _lagg_till(flodet.repot / "src/ingangar/jobb.ts", "\n")
+    tillstandet = _driftsatt(flodet, "test")
+    assert len(tillstandet["uppladdade"]) == 1
+    assert len(tillstandet["registret"]) == 2
+    assert _planens_variabler(tillstandet)["container"] != forsta
+
+
+def test_prod_hittar_containern_efter_en_omkorning_av_roktestet(tmp_path: Path) -> None:
+    # Bara de röda jobben körs om, så bygg har kvar försök 1 när prod kör i försök 2 (R23 punkt 3).
+    flodet = _arbetsflodet(tmp_path)
+    _driftsatt(flodet, "test")
+    flodet.kor_jobbet("prod", _hemligheterna("prod"), forsok=2)
+    assert len(flodet.tillstandet()["registret"]) == 2
