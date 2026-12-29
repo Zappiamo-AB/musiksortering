@@ -28,13 +28,18 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    ger redan rätten att hämta en token för det, och `google-github-actions/auth` tar emot scopet
    för Drive.
 3. **Eget jobb** `roktest` i `driftsatt.yml`, i miljön `test`, efter `test` och före `prod`. Ett
-   rött röktest stoppar prod, och det går att köra om utan en ny `apply`. Jobbet får
+   rött röktest stoppar prod, och det går att köra om utan en ny `apply` i test. Bara den senaste körningen på
+   `main` får köras om: en omkörning använder sin egen commit, och blir röktestet grönt körs också
+   prod med den. Jobbet får
    `id-token: write`, som därmed finns i tre jobb (R15 punkt 8). Det maskerar projektets nummer
    först, har `timeout-minutes` och checkar ut utan sparad token, som de andra jobben. Inget
    villkor (`if`, `continue-on-error`) får låta prod gå vidare efter ett rött röktest.
 4. **Token**: paketen installeras före inloggningen. Actionen ger en token med bara scopet för
    Drive och 10 minuters livstid, utan att skriva en fil med uppgifter eller sätta
-   miljövariabler. Bara steget som kör röktestet får token.
+   miljövariabler. Bara steget som kör röktestet får token. `id-token: write` gäller hela
+   jobbet, så paketen installeras med `npm ci --ignore-scripts`, som inte kör paketens
+   installationsskript. Vitest och dess beroenden körs ändå i jobbet. Det godtas, eftersom
+   versionerna är låsta och identiteten bara når test-projektet och testenheten.
 5. **Den delade enhetens id** är en ny miljöhemlighet i `test`, `DELAD_ENHET`, med samma namn som
    jobbets miljövariabel (`contracts/konfiguration.md` i spec 002). Ägaren lägger in den före
    mergen (R15 punkt 6).
@@ -43,7 +48,7 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    lägger bara sin egen fil i papperskorgen, också när en kontroll fallerar, och Drive tömmer
    papperskorgen efter 30 dagar. Testet raderar aldrig för gott. En körning som avbryts mitt i,
    eller en uppladdning där Drives svar uteblir, kan lämna en fil i `Osorterat`, och ägaren tar då
-   bort den för hand. Testet gör inga omförsök: vid ett tillfälligt fel körs jobbet om.
+   bort den för hand. Testet gör inga omförsök: vid ett tillfälligt fel körs jobbet om (punkt 3).
 7. **Det som syns publikt**: loggen och artefakten går att läsa av alla som är inloggade på
    GitHub, och maskeringen gäller bara loggen. Beviset (`roktest.json`, som artefakt) har bara
    filnamnet, mappens namn, om MD5 stämde, tiden och utfallet. Varken beviset eller ett fel från
