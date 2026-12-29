@@ -341,8 +341,8 @@ stoppar det förbjudna, och kommentaren med måtten i PR:en visar täckningen oc
 **Mål**: jobbets tjänstekonto finns i test och prod utan nycklar, är medlem med rollen
 *Innehållshanterare* i sin miljös delade enhet, och det är provat att rollen får flytta men
 inte radera för gott och att nycklar inte kan skapas (R1, R14, constitution VI–VIII). En merge
-till `main` driftsätter med OIDC till test och sedan prod (R15). #17 lägger sina uppgifter i
-den här fasen när den påbörjas.
+till `main` driftsätter med OIDC till test, kör röktestet och driftsätter sedan till prod (R15,
+R23).
 
 **Klart när** (#15): `make check` kör proven för `infra/sortering/` lokalt och i CI,
 tjänstekontot är skapat med `tofu apply` i båda miljöerna, engångsstegen och provet står med
@@ -449,3 +449,29 @@ kontrollerad (R7 punkt 3, R15 punkt 6).
       tre körningarna före #85 raderade (R15 punkt 6) (#85)
 - [X] T157 Konstitutionen 1.0.1: miljöns identifierare som miljöhemligheter och undantaget från
       rotation, och R13 punkt 6 rättad (R7 punkt 3, R15 punkt 6) (#89)
+
+**Klart när** (#17): `make check` är grön, `driftsatt.yml` kör röktestet mellan test och prod,
+medlemskapet och miljöhemligheten är på plats med datum och vem i `docs/drift.md`, och den första
+körningen efter mergen har gått genom test, röktestet och prod. Dess utfall skrivs i #17.
+
+Ägarens beslut (2026-12-29): röktestet växer i tre steg och provar nu inloggningen och Drive utan
+jobbet, `sortering-ci` i test är den som lägger filen, röktestet är ett eget jobb, beviset visar
+inga id, och #17 stängs med den här PR:en (R23).
+
+- [ ] T158 Beslut R23 i `specs/001-arbetssatt/research/R23-testmiljon-och-roktestet.md`, en rad i
+      `research.md`, R14 och R15 rättade, och uppgifterna för PR B i `specs/002-sortering/tasks.md`
+      (T065, T082, T163 och T164) (huvudagenten) (#17)
+- [ ] T159 Röktestet i `tests/rok/` (R23 punkt 1, 6, 7 och 8), och prov i `tests/unit/`:
+      jobbet `roktest` i miljön `test`, efter `test` och före `prod`, utan villkor som släpper
+      förbi prod efter ett rött röktest, `id-token: write` i bara tre jobb, maskeringen först,
+      paketen före inloggningen, token med bara Drive-scopet och bara i röktestets steg, inga
+      uppgifter i en fil och beviset som artefakt (R23 punkt 3–5 och 7), och att `make rok` har en
+      total tidsgräns, inte ingår i `make check` och fallerar utan token eller enhetens id, utan
+      att skriva ut värdena (R23 punkt 7 och 8). Proven är röda innan T160 (#17)
+- [ ] T160 Jobbet `roktest` i `.github/workflows/driftsatt.yml` och `make rok` i `Makefile`
+      (R23 punkt 3–5, 7 och 8) (#17)
+- [ ] T161 Engångsstegen efter ägarens ja och före mergen, i `docs/drift.md`, avsnitt 3 och 5,
+      med datum och vem, utan id: `sortering-ci` i test som *Innehållshanterare* i *Musiksortering
+      testmiljö*, och miljöhemligheten `DELAD_ENHET` i `test` (R23 punkt 2, 5 och 9) (#17)
+- [ ] T162 Raden om den tomma ändringens körning från #16 i loggen i `docs/drift.md`, och raden
+      "Testmiljö planerad" i `docs/uppstartschecklista.md` avbockad med datum (huvudagenten) (#17)

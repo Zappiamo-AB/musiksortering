@@ -44,7 +44,8 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    (T144, ägarens önskemål 2026-12-28). Inställningen för migrering till delade enheter var
    redan påslagen.
 6. **Den delade testenheten** *Musiksortering testmiljö* skapades av ägaren 2026-12-27 med
-   mapparna `Osorterat` och `Sorterat`. Påhittade ljudfiler och röktestet hör till #17.
+   mapparna `Osorterat` och `Sorterat`. Röktestet bygger sina påhittade filer själv
+   (R23 punkt 6).
 7. **Provet av det förbjudna**, en gång i testmiljön efter ägarens ja, loggat i
    `docs/drift.md`. Förberedelse: ägaren får rollen Service Account Token Creator på bara
    test-kontot. `iamcredentials.googleapis.com` slogs på automatiskt med `iam.googleapis.com`
@@ -91,8 +92,8 @@ Underlag, kontrollerat 2026-12-27:
   åtkomst utifrån. Visar sig när en sådan DJ synkar (#79).
 - Vilka OAuth-scope en token från metadataservern i Cloud Run har, och om scopet för Drive går
   att begära där. Dokumentationen för Cloud Run säger det inte. Prövas med det driftsatta
-  jobbet i #17. Provet i punkt 7 begär scopet för Drive vid impersoneringen och prövar därför
-  bara rollen, inte Cloud Run.
+  jobbet efter PR B för #70 (T163 i spec 002, R23). Provet i punkt 7 begär scopet för Drive vid
+  impersoneringen och prövar därför bara rollen, inte Cloud Run.
 
 **Motivering**: Ett tjänstekonto knutet till resursen har inga hemligheter att läcka eller
 rotera. Medlemskap i en delad enhet begränsar åtkomsten till just den enheten, medan

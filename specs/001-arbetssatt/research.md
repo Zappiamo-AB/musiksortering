@@ -25,3 +25,4 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R13. Infrastruktur som kod med OpenTofu](./research/R13-infrastruktur-som-kod.md)
 - [R14. Drift utan nyckelfiler](./research/R14-drift-utan-nyckelfiler.md)
 - [R15. CI-driftsättning med OIDC](./research/R15-ci-driftsattning-oidc.md)
+- [R23. Testmiljön och röktestet](./research/R23-testmiljon-och-roktestet.md)
