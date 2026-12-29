@@ -71,5 +71,6 @@ test("--prov utan DELAD_ENHET avslutas som ett fel med slutkod 1", () => {
       fel: expect.stringMatching(/\S/) as unknown,
     }),
   );
+  expect(skrivna).not.toContainEqual(expect.objectContaining({ logg: "sammanstallning" }));
   expect(skrivna.at(-1)).toEqual(driftpost(korningen, { handelse: "slut", slutkod: 1 }));
 });

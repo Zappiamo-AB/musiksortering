@@ -33,9 +33,5 @@ export const driftpost = (korningen: Korningen, egna: object): object =>
 export const revisionspost = (korningen: Korningen, egna: object): object =>
   posten("revision", korningen, egna);
 
-/** Kontraktet säger inte vilken `severity` sammanställningen har. */
 export const sammanstallningspost = (korningen: Korningen, egna: object): object =>
-  posten("sammanstallning", korningen, {
-    severity: expect.stringMatching(/^(INFO|WARNING|ERROR)$/) as unknown,
-    ...egna,
-  });
+  posten("sammanstallning", korningen, egna);

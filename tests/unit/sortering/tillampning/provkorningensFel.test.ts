@@ -110,9 +110,13 @@ test.each([
 ])("slutkoden är 1 och ingen fil behandlas när konfigurationen $fall", async ({ las }) => {
   const drive = driveMed(ljudfilen("natt"));
 
-  const { slutkod, rader, felposter } = await korProvkorningen({ drive, konfiguration: { las } });
+  const { slutkod, rader, sammanstallningar, felposter } = await korProvkorningen({
+    drive,
+    konfiguration: { las },
+  });
 
   expect(slutkod).toBe(1);
   expect(rader).toEqual([]);
+  expect(sammanstallningar).toEqual([]);
   expect(felposter).toEqual([{ fel: expect.stringMatching(/\S/) as unknown }]);
 });

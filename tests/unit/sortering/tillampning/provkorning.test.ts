@@ -63,6 +63,35 @@ test("en fil som skulle till Manuell hantering får en rad med skälet och näst
   ]);
 });
 
+test.each([
+  { fall: "genre", andrat: { genrer: [] }, vantat: { genre: null } },
+  { fall: "artist", andrat: { artist: null }, vantat: { artist: null } },
+  { fall: "titel", andrat: { titel: null }, vantat: { titel: null } },
+])("en tagg som saknas är null i raden: $fall", async ({ andrat, vantat }) => {
+  const { rader } = await korProvkorningen({
+    drive: driveMed(ljudfilen("natt")),
+    taggar: { natt: taggarna(andrat) },
+  });
+
+  expect(rader.map(({ taggar }) => taggar)).toEqual([
+    { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping", ...vantat },
+  ]);
+});
+
+test.each([
+  { fall: "inte lästes", namn: "omslag.jpg", skal: "inte-ljud" },
+  { fall: "inte gick att tolka", namn: "natt.mp3", skal: "otolkbar" },
+])("raden saknar taggar när de $fall", async ({ namn, skal }) => {
+  const drive = driveMed(ljudfilen("filen", { namn }));
+
+  const { rader } = await korProvkorningen({ drive, taggar: { filen: null } });
+
+  expect(rader).toEqual([
+    expect.objectContaining({ skal: expect.objectContaining({ typ: skal }) as unknown }),
+  ]);
+  expect(rader[0]).not.toHaveProperty("taggar");
+});
+
 test("en fil i en undermapp räknas som en fil i Osorterat och mappen får ingen rad", async () => {
   const drive = driveMed(ljudfilen("natt", { foralder: "inre" }))
     .laggMapp("yttre", "Skivor", OSORTERAT)

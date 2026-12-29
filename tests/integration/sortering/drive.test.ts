@@ -70,6 +70,17 @@ const enAdapter = (api: FalsktDriveApi) => {
 
 type Adaptern = ReturnType<typeof enAdapter>["adaptern"];
 
+/** Texterna som ett fel aldrig får ha: id, filnamn, adress och svarets text. */
+const HEMLIGT = [ENHETEN, "fil-natt", "natt.mp3", "googleapis", SVARSTEXT];
+
+/** Kontrollerar att anropet slutade med ett Drivefel som går att logga. */
+const kontrolleraDrivefelet = (utfallet: PromiseSettledResult<unknown>, anrop: string): void => {
+  const felet: unknown = utfallet.status === "rejected" ? utfallet.reason : undefined;
+  expect(felet).toBeInstanceOf(Drivefel);
+  expect(felet).toMatchObject({ anrop });
+  expect(HEMLIGT.filter((texten) => String(felet).includes(texten))).toEqual([]);
+};
+
 /** Adapterns två anrop, med namnen på metoderna i Drives API. */
 const ANROPEN = [
   { anrop: "files.list", gor: (adaptern: Adaptern): Promise<unknown> => adaptern.lista() },
@@ -257,14 +268,42 @@ test.each(medBadaAnropen(GORS_INTE_OM))(
 
 test.each(ANROPEN)(
   "felet från $anrop har varken id, adress eller svarets text",
-  async ({ gor }) => {
+  async ({ anrop, gor }) => {
     const { utfallet } = await korStord(gor, [drivesvar(404)]);
 
-    const felet: unknown = utfallet.status === "rejected" ? utfallet.reason : undefined;
-    expect(felet).toBeInstanceOf(Drivefel);
-    const texten = String(felet);
-    [ENHETEN, "fil-natt", "googleapis", SVARSTEXT].forEach((hemligt) => {
-      expect(texten).not.toContain(hemligt);
-    });
+    kontrolleraDrivefelet(utfallet, anrop);
+  },
+);
+
+/** De två första av de fyra byte som `lasIntervall("fil-natt", 0, 3)` ber om. */
+const avkortat: Storning = () => new Response("01", { status: 206 });
+
+const lasFyraByte = (adaptern: Adaptern): Promise<unknown> =>
+  adaptern.lasIntervall("fil-natt", 0, 3);
+
+test("ett avkortat svar på ett byteintervall görs om", async () => {
+  const { utfallet, omforsoken, antal } = await korStord(lasFyraByte, [avkortat]);
+
+  expect(utfallet).toEqual({ status: "fulfilled", value: new Uint8Array(Buffer.from("0123")) });
+  expect(antal).toBe(2);
+  expect(omforsoken).toEqual([{ anrop: "files.get", forsok: 1 }]);
+});
+
+test("svar som fortsätter att vara avkortade ger ett Drivefel efter 6 omförsök", async () => {
+  const { utfallet, antal } = await korStord(lasFyraByte, Array<Storning>(7).fill(avkortat));
+
+  expect(antal).toBe(7);
+  kontrolleraDrivefelet(utfallet, "files.get");
+});
+
+test.each(["id", "name", "mimeType", "createdTime", "modifiedTime"])(
+  "en fil utan fältet %s i listningen ger ett Drivefel utan id och filnamn",
+  async (faltet) => {
+    const filen = Object.fromEntries(Object.entries(LJUDFILEN).filter(([namn]) => namn !== faltet));
+    const { adaptern } = enAdapter(new FalsktDriveApi([filen]));
+
+    const [utfallet] = await Promise.allSettled([adaptern.lista()]);
+
+    kontrolleraDrivefelet(utfallet, "files.list");
   },
 );

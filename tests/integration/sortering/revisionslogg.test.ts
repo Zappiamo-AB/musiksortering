@@ -54,13 +54,26 @@ test("en rad till Manuell hantering har skälets typ och text", () => {
   ]);
 });
 
-test.each<{ fall: string; sammanstallningen: Sammanstallningen }>([
+interface Sammanstallningsfallet {
+  readonly fall: string;
+  readonly severity: "INFO" | "ERROR";
+  readonly sammanstallningen: Sammanstallningen;
+}
+
+test.each<Sammanstallningsfallet>([
   {
     fall: "en körning som är klar",
+    severity: "INFO",
     sammanstallningen: { flyttade: 3, vantar: 2, kvar: 4, utfall: "klar" },
   },
   {
+    fall: "en körning som avstod för att en annan pågick",
+    severity: "INFO",
+    sammanstallningen: { flyttade: 0, vantar: 0, kvar: 0, utfall: "upptagen" },
+  },
+  {
     fall: "en avbruten körning med felet",
+    severity: "ERROR",
     sammanstallningen: {
       flyttade: 1,
       vantar: 0,
@@ -69,13 +82,18 @@ test.each<{ fall: string; sammanstallningen: Sammanstallningen }>([
       fel: "Drive svarade inte",
     },
   },
-])("sammanställningen för $fall har fälten i kontraktet", ({ sammanstallningen }) => {
-  const { logg, skrivet } = enRevisionslogg();
+])(
+  "sammanställningen för $fall har nivån $severity och fälten i kontraktet",
+  ({ severity, sammanstallningen }) => {
+    const { logg, skrivet } = enRevisionslogg();
 
-  logg.sammanstallning(sammanstallningen);
+    logg.sammanstallning(sammanstallningen);
 
-  expect(posterna(skrivet.join(""))).toEqual([sammanstallningspost(KORNINGEN, sammanstallningen)]);
-});
+    expect(posterna(skrivet.join(""))).toEqual([
+      sammanstallningspost(KORNINGEN, { severity, ...sammanstallningen }),
+    ]);
+  },
+);
 
 test("varje post skrivs för sig som en rad med radslut", () => {
   const { logg, skrivet } = enRevisionslogg();
