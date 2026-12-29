@@ -15,11 +15,14 @@ i Drive och vad som händer när Drive slutar svara.
    `supportsAllDrives`. I en delad enhet har en fil exakt en förälder, så filen ligger antingen
    kvar eller på sin nya plats. Om namn och föräldrar inte kan ändras i samma anrop byts namnet
    först i Osorterat och sedan flyttas filen. Båda mellanlägena är giltiga: filen finns på ett
-   ställe, och nästa körning gör klart.
+   ställe, och nästa körning gör klart. Anropet sätter också `modifiedTime` till värdet från
+   läsningen precis före, eftersom ett nytt namn eller en ny märkning annars byter det mot
+   tiden för flytten (FR-005a).
 2. **Kontrollen före och efter**: innan flytten läses filen igen (`files.get`) och flytten görs
    bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. Efter flytten
    kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
-   oförändrat (FR-005). En avvikelse avbryter körningen som ett fel (larm, FR-024).
+   oförändrat (FR-005), och `modifiedTime` är oförändrad (FR-005a). Ett Google-dokument har ingen
+   `md5Checksum`, varken före eller efter, och det räknas som oförändrat. En avvikelse avbryter körningen som ett fel (larm, FR-024).
 3. **Ingen överskrivning**: tjänsten skapar aldrig innehåll med ett namn som redan finns och
    använder aldrig ett anrop som raderar eller lägger i papperskorgen. Drive tillåter flera
    filer med samma namn i en mapp, så krocken kontrolleras mot indexet i minnet (R15 punkt 5)
@@ -81,8 +84,17 @@ anrop gör att skyddet inte hänger på att koden minns det.
 | `removeParents` med en mapp som inte är filens förälder | 403 `teamDrivesParentLimit`. Inget ändrades, inte heller namnet i samma anrop |
 | `addParents` utan `removeParents` | 403 `teamDrivesParentLimit`. Inget ändrades |
 | `modifiedTime` | Ändras av ett nytt namn och av en ny märkning, men inte av en flytt utan andra ändringar |
+| `modifiedTime` satt till filens tidigare värde i samma anrop som flytten, namnet och märkningen | 200. Datumet från 2014, `createdTime` och MD5 var oförändrade |
+| Ett Google-dokument i Osorterat | Har ingen `md5Checksum` |
 | `alt=media` med `Range` | 206 med bara de begärda byten (R17 punkt 1) |
 | `createdTime` och `modifiedTime` vid uppladdning | Båda går att sätta bakåt i tiden. Utan dem blir båda tiden för uppladdningen |
+
+En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen i `createdTime` och
+det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
+
+**Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
+prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
+väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
 
 En fil som en DJ hinner flytta mellan kontrollen och flytten ger alltså ett fel som inte görs om
 (punkt 6), och filen är orörd. En fil som flyttas till Osorterat inom enheten får ingen ny tid och

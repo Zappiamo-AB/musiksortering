@@ -144,11 +144,11 @@ sortera riktiga filer i prod:
 
 | PR | Uppgifter | Läget i prod efter mergen |
 |----|-----------|---------------------------|
-| A. Underlaget | T096, T098 | Oförändrat |
+| A. Underlaget | T096 | Oförändrat |
 | B. Provkörningen (US4 s1) | T068–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D. Sorteringen | T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
-| E. Starten | T103, T135, T104 | Schemat startar med mergen. T104 loggas efteråt |
+| E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T076, T077, T089, T090 och T094 som provkörningen behöver. Uppgifterna
 blir klara i PR D.
@@ -185,7 +185,8 @@ blir klara i PR D.
       körning ur `schema` i `config/sortering/installningar.json` (`plan.md:135-142`,
       R15 punkt 1), också över en övergång till och från sommartid
 - [ ] T075 [P] [US1] Enhetstester i `tests/unit/sortering/tillampning/` för körningen med falska
-      portar: kontrollen före och efter flytten (R16 punkt 2), revisionsraderna `paborjad` och
+      portar: kontrollen före och efter flytten (R16 punkt 2), också av ändringsdatumet (FR-005a)
+      och för ett Google-dokument utan MD5, revisionsraderna `paborjad` och
       `klar` (R16 punkt 5), tidsbudgeten (R15 punkt 3), en annan pågående körning (R15 punkt 4),
       fel från Drive (R16 punkt 6), mappar som saknas eller finns två gånger (R20 punkt 5) och
       slutkoderna i `contracts/jobbet.md:20-25`
@@ -195,7 +196,7 @@ blir klara i PR D.
 - [ ] T077 [P] [US1] Integrationstester i `tests/integration/sortering/`: taggadaptern läser
       byteintervall och lämnar bara tre fält ur de påhittade filerna (R17 punkt 1–3, FR-007),
       Drive-adaptern med en falsk klient läser bara fälten i R16 punkt 7, flyttar med ett anrop
-      med märkningen (R16 punkt 1 och 4) och gör om enligt R16 punkt 6, loggadaptern skriver
+      med märkningen och det gamla ändringsdatumet (R16 punkt 1 och 4, FR-005a) och gör om enligt R16 punkt 6, loggadaptern skriver
       raderna i `contracts/revisionslogg.md`, och konfigurationsadaptern läser
       `config/sortering/`
 - [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
@@ -271,9 +272,6 @@ blir klara i PR D.
       (huvudagenten)
 - [ ] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
       (huvudagenten)
-- [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
-      texten i `docs/information-till-djs.md` justerad efter det (plan.md, *Ändringar i verktygen*)
-      (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
 - [ ] T100 [US1] Schemat i `infra/sortering/` (R15 punkt 1, 7 och 9), med en variabel för miljön i
@@ -290,6 +288,12 @@ blir klara i PR D.
 - [ ] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
       5 000 filer räknad fram mot SC-004 (`spec.md:384`, R15 punkt 3) och resultatet i R15
       (huvudagenten)
+- [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
+      texten i `docs/information-till-djs.md` justerad efter det (plan.md, *Ändringar i verktygen*)
+      (huvudagenten)
+- [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
+      gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
+      (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 

@@ -233,6 +233,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Vilken tid räknas väntetiden från (FR-002a), när en uppladdad fil kan behålla sin gamla
   ändringstid från datorn? → A: Den senaste av när filen skapades i Drive och när den ändrades
   (ägarens beslut 2026-12-29).
+- Q: Ska filens ändringsdatum, till exempel från 2014, vara kvar när filen har sorterats? → A: Ja
+  (FR-005a, ägarens beslut 2026-12-29).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -278,6 +280,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-005**: En avbruten körning MUST lämna varje fil på exakt ett ställe, och MD5-summan
   MUST vara samma före och efter flytten. En flytt ändrar aldrig filens innehåll; att skriva en
   tagg är ett eget steg (FR-019a).
+- **FR-005a**: En flytt MUST behålla filens ändringsdatum i Drive, både till Sorterat,
+  `Manuell hantering` och `Dubbletter`.
 - **FR-006**: En körning MUST gå att göra om utan att något händer två gånger. En fil som redan
   är sorterad lämnas orörd.
 - **FR-007**: Tjänsten MUST bara läsa de fält i Drive och de taggar som sorteringen behöver

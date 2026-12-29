@@ -34,7 +34,7 @@ nedan är också ordningen kontrollerna görs i.
 | `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan, och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
-| `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
+| `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip, eller en fil utan MD5 i Drive (ett Google-dokument, oavsett namn) | FR-003c, US1 s10 |
 | `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |
 | `ManuellHantering("går inte att tolka")` | Taggarna gick inte att läsa, eller formatet stämmer inte med ändelsen | FR-003, R17 punkt 8 |
 | `ManuellHantering("<fält> saknades")` | Genre, artist eller titel saknas | FR-003, US1 s4 |
