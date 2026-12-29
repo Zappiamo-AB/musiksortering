@@ -55,6 +55,8 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Miljöhemligheterna `GCP_WIF_PROVIDER`, `GCP_CI_KONTO`, `GCP_PROJEKT` och
       `GCP_STATE_BUCKET` i `test` och `prod`, i stället för variabler med samma namn, så att GitHub maskerar värdena
       i den publika loggen (2026-12-28, R15 punkt 6, #85)
+- [x] Miljöhemligheten `DELAD_ENHET` i `test`, id för testmiljöns delade enhet, som bara röktestet
+      läser (2026-12-29, R23 punkt 5, #17)
 - [x] Den nya loggen från `driftsatt.yml` kontrollerad, och därefter de fyra variablerna och
       loggarna från körningarna före #85 borttagna (2026-12-29, R15 punkt 6, #85)
 - [x] Provet av det förbjudna för CI-driftsättningen: en annan gren än `main` nekas av villkoret i
@@ -91,6 +93,8 @@ rm infra/fakturering/fakturering.tfplan
       *Musiksortering*, med innehållet i roten (2026-12-28, R14 punkt 5, T144, #15)
 - [x] Jobbets tjänstekonto som *Innehållshanterare* i sin miljös delade enhet (2026-12-28,
       R14 punkt 5, #15)
+- [x] CI-kontot `sortering-ci` i test som *Innehållshanterare* i *Musiksortering testmiljö*, för
+      röktestet. Prods konto läggs aldrig till i en delad enhet (2026-12-29, R23 punkt 2, #17)
 - [x] DJ-gruppen som *Innehållshanterare* i *Musiksortering*, och DJ:arna i
       gruppen (2026-12-28, R14 punkt 8, #15). DJ:arna byter synkens källa i #79
 - [x] Provet av det förbjudna i testmiljön: test-kontot får skapa, ladda upp, flytta och lägga i
@@ -135,3 +139,4 @@ rm infra/fakturering/fakturering.tfplan
 | 2026-12-28 | Miljöns identifierare som miljöhemligheter i `test` och `prod` | ägaren | Värdena kopierades från variablerna med `gh variable get` och `gh secret set --env`, utan att visas. Kontrollerat med `gh secret list --env`: fyra namn i varje miljö. Variablerna finns kvar tills en driftsättning med hemligheterna har gått igenom (R15 punkt 6, #85) |
 | 2026-12-28 | Den tomma ändringen genom test och prod | Claude Code | Mergen av #86 (3eba535), som bara ändrar dokument, gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52401229268): `tofu plan` (`No changes`) och `tofu apply` (0 tillagda, ändrade och borttagna) i test och sedan i prod. Kedjan är därmed provad med en tom ändring före jobbet (constitution VI, R15 punkt 1 och 10, #16). Loggen är raderad, eftersom den visade miljöns identifierare (raden 2026-12-29), men körningens resultat finns kvar |
 | 2026-12-29 | Maskeringen kontrollerad, och de gamla loggarna och variablerna borttagna | ägaren, Claude Code | Driftsättningen efter mergen av #88 gick genom test och prod utan ändringar. Ett skript jämförde loggen med de fyra värdena och projektets nummer för båda miljöerna, utan att skriva ut dem: 0 träffar. Efter ägarens ja raderades loggarna från de tre körningarna före #88 med `gh api -X DELETE …/actions/runs/<id>/logs` (GitHub svarar 404, körningarnas resultat finns kvar), och de fyra variablerna i `test` och `prod` med `gh variable delete --env`. Kontrollerat med `gh variable list --env` (tomt) och en omkörning av driftsättningen efter #87 utan variablerna: grön i test och prod, `No changes` och 0 träffar i loggen. Projektens id och state-bucketarnas namn finns i de lokala filerna under `infra/`, och providerns namn och kontots adress går att läsa i GCP (R15 punkt 6, #85) |
+| 2026-12-29 | Medlemskapet och miljöhemligheten för röktestet | ägaren, Claude Code | Ägaren lade till test-projektets `sortering-ci` som Innehållshanterare i *Musiksortering testmiljö* och satte `DELAD_ENHET` med `gh secret set --env test`, utan att visa värdena. Kontrollerat med `gh secret list --env`: namnet finns i `test` och inte i `prod`. Medlemskapet och id:t är inte kontrollerade för sig, utan prövas av röktestets första körning efter mergen av #92. Utfallet skrivs i #17 (T161, R23 punkt 2, 5 och 9) |
