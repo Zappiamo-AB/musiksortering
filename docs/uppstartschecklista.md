@@ -85,5 +85,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] Tidsgräns på varje testkommando
 - [ ] Alla worktrees under en gemensam katalog som sessionerna har behörighet till
 - [ ] Ägarens skal och operativsystem i CLAUDE.md
-- [ ] Röktest i testmiljön genom hela kedjan, och provmejl till varje mottagaradress
+- [x] Röktest i testmiljön genom hela kedjan (2026-12-29, R23 punkt 1, #17, #70)
+- [ ] Provmejl till varje mottagaradress. Driftgruppen är provad (2026-12-26, R13 punkt 5).
+      Faktureringsadministratörerna återstår (#56), och larmet från jobbet provas i T102
 - [ ] Plan för demo med riktiga användare efter första storyn

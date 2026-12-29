@@ -23,6 +23,9 @@ delad enhet för testmiljön, och VIII att sorteringen aldrig raderar.
    T064 i spec 002 bygger vidare på samma modul med jobbet (ägarens beslut 2026-12-27).
 2. **Inga nycklar**: jobbet får sina uppgifter från det tjänstekonto som knyts till jobbet
    i Cloud Run, via metadataservern och ADC. Domänomfattande delegering används inte (R1).
+   Provat i det driftsatta jobbet i test 2026-12-29: en token från metadataservern har scopet
+   för Drive redan som förval, och också när scopet begärs med `scopes`, med eller utan
+   `enforce_scopes=true`. Alla tre når den delade testenheten (T163 i spec 002).
 3. **Organisationspolicyn** mot nycklar kontrolleras och loggas i `docs/drift.md`, men skrivs
    inte som kod, eftersom den gäller hela Zappiamo (som R13 punkt 3) (ägarens beslut
    2026-12-27). Kontrollerat 2026-12-27: `iam.disableServiceAccountKeyCreation` och
@@ -90,10 +93,8 @@ Underlag, kontrollerat 2026-12-27:
 
 - Om DJ:ar med privata konton når den delade enheten genom gruppen utan att enheten tillåter
   åtkomst utifrån. Visar sig när en sådan DJ synkar (#79).
-- Vilka OAuth-scope en token från metadataservern i Cloud Run har, och om scopet för Drive går
-  att begära där. Dokumentationen för Cloud Run säger det inte. Prövas med det driftsatta
-  jobbet efter PR B för #70 (T163 i spec 002, R23). Provet i punkt 7 begär scopet för Drive vid
-  impersoneringen och prövar därför bara rollen, inte Cloud Run.
+- Om Google utfäster att en token i Cloud Run har scopet för Drive. Provet i punkt 2 visar att
+  den har det, men dokumentationen för Cloud Run säger inget om scope (kontrollerat 2026-12-29).
 
 **Motivering**: Ett tjänstekonto knutet till resursen har inga hemligheter att läcka eller
 rotera. Medlemskap i en delad enhet begränsar åtkomsten till just den enheten, medan
