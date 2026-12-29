@@ -336,6 +336,8 @@ def med_filer_i_specs(projekt: Path) -> Path:
         "mv specs/anteckning.md docs/",
         "cp src/oversikt.md specs/",
         "mv src/oversikt.md specs/",
+        "cp src/oversikt.md specs/README.md",
+        "mv src/oversikt.md specs/README.md",
     ],
 )
 def test_en_vanlig_fil_direkt_i_specs_ar_ingen_overkatalog(
@@ -400,6 +402,8 @@ def _kontrollera_skalet_for_overkatalogen(skal: str | None) -> None:
         "cd specs && mv ../src/002-ny 002-ny",
         "git -C specs mv ../src/002-ny 002-ny",
         "mv src/002-ny specs/002-ny 2>/dev/null",
+        "ln -sf ../a specs/README.md",
+        "mv src/002-ny specs/README.md",
     ],
 )
 def test_malet_far_inte_bli_en_ny_katalog_direkt_i_specs(
