@@ -16,7 +16,7 @@ godkända med planen):
    Drives `files.get` med `alt=media` och en `Range`-rubrik, och storleken kommer från fältet
    `size`. Bara de delar av filen som taggarna ligger i hämtas. Omslagsbilder hoppas över
    (`skipCovers`), och längden räknas inte ut (`duration: false`).
-2. **Vilken tagg som gäller**: filformatets egen tagg gäller (ID3v2 i MP3, AIFF och WAV,
+2. **Vilken tagg som gäller**: filformatets egen tagg gäller (ID3v2 i MP3, rå AAC, AIFF och WAV,
    Vorbis-kommentarer i FLAC och Ogg, `ilst` i M4A). ID3v1 och RIFF INFO används bara när
    filen saknar den egna taggen helt. Säger ID3v1 och ID3v2 olika gäller ID3v2, också när ett
    fält i ID3v2 är tomt. Regeln är en ren funktion i domänen som får taggarna per typ.
@@ -35,7 +35,10 @@ godkända med planen):
    räknas i UTF-8 på hela filnamnet med ändelsen. Blir namnet för långt kortas titeln tecken för
    tecken från slutet tills namnet ryms, utan att ett tecken delas. En artistmapp längre än
    255 byte kortas på samma sätt. Blir ett namn tomt efter reglerna (till exempel en titel som
-   bara är blanksteg) räknas taggen som saknad, och filen går till `Manuell hantering`.
+   bara är blanksteg) räknas taggen som saknad, och filen går till `Manuell hantering`. Reglerna
+   för tecken, punkt och blanksteg gäller namnet före ändelsen, som i beets: titeln "Natt." ger
+   `Natt_.mp3`. Blir titeln tom av kortningen räknas den som saknad, så ett namn utan
+   titel uppstår aldrig. Det kontrolleras när platsen byggs, alltså när genren är känd.
 8. **Ändelsen** (FR-008a): tas från filnamnet, med gemener. Ljudformaten känns igen på
    ändelsen och kontrolleras mot det `music-metadata` läser ut. Säger de olika går filen till
    `Manuell hantering` med skälet "går inte att tolka".

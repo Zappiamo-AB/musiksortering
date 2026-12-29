@@ -150,7 +150,8 @@ sortera riktiga filer i prod:
 | D. Sorteringen | T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
-PR B bygger de delar av T076, T077, T089, T090 och T094 som provkörningen behöver. Uppgifterna
+PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
+konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
 blir klara i PR D.
 
 ### Beroenden för fasen

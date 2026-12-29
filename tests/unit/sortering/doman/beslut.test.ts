@@ -1,0 +1,187 @@
+// Besluten i ordningen i specs/002-sortering/data-model.md, avsnittet Beslut (T071).
+// `Dubblett` och övriga beslut om zip prövas i fas 3 och 4.
+import { expect, test } from "vitest";
+
+import { besluta } from "../../../../src/sortering/doman/beslut.ts";
+import { skapaIndex } from "../../../../src/sortering/doman/platsindex.ts";
+import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts";
+
+const PLATSEN = "House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
+const TOMT = skapaIndex({ platser: [], manuell: [], dubbletter: [] });
+const UPPTAGET = skapaIndex({
+  platser: [{ nyckel: PLATSEN, filId: "fil-sorterad" }],
+  manuell: [],
+  dubbletter: [],
+});
+
+type Underlag = Parameters<typeof besluta>[0];
+
+/** Beslutet för `natt.mp3` med fullständiga taggar, med det som testet ändrar. */
+const beslutet = (andrat: Partial<Underlag> = {}) =>
+  besluta({
+    fil: enFil(),
+    taggar: taggarna(),
+    index: TOMT,
+    konfiguration: KONFIGURATION,
+    nu: NU,
+    ...andrat,
+  });
+
+const manuell = (typ: string, text: string, namn = "natt.mp3") => ({
+  typ: "manuell",
+  skal: { typ, text },
+  namn,
+});
+
+const LANGE_SEDAN = new Date("2014-06-01T12:00:00Z");
+const TVA_MINUTER_SEDAN = new Date("2027-01-10T07:58:00Z");
+const NASTAN_FEM_MINUTER_SEDAN = new Date("2027-01-10T07:55:00.001Z");
+const FEM_MINUTER_SEDAN = new Date("2027-01-10T07:55:00Z");
+
+/** Ett Google-dokument, som saknar MD5 i Drive. */
+const ettDokument = (namn: string, skapad = LANGE_SEDAN) =>
+  enFil({ namn, skapad, mimeTyp: "application/vnd.google-apps.document", md5: null });
+
+test("en fil med fullständiga taggar och en genre i listan flyttas till sin plats", () => {
+  expect(beslutet()).toEqual({
+    typ: "flytta",
+    plats: {
+      genre: { namn: "House" },
+      artistmapp: "Ture Turbot",
+      filnamn: { namn: "Ture Turbot - Natt i Linköping.mp3", andelse: "mp3" },
+    },
+  });
+});
+
+test("en genretagg med gemener och avslutande blanksteg ger genren i listan", () => {
+  expect(beslutet({ taggar: taggarna({ genrer: ["house "] }) })).toMatchObject({
+    typ: "flytta",
+    plats: { genre: { namn: "House" } },
+  });
+});
+
+test("ändelsen skrivs med gemener på platsen", () => {
+  expect(beslutet({ fil: enFil({ namn: "NATT.MP3" }) })).toMatchObject({
+    typ: "flytta",
+    plats: { filnamn: { namn: "Ture Turbot - Natt i Linköping.mp3" } },
+  });
+});
+
+test.each([
+  { fall: "ändrades för 2 minuter sedan", skapad: LANGE_SEDAN, andrad: TVA_MINUTER_SEDAN },
+  { fall: "skapades för 2 minuter sedan", skapad: TVA_MINUTER_SEDAN, andrad: LANGE_SEDAN },
+  {
+    fall: "ändrades för knappt 5 minuter sedan",
+    skapad: LANGE_SEDAN,
+    andrad: NASTAN_FEM_MINUTER_SEDAN,
+  },
+])("en fil som $fall väntar", ({ skapad, andrad }) => {
+  expect(beslutet({ fil: enFil({ skapad, andrad }) })).toEqual({ typ: "vanta" });
+});
+
+test("en fil som har legat orörd i 5 minuter väntar inte längre", () => {
+  const fil = enFil({ skapad: FEM_MINUTER_SEDAN, andrad: FEM_MINUTER_SEDAN });
+
+  expect(beslutet({ fil })).toMatchObject({ typ: "flytta" });
+});
+
+test("väntetiden kommer ur konfigurationen", () => {
+  const installningar = { ...KONFIGURATION.installningar, vantetidMinuter: 1 };
+  const fil = enFil({ andrad: TVA_MINUTER_SEDAN });
+
+  expect(beslutet({ fil, konfiguration: { ...KONFIGURATION, installningar } })).toMatchObject({
+    typ: "flytta",
+  });
+});
+
+test.each(["paket.zip", "PAKET.ZIP"])(
+  "zip-filen %s väntar tills fas 4, oavsett tiderna",
+  (namn) => {
+    const fil = enFil({ namn, mimeTyp: "application/zip" });
+
+    expect(beslutet({ fil, taggar: null })).toEqual({ typ: "vanta" });
+  },
+);
+
+test.each([
+  { fall: "en bild", fil: enFil({ namn: "omslag.jpg", mimeTyp: "image/jpeg" }) },
+  { fall: "en fil utan ändelse", fil: enFil({ namn: "omslag" }) },
+  { fall: "ett Google-dokument med namnet x.mp3", fil: ettDokument("x.mp3") },
+  { fall: "ett Google-dokument med namnet x.zip", fil: ettDokument("x.zip") },
+])("$fall är inte ett ljudformat", ({ fil }) => {
+  expect(beslutet({ fil, taggar: null })).toEqual(
+    manuell("inte-ljud", "inte ett ljudformat", fil.namn),
+  );
+});
+
+test("ett Google-dokument som är nyare än väntetiden väntar", () => {
+  const fil = ettDokument("x.mp3", TVA_MINUTER_SEDAN);
+
+  expect(beslutet({ fil, taggar: null })).toEqual({ typ: "vanta" });
+});
+
+test("en fil vars taggar inte gick att läsa går inte att tolka", () => {
+  expect(beslutet({ taggar: null })).toEqual(manuell("otolkbar", "går inte att tolka"));
+});
+
+const INGA_TAGGAR = { genrer: [], artist: null, titel: null };
+
+test.each([
+  { fall: "genren", taggar: taggarna({ genrer: [] }), text: "genre saknades" },
+  { fall: "artisten", taggar: taggarna({ artist: null }), text: "artist saknades" },
+  { fall: "titeln", taggar: taggarna({ titel: null }), text: "titel saknades" },
+  { fall: "alla tre", taggar: INGA_TAGGAR, text: "genre saknades" },
+  {
+    fall: "artisten och titeln",
+    taggar: { ...INGA_TAGGAR, genrer: ["House"] },
+    text: "artist saknades",
+  },
+])("skälet är '$text' när $fall saknas", ({ taggar, text }) => {
+  expect(beslutet({ taggar })).toEqual(manuell("saknas", text));
+});
+
+test("en artist som ger en tom artistmapp räknas som saknad", () => {
+  const taggar = taggarna({ artist: " feat. Stig Spigg" });
+
+  expect(beslutet({ taggar })).toEqual(manuell("saknas", "artist saknades"));
+});
+
+test("titeln räknas som saknad när filnamnet inte ryms ens utan den", () => {
+  const taggar = taggarna({ artist: "a".repeat(300) });
+
+  expect(beslutet({ taggar })).toEqual(manuell("saknas", "titel saknades"));
+});
+
+test("en genre utanför listan ger skälet med genretaggen", () => {
+  expect(beslutet({ taggar: taggarna({ genrer: ["Polka"] }) })).toEqual(
+    manuell("okand-genre", "okänd genre: Polka"),
+  );
+});
+
+test("en upptagen plats ger en krock med platsen", () => {
+  expect(beslutet({ index: UPPTAGET })).toEqual(manuell("krock", `krock med ${PLATSEN}`));
+});
+
+test("filen får ett löpnummer när namnet finns i Manuell hantering", () => {
+  const index = skapaIndex({ platser: [], manuell: ["natt.mp3"], dubbletter: [] });
+
+  expect(beslutet({ index, taggar: null })).toEqual(
+    manuell("otolkbar", "går inte att tolka", "natt (2).mp3"),
+  );
+});
+
+// Varje fil uppfyller villkoret för sitt beslut och för ett senare. Det tidigare gäller.
+test.each<{ fall: string; andrat: Partial<Underlag>; beslut: object }>([
+  {
+    fall: "väntetiden före inte ett ljudformat",
+    andrat: { fil: enFil({ skapad: TVA_MINUTER_SEDAN, namn: "omslag.jpg" }), taggar: null },
+    beslut: { typ: "vanta" },
+  },
+  {
+    fall: "saknade taggar före okänd genre",
+    andrat: { taggar: taggarna({ genrer: ["Polka"], titel: null }) },
+    beslut: { skal: { typ: "saknas" } },
+  },
+])("ordningen är $fall", ({ andrat, beslut }) => {
+  expect(beslutet(andrat)).toMatchObject(beslut);
+});
