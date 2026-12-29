@@ -1,4 +1,4 @@
-# R16. Flytten i Drive, märkningen och fel från Drive (föreslaget, 2026-12-26)
+# R16. Flytten i Drive, märkningen och fel från Drive (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-003, FR-003a, FR-004, FR-004a,
 FR-005, FR-006, FR-007 och FR-009 i [spec.md](../spec.md), och kantfallen om Drive som är
@@ -8,7 +8,7 @@ otillgängligt eller kvoten som tar slut.
 finns på två ställen, också när en körning avbryts. Specen lämnar till planen hur flytten görs
 i Drive och vad som händer när Drive slutar svara.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (godkänt med planen):
 
 1. **En flytt är ett anrop**: `files.update` med `addParents` (målmappen), `removeParents`
    (den nuvarande föräldern), det nya namnet och märkningen (punkt 4) i samma anrop, med
@@ -73,7 +73,17 @@ anrop gör att skyddet inte hänger på att koden minns det.
 | Egenskaper | Högst 30 privata egenskaper per app och fil, högst 124 byte för nyckel och värde. Sökbara med `appProperties has { key='…' and value='…' }` | developers.google.com/workspace/drive/api/guides/properties, …/guides/search-files |
 | Fel och omförsök | 403 `rateLimitExceeded`, 429 och 5xx görs om med exponentiell väntan, högst 32 eller 64 sekunder | developers.google.com/workspace/drive/api/guides/limits, …/guides/handle-errors |
 
-**Inte kontrollerat**: att namnet kan ändras i samma anrop som föräldrarna (referenssidan för
-`files.update` lästes inte), vad som händer när `removeParents` anger en mapp som inte är
-filens förälder, och om en ändring av `appProperties` ändrar `modifiedTime`. Det kontrolleras i
-testmiljön i första skivan, och punkt 1 har ett reservsätt.
+**Kontrollerat i testmiljön 2026-12-29** (T096), som jobbets eget konto med påhittade filer:
+
+| Vad | Utfall |
+|-----|--------|
+| Namn, mapp och märkning i samma `files.update` | 200. Allt ändrades, MD5 och `createdTime` var oförändrade, och svaret stämde med en ny läsning. Reservsättet i punkt 1 behövs inte |
+| `removeParents` med en mapp som inte är filens förälder | 403 `teamDrivesParentLimit`. Inget ändrades, inte heller namnet i samma anrop |
+| `addParents` utan `removeParents` | 403 `teamDrivesParentLimit`. Inget ändrades |
+| `modifiedTime` | Ändras av ett nytt namn och av en ny märkning, men inte av en flytt utan andra ändringar |
+| `alt=media` med `Range` | 206 med bara de begärda byten (R17 punkt 1) |
+| `createdTime` och `modifiedTime` vid uppladdning | Båda går att sätta bakåt i tiden. Utan dem blir båda tiden för uppladdningen |
+
+En fil som en DJ hinner flytta mellan kontrollen och flytten ger alltså ett fel som inte görs om
+(punkt 6), och filen är orörd. En fil som flyttas till Osorterat inom enheten får ingen ny tid och
+väntar därför inte.

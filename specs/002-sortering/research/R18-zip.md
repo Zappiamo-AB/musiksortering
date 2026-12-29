@@ -1,10 +1,11 @@
-# R18. Zip-filer i Osorterat (föreslaget, 2026-12-26)
+# R18. Zip-filer i Osorterat (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-003b i [spec.md](../spec.md), US1
 scenario 9, och kantfallen om en zip i en zip, en lösenordsskyddad eller trasig zip och en
 körning som avbryts efter uppackningen.
 
-**Beslut** (punkt 6 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
+**Beslut** (punkt 6 är ägarens beslut 2026-12-26, övriga punkter
+godkända med planen):
 
 1. **Uppackningen**: zip-filen laddas inte ned i sin helhet. `yauzl` (3.4.0) läser den med
    `fromRandomAccessReader`, där adaptern hämtar byteintervall från Drive som i R17 punkt 1.

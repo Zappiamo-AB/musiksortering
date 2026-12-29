@@ -9,8 +9,8 @@ fallerar innan `implementerare` skriver koden. Ett acceptanstest märks med
 `// scenario: 002 usN_sM` på raden ovanför och heter `"usN_sM: …"` (R22 punkt 5).
 
 **Organisation**: en fas per skiva i planens tabell *Vad användarna möter efter varje skiva*
-([plan.md](./plan.md), avsnittet med samma namn). En fas är en PR och ett kort på boarden, och
-den är driftsatt till test och prod när den är mergad. Faserna byggs i ordning.
+([plan.md](./plan.md), avsnittet med samma namn). En fas är en PR (fas 2 är fem) och ett kort på
+boarden, och den är driftsatt till test och prod när den är mergad. Faserna byggs i ordning.
 
 Uppgifts-id tas med `python3 scripts/uppgifter.py nasta`. CI bockar av efter merge.
 
@@ -120,7 +120,8 @@ driftgruppen får ett larm när en körning misslyckas (plan.md, skiva 1).
 
 **Scenarier**: US1 s1–s7, s10–s12, US2 s2, US4 s1 och s4. Tills fas 3 går en fil med samma
 innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. Tills fas 4
-packas en zip-fil inte upp, och tills fas 5 delas genren inte och artistreglerna saknas.
+ligger en zip-fil kvar i Osorterat och räknas i `vantar` (ägarens beslut 2026-12-29), och tills
+fas 5 delas genren inte och artistreglerna saknas.
 
 **Ägarens beslut 2026-12-27** (analysen, fynd F1): artistmappen är huvudartisten, texten före
 ` feat. ` eller ` ft. ` (FR-014, R17 punkt 5), redan i den här fasen, så att inga mappar med
@@ -138,6 +139,20 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
+**Fem PR:er** (ägarens beslut 2026-12-29), i den här ordningen, så att inget läge före T104 kan
+sortera riktiga filer i prod:
+
+| PR | Uppgifter | Läget i prod efter mergen |
+|----|-----------|---------------------------|
+| A. Underlaget | T096, T098 | Oförändrat |
+| B. Provkörningen (US4 s1) | T068–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
+| C. Schemat, loggen och larmet | T080, T081, T099–T101 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
+| D. Sorteringen | T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
+| E. Starten | T103, T135, T104 | Schemat startar med mergen. T104 loggas efteråt |
+
+PR B bygger de delar av T076, T077, T089, T090 och T094 som provkörningen behöver. Uppgifterna
+blir klara i PR D.
+
 ### Beroenden för fasen
 
 - [ ] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
@@ -146,7 +161,7 @@ begrepp står i `docs/doman/ordlista.md`.
 ### Tester för fasen (skrivs först och ska fallera)
 
 - [ ] T069 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade ljudfiler (tystnad med taggar) för
-      ljudformaten i `spec.md:391`, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
+      ljudformaten i `spec.md:396`, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
       minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
       vid ett valt anrop (R22 punkt 5)
 - [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
@@ -158,8 +173,8 @@ begrepp står i `docs/doman/ordlista.md`.
       `Skal.text` (`contracts/revisionslogg.md:32-45`)
 - [ ] T071 [P] [US1] Enhetstester för `besluta` i `tests/unit/sortering/doman/`: besluten
       `Vanta`, `inte ett ljudformat`, `går inte att tolka`, `<fält> saknades`, `okänd genre`,
-      `krock` och `Flytta` i ordningen i `data-model.md:27-43`. `Dubblett` och zip prövas i fas
-      3 och 4
+      `krock` och `Flytta` i ordningen i `data-model.md`, avsnittet *Beslut*, och att en zip-fil
+      ger `Vanta` tills fas 4. `Dubblett` och övriga beslut om zip prövas i fas 3 och 4
 - [ ] T072 [P] [US1] Enhetstester för `data-model.md` `Index` (platser och upptagna namn),
       ordningen efter `createdTime` och id med indexet uppdaterat efter varje beslut
       (R15 punkt 5) och löpnumret i `Manuell hantering` (FR-004a)
@@ -198,16 +213,15 @@ begrepp står i `docs/doman/ordlista.md`.
       prövas i T081
 - [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
 - [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
-      `config/sortering/installningar.json` (`plan.md:135-142`), revisionsbucketen och sinken
-      (R19 punkt 1, FR-012), och i `tests/infra/ci/` tjänstekontots behörighet i
-      `contracts/jobbet.md:43-49` och CI:s nya roller och API:er (R24 punkt 1 och 2). Proven är röda
-      innan T100
+      `config/sortering/installningar.json` (`plan.md:135-142`) och pausat, och att test inte
+      har något schema. I `tests/infra/ci/`: revisionsbucketen och sinken (R19 punkt 1, FR-012),
+      behörigheterna i `contracts/jobbet.md`, avsnittet *Behörigheter*, och CI:s nya roller och
+      API:er (R24 punkt 1, 2 och 11). Proven är röda innan T100
 - [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
       mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
-      (`quickstart.md:35-36`). Väntetiden i FR-002a är längre än tidsgränsen i R23 punkt 8, så hur
-      testet hanterar den bestäms innan testet skrivs
+      (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
 - [ ] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
       `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
       (R20 punkt 3)
@@ -218,14 +232,15 @@ begrepp står i `docs/doman/ordlista.md`.
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
       Prettiers formatkontroll omfattar dem (plan.md, *Ändringar i verktygen*). `Dockerfile` kopierar
       `config/sortering/` till containern (R22 punkt 4), och en `.dockerignore` utesluter allt
-      utom det som `Dockerfile` kopierar, med prov (agentgranskningen av #83)
+      utom det som `Dockerfile` kopierar, med prov (agentgranskningen av #83).
+      `scripts/containertagg.py` räknar med katalogen (R24 punkt 6)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
       `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
       `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
       `Sorteringsplats.filnamn`, `Skal.typ` och `Skal.text`. Artistreglerna i
       `Sorteringsplats.artistmapp` kommer i fas 5
 - [ ] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
-      (`data-model.md:20-46`, R15 punkt 5, FR-004a) (beror på T085)
+      (`data-model.md:20-49`, R15 punkt 5, FR-004a) (beror på T085)
 - [ ] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
       `src/sortering/doman/` (R20 punkt 3, R15 punkt 1)
 - [ ] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
@@ -261,17 +276,19 @@ begrepp står i `docs/doman/ordlista.md`.
       (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
-- [ ] T100 [US1] Schemat, revisionsbucketen och sinken i `infra/sortering/` (R15 punkt 1,
-      R19 punkt 1). Tjänstekontots behörighet, och rollerna och API:erna som CI behöver för schemat,
-      sinken och larmpolicyn (T101), i `infra/ci/`, som ägaren kör före mergen, eftersom CI inte får
-      ändra IAM (R24 punkt 1 och 2). Schemat är pausat i prod (huvudagenten)
-- [ ] T101 [US4] Larmpolicyn i `infra/sortering/` (R19 punkt 4) (huvudagenten)
+- [ ] T100 [US1] Schemat i `infra/sortering/` (R15 punkt 1, 7 och 9), med en variabel för miljön i
+      modulen och i `driftsatt.yml`. Revisionsbucketen och sinken (R19 punkt 1), testmiljöns
+      mejlkanal, kontot `sortering-schema`, tjänstekontots behörighet, och rollerna och API:erna
+      som CI behöver för schemat och larmpolicyn (T101), i `infra/ci/`, som ägaren kör före
+      mergen, eftersom CI inte får ändra IAM (R24 punkt 1, 2 och 11). Schemat är pausat i prod (huvudagenten)
+- [ ] T101 [US4] Larmpolicyn i `infra/sortering/` i test och prod (R19 punkt 4), med mejlkanalen ur
+      miljöhemligheten `LARMKANAL` (R24 punkt 11) (huvudagenten)
 - [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
 - [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
       resultatet i R15 (huvudagenten)
 - [ ] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
-      5 000 filer räknad fram mot SC-004 (`spec.md:379`, R15 punkt 3) och resultatet i R15
+      5 000 filer räknad fram mot SC-004 (`spec.md:384`, R15 punkt 3) och resultatet i R15
       (huvudagenten)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
@@ -318,7 +335,7 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 - [ ] T113 [P] [US1] Acceptanstest us1_s9, avbrott efter uppackningen följt av en ny körning
       (`quickstart.md:27`), zip i zip, trasig och för stor (R18 punkt 2, 4–6)
 - [ ] T114 [US1] `PackaUpp`, `zip i zip` och undantaget från väntetiden i `besluta` i
-      `src/sortering/doman/`
+      `src/sortering/doman/`, i stället för att zip-filen ligger kvar (fas 2)
 - [ ] T115 [P] [US1] `src/sortering/adaptrar/zip.ts` (R18 punkt 1 och 5) och Drive-adapterns
       uppladdning och sökning på `urZip` (R18 punkt 1 och 2)
 - [ ] T116 [US1] Uppackningen i körningen: frågan efter redan uppackade poster, uppladdade filer
@@ -335,7 +352,7 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4). Huvudartisten och us2_s2 finns redan
 från fas 2 (ägarens beslut 2026-12-27).
 
-**Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md:404-406`).
+**Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md:409-411`).
 
 **Klart när**: `make check` och `make e2e` är gröna, us2_s1–s5 finns i kravmatrisen, nya begrepp
 står i `docs/doman/ordlista.md` och demon är gjord.

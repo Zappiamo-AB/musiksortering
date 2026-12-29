@@ -230,6 +230,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Ska en uppackad fil som läggs tillbaka i Osorterat slippa väntetiden (FR-002a)? → A: Nej,
   den väntar som andra filer, och det gör inget om tidskravet då överskrids (ägarens beslut
   2026-12-27 efter agentgranskningen av #69).
+- Q: Vilken tid räknas väntetiden från (FR-002a), när en uppladdad fil kan behålla sin gamla
+  ändringstid från datorn? → A: Den senaste av när filen skapades i Drive och när den ändrades
+  (ägarens beslut 2026-12-29).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -244,8 +247,10 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
   inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil
   som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15.
-- **FR-002a**: Tjänsten MUST lämna en fil som har ändrats de senaste 5 minuterna orörd till en
-  senare körning, så att en fil under uppladdning inte flyttas. Värdet står i konfigurationen.
+- **FR-002a**: Tjänsten MUST lämna en fil som har skapats i Drive eller ändrats de senaste 5
+  minuterna orörd till en senare körning, så att en fil under uppladdning inte flyttas. Den
+  senaste av de två tiderna gäller, eftersom en uppladdad fil kan behålla den ändringstid som den
+  hade på datorn. Värdet står i konfigurationen.
   Väntetiden gäller inte en fil som tjänsten har packat upp ur en zip-fil (FR-003b) i samma
   körning, eftersom den är färdig när den laddas upp. Läggs en sådan fil i Osorterat igen
   väntar den som andra filer.

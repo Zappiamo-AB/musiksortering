@@ -5,7 +5,7 @@
 **Input**: Specen i `specs/002-sortering/spec.md`, mergad i #68. Besluten R1, R10 och R13 i
 `specs/001-arbetssatt/research/`, och R14–R22 och R24 i [research.md](./research.md).
 
-**Status**: Utkast. Väntar på ägarens godkännande innan `/speckit-tasks` (constitution I).
+**Status**: Godkänd av ägaren, mergad i #69 (2026-12-27).
 
 ## Summary
 
@@ -71,14 +71,14 @@ driftsätter jobbet, kräver också #17 (ägarens beslut 2026-12-28).
 
 ## Vad användarna möter efter varje skiva
 
-En skiva är en PR. När den är mergad är den driftsatt till test och prod (constitution I).
+En skiva är en PR, utom skiva 1, som delas i fem (ägarens beslut 2026-12-29, `tasks.md`, fas 2). När den är mergad är den driftsatt till test och prod (constitution I).
 Prods schema startas först efter skiva 1:s kontroller i [quickstart.md](./quickstart.md)
 avsnitt 3.
 
 | Skiva | Story | Scenarier | Vad DJ:arna möter |
 |-------|-------|-----------|-------------------|
 | 0 | Uppstart #15–#17 | Tom ändring genom kedjan | Inget. Jobbet finns men gör inget |
-| 1. Spårljus | US1, US2, US4 | US1 s1–s7, s10–s12, US2 s2 (huvudartisten, ägarens beslut 2026-12-27) och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart, låtar med medverkande artister i huvudartistens mapp. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den |
+| 1. Spårljus | US1, US2, US4 | US1 s1–s7, s10–s12, US2 s2 (huvudartisten, ägarens beslut 2026-12-27) och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart, låtar med medverkande artister i huvudartistens mapp. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den. Tills skiva 3 ligger zip-filer kvar i Osorterat |
 | 2 | US1 | s8 | Dubbletter går till `Dubbletter` |
 | 3 | US1 | s9 | Zip-filer packas upp. Demo av US1 med DJ:s |
 | 4 | US2 | s1, s3–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Ägaren ser förslag på genrer. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
@@ -99,7 +99,7 @@ beslut 2026-12-27).
 | Otillåtna tecken i namn | FR-008, R17 punkt 7 | Beets förval, 255 byte i UTF-8, titeln kortas, tomt namn räknas som saknad tagg |
 | Två filer med samma taggar i samma körning | R15 punkt 5 | Den som skapades först får platsen, den andra är en krock. Samma vid omkörning |
 | Undermapp i Osorterat | R15 punkt 6 | Filerna sorteras, mappen ligger kvar |
-| Fil under uppladdning | FR-002a | 5 minuters väntetid |
+| Fil under uppladdning | FR-002a, R15 punkt 8 | 5 minuters väntetid från den senaste av `createdTime` och `modifiedTime` |
 | Tusentals filer | R15 punkt 3 | Tidsbudget 8 minuter, resten nästa körning |
 | Drive otillgängligt eller kvoten slut | R16 punkt 6 | Omförsök med väntan, sedan felkod och larm. Det som hann flyttas är klart |
 | Överlappande körningar | R15 punkt 3–4 | Tidsgränsen under intervallet, och kontroll av pågående körningar |
@@ -187,7 +187,8 @@ tests/
 ├── e2e/         # *.test.ts: acceptansscenarierna
 ├── rok/         # *.test.ts: röktestet i testmiljön
 └── hjalp/       # påhittade ljudfiler, Drive i minnet
-infra/sortering/ # OpenTofu: jobb, schema, tjänstekonto, revisionsbucket, sink, larmpolicy
+infra/sortering/ # OpenTofu: jobb, schema, tjänstekonto, larmpolicy
+infra/ci/        # OpenTofu, körs av ägaren: CI:s identitet, register, revisionsbucket, sink
 Dockerfile
 ```
 

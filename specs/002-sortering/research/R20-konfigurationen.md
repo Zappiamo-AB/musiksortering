@@ -1,10 +1,10 @@
-# R20. Genrelistan, reglerna och inställningarna som data (föreslaget, 2026-12-26)
+# R20. Genrelistan, reglerna och inställningarna som data (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-002a, FR-003e, FR-013, FR-016 och
 FR-024 i [spec.md](../spec.md), och kantfallet om en mappningsregel som pekar på en genre som
 inte finns i genrelistan.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (godkänt med planen):
 
 1. **Filerna**: `config/sortering/genrer.json` (genrelistan och mappningsreglerna för genrer),
    `config/sortering/artister.json` (mappningsreglerna för artister, från US2) och

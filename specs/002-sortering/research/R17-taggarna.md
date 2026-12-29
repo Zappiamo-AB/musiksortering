@@ -1,4 +1,4 @@
-# R17. Att läsa taggarna och bygga sorteringsplatsen (föreslaget, 2026-12-26)
+# R17. Att läsa taggarna och bygga sorteringsplatsen (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-001, FR-003e, FR-007, FR-008,
 FR-008a, FR-013–FR-015 i [spec.md](../spec.md), och kantfallen om otillåtna tecken och ID3v1
@@ -8,7 +8,8 @@ och ID3v2 som säger olika.
 utan att hela filen laddas ned varje gång, vilken tagg som gäller när filen har flera och hur
 reglerna i FR-008, FR-014 och FR-015 tolkas där specen inte säger allt.
 
-**Beslut** (punkt 4 och 5 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
+**Beslut** (punkt 4 och 5 är ägarens beslut 2026-12-26, övriga punkter
+godkända med planen):
 
 1. **Läsningen**: `music-metadata` (13.9.0) läser filen genom `parseFromTokenizer` med en
    tokenizer från `@tokenizer/range` (1.0.1). Adaptern uppfyller `IRangeRequestClient` med

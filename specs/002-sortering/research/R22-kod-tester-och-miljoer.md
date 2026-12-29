@@ -1,8 +1,8 @@
-# R22. Kontexter, tester, miljöer och driftsättning (föreslaget, 2026-12-26)
+# R22. Kontexter, tester, miljöer och driftsättning (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Constitution II, IV och VI, och R1.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (godkänt med planen):
 
 1. **DDD-djup** (constitution IV): taktisk DDD i liten skala. En kontext, `sortering`, i spec
    002 för US1, US2 och US4. US3 får kontexten `taggning` (uppslag i den externa källan och
