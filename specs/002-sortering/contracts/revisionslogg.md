@@ -59,7 +59,7 @@ En post i slutet av varje körning (FR-023, FR-023a).
 | `flyttade` | tal | Antal flyttade till Sorterat |
 | `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl |
 | `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
-| `vantar` | tal | Filer som lämnades till en senare körning (FR-002a) |
+| `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), och zip-filer tills fas 4 är byggd |
 | `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3) |
 | `andradeTaggar` | tal | Ändrade taggar (US3) |
 | `sorterat` | `{ block: { nummer, antal }, felplacerade: [{ filId, sokvag, borde }], saknarTaggar: [{ filId, sokvag, saknas }], okandGenre: [{ filId, sokvag, genre }] }` | Filer i Sorterat i blocket som kontrollerades (R21 punkt 1). Utelämnas när tidsbudgeten inte räckte |
@@ -74,8 +74,14 @@ Utöver de gemensamma fälten har de (ägarens beslut 2026-12-28):
 
 | Fält | Typ | Innehåll |
 |------|-----|----------|
-| `handelse` | `"start"`, `"slut"` | Körningens första och sista driftpost. Värdena för omförsök och fel läggs till med T077 |
+| `handelse` | `"start"`, `"slut"`, `"omforsok"`, `"fel"` | Körningens första och sista driftpost, ett omförsök (R16 punkt 6) och felet som avslutar körningen |
 | `slutkod` | tal | Bara för `slut`: slutkoden i [jobbet.md](./jobbet.md), avsnittet *Slutkoder* |
+| `anrop` | sträng | För `omforsok`, och för `fel` när ett anrop orsakade det: metodens namn, till exempel `files.update`. Aldrig adressen, som har id |
+| `status` | tal eller utelämnat | För `omforsok` och `fel`: HTTP-statusen, när det finns ett svar |
+| `forsok` | tal | Bara för `omforsok`: vilket omförsök i ordningen, från 1 |
+| `fel` | sträng | Bara för `fel`: samma text som `fel` i sammanställningen, utan filnamn |
+
+`omforsok` har `severity` `WARNING` och `fel` har `ERROR`. Övriga har `INFO`.
 
 Exempel på en körning utanför Cloud Run:
 

@@ -1,4 +1,4 @@
-# R21. Filerna i Sorterat: felplacerade, utan taggar och taggskrivning (föreslaget, 2026-12-26)
+# R21. Filerna i Sorterat: felplacerade, utan taggar och taggskrivning (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-003d, FR-019a, FR-020 och FR-023 i
 [spec.md](../spec.md), och kantfallen om en fil utan genre, artist eller titel direkt i
@@ -9,7 +9,8 @@ plats enligt taggarna. Att läsa taggarna i alla filer i Sorterat vid varje kör
 när beståndet växer. Specen lämnar till planen om filer utan taggar i Sorterat tas upp och hur
 en taggskrivning hålls isär från en DJ som ändrar cue points.
 
-**Beslut** (punkt 3 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
+**Beslut** (punkt 3 är ägarens beslut 2026-12-26, övriga punkter
+godkända med planen):
 
 1. **Vilka filer som kontrolleras**: en fil i Sorterat vars märkning (`appProperties.plats`,
    R16 punkt 4) stämmer med dess nuvarande mapp och namn har tjänsten själv lagt där och inte

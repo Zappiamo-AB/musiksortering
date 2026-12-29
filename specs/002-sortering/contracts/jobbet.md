@@ -45,5 +45,8 @@ Den raderar aldrig något, flyttar aldrig något ur Sorterat, `Manuell hantering
 | Var | Behörighet | Varför |
 |-----|------------|--------|
 | Den delade enheten | Medlem med rollen *Innehållshanterare*, den lägsta roll som får flytta. Den får lägga i papperskorgen men inte radera för gott, provat i #15 (R14 i 001-arbetssatt) | Sorteringen |
-| Jobbet i Cloud Run | `run.executions.list` | Kontrollen av pågående körningar (R15 punkt 4) |
+| Jobbet i Cloud Run | `roles/run.viewer`, given på bara jobbet, för `run.executions.list` | Kontrollen av pågående körningar (R15 punkt 4) |
 | Projektet | Ingen roll för loggar | Cloud Run skickar standard ut till Cloud Logging |
+
+Schemat i prod startar jobbet som ett eget konto, `sortering-schema`, med `roles/run.invoker` på
+bara jobbet och ingen åtkomst till Drive (R15 punkt 7).

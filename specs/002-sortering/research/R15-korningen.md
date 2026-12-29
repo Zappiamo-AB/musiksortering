@@ -8,7 +8,8 @@ körningar och två filer med samma taggar i samma körning.
 mellan körningarna. Specen lämnar till planen hur ofta jobbet körs, hur en körning som inte
 hinner klart beter sig, hur två körningar hålls isär och i vilken ordning filerna behandlas.
 
-**Beslut** (punkt 1 är ägarens beslut 2026-12-26, övriga punkter förslag till ägaren):
+**Beslut** (punkt 1 är ägarens beslut 2026-12-26, övriga punkter
+godkända med planen):
 
 1. **Schema**: Cloud Scheduler startar jobbet i prod var 10:e minut, utom mellan 03:00 och
    07:00 svensk tid (cron `*/10 0-2,7-23 * * *` med tidszonen `Europe/Stockholm`, så att
@@ -44,6 +45,14 @@ hinner klart beter sig, hur två körningar hålls isär och i vilken ordning fi
    laddar upp (en post ur en zip-fil, R18 punkt 3) läggs sist i körningens kö, med uppgifterna
    (bland annat id, MD5 och tider) från Drives svar på uppladdningen, och behandlas i samma
    körning om tidsbudgeten räcker.
+7. **Kontot som startar** (2026-12-29): Cloud Scheduler startar jobbet som ett eget konto,
+   `sortering-schema`, som bara finns i prod och bara har `roles/run.invoker` på jobbet. Jobbets
+   eget konto kan alltså inte starta jobbet. Kontot och rollen ligger i `infra/ci/`
+   (R24 punkt 11).
+8. **Väntetiden** (FR-002a, ägarens beslut 2026-12-29) räknas från den senaste av `createdTime`
+   och `modifiedTime`.
+9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar värdet, så
+   att starten är ägarens merge.
 
 **Kostnad** (SC-007, 10 kr per månad): ett jobb debiteras för hela instansens livstid, minst
 1 minut per körning. Gratisnivån för jobb är 240 000 vCPU-sekunder och 450 000 GiB-sekunder per

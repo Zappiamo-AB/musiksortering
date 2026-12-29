@@ -70,6 +70,27 @@ register. I värsta fall har alla 5 versionerna olika basbilder i båda registre
 och det kostar runt 0,30 kr. Röktestet debiteras minst en minut per merge, 60 vCPU-sekunder av
 gratisnivåns 240 000 (R15).
 
+**Tillägg för fas 2** (ägarens beslut 2026-12-29):
+
+11. **Ägaren kör `infra/ci/`** en gång till före mergen av PR C, först i test och sedan i prod:
+
+    | Vad | Miljö | Varför |
+    |-----|-------|--------|
+    | `roles/run.viewer` på jobbet för `sortering-jobb` | test och prod | R15 punkt 4 |
+    | `roles/monitoring.alertPolicyEditor` på projektet för `sortering-ci` | test och prod | Larmpolicyn i `infra/sortering/` |
+    | `monitoring.googleapis.com` och en mejlkanal till driftgruppen | test | R19 punkt 4 |
+    | `cloudscheduler.googleapis.com` och `roles/cloudscheduler.admin` på projektet för `sortering-ci` | prod | Schemat i `infra/sortering/` |
+    | Kontot `sortering-schema` med `roles/run.invoker` på jobbet, och `roles/iam.serviceAccountUser` på kontot för `sortering-ci` | prod | R15 punkt 7 |
+    | Revisionsbucketen och sinken | prod | Annars behöver CI `roles/logging.configWriter`, som också får radera bucketen med revisionsloggen |
+
+    Mejlkanalens namn blir miljöhemligheten `LARMKANAL` i `test` och `prod`. `infra/sortering/` får
+    en variabel för miljön, eftersom schemat bara finns i prod.
+12. **Röktestet och väntetiden** (T082): filen laddas upp med `createdTime` och `modifiedTime` 10
+    minuter bakåt i tiden, så att jobbet tar den direkt. Tidsgränserna i punkt 8 gäller
+    oförändrade, och väntetiden prövas av acceptanstestet us1_s7. Titeln är unik för varje körning,
+    så att en fil som blev kvar inte ger en krock. Revisionsraden har filens id, så beviset anger
+    bara om raden fanns och stämde (R23 punkt 7 i 001-arbetssatt).
+
 Underlag, kontrollerat 2026-12-29:
 
 | Vad | Iakttagelse | Källa |

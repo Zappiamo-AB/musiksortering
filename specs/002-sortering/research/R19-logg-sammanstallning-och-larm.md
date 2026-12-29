@@ -1,9 +1,9 @@
-# R19. Revisionsloggen, sammanställningen och larmet (föreslaget, 2026-12-26)
+# R19. Revisionsloggen, sammanställningen och larmet (beslutat med planen, 2026-12-27)
 
 Del av [research för 002-sortering](../research.md). Krav FR-009–FR-012, FR-022–FR-024 och
 SC-003 i [spec.md](../spec.md). R10 punkt 6 och 7 bestämmer innehåll, lagringstid och plats.
 
-**Beslut** (förslag till ägaren):
+**Beslut** (godkänt med planen):
 
 1. **Revisionsloggen** skrivs som en JSON-rad per post på standard ut. Cloud Run skickar
    raderna till Cloud Logging. En logg-sink i prod-projektet skickar poster med
@@ -19,20 +19,24 @@ SC-003 i [spec.md](../spec.md). R10 punkt 6 och 7 bestämmer innehåll, lagrings
    gör genomgången och besluten men anropar aldrig något som ändrar Drive, och dess poster har
    `prov: true`. Porten för Drive har en variant som bara läser, och provkörningen får bara den.
 4. **Larmet** (FR-024) är en larmpolicy i Cloud Monitoring på måttet
-   `run.googleapis.com/job/completed_execution_count` för jobbet, med etiketten `result` för
-   misslyckade körningar, till den mejlkanal som budgetlarmet redan använder (R13 punkt 5,
+   `run.googleapis.com/job/completed_execution_count` för jobbet, med etiketten `result`
+   lika med `failed`, till den mejlkanal som budgetlarmet redan använder (R13 punkt 5,
    provad utifrån 2026-12-26). En incident hålls öppen tills en körning lyckas, så ett avbrott
    i Drive ger ett mejl och inte ett per körning. En körning räknas som misslyckad när jobbet
    avslutas med en felkod (R16 punkt 6), också när kontrollen av pågående körningar inte går
    att göra (R15 punkt 4).
+   Larmet finns i både test och prod, och testmiljöns behålls efter provet i T102 (ägarens beslut
+   2026-12-29). Budgetlarmets kanal finns bara i prod, så test får en egen kanal till samma adress.
 5. **Infrastrukturen** (bucket, sink, larmpolicy, jobb, schema, tjänstekonto) skrivs i
    OpenTofu (R13) i en rotmodul per miljö, `infra/sortering/`, med miljöns id i ignorerade
-   filer (R13 punkt 6).
+   filer (R13 punkt 6). Undantag (ägarens beslut 2026-12-29): revisionsbucketen, sinken och
+   testmiljöns mejlkanal ligger i `infra/ci/`, som bara ägaren kör (R24 punkt 11).
 
 **Kostnad**: loggarna är långt under 50 GiB per projekt och månad som ingår. Att spara längre
-än 30 dagar kostar 0,01 dollar per GiB och månad. Från tidigast 2027-09-01 kostar ett villkor i
-en larmpolicy 0,35 dollar per månad, ungefär 4 kr, utöver det som R15 räknar fram. Det ryms
-inom 10 kr per månad med intervallet 10 minuter men inte med 5 minuter.
+än 30 dagar kostar 0,01 dollar per GiB och månad. Från tidigast 2027-09-01 kostar varje mått som en
+larmpolicy använder 0,35 dollar per månad, ungefär 4 kr, och 0,50 dollar per miljon punkter som den
+läser. Larmen i test och prod kostar då ungefär 8 kr per månad, utöver det som R15 räknar fram. Det
+ryms inom 10 kr per månad med intervallet 10 minuter men inte med 5 minuter.
 
 **Motivering**: standard ut till Cloud Logging kräver inget bibliotek och ingen behörighet för
 att skriva loggar utöver det som Cloud Run ger. En sink till en egen bucket är R10:s beslut.
@@ -54,8 +58,10 @@ när minnet tar slut.
 |-----|-------------|-------|
 | Sink till bucket | En sink kan skicka poster som matchar ett filter till en bucket i samma projekt och får behörigheten automatiskt. Poster före sinken skickas inte | docs.cloud.google.com/logging/docs/export/configure_export_v2 |
 | Bucket | Regionen väljs när bucketen skapas och kan inte ändras. Lagringstid 1–3 650 dagar | docs.cloud.google.com/logging/docs/buckets |
-| Pris | 50 GiB per projekt och månad ingår. 0,01 dollar per GiB och månad för poster som sparas längre än 30 dagar. Larmpolicyer: 0,35 dollar per månad och villkor, tidigast från 2027-09-01 | cloud.google.com/stackdriver/pricing |
+| Pris | 50 GiB per projekt och månad ingår. 0,01 dollar per GiB och månad för poster som sparas längre än 30 dagar. Larmpolicyer, tidigast från 2027-09-01: 0,35 dollar per månad och mått, och 0,50 dollar per miljon lästa punkter (kontrollerat 2026-12-29) | cloud.google.com/products/observability/pricing |
 | Mått för jobb | `run.googleapis.com/job/completed_execution_count` med etiketten `result` | docs.cloud.google.com/monitoring/api/metrics_gcp_p_z |
 
-**Inte kontrollerat**: vilka värden etiketten `result` har (troligen `succeeded` och `failed`).
-Det kontrolleras i testmiljön innan larmpolicyn skrivs.
+**Kontrollerat i testmiljön 2026-12-29** (T096): etiketten `result` har värdena `succeeded` och
+`failed`. En körning som avslutades med kod 1 syntes som `failed` i måttet inom ungefär två minuter.
+Måttet hör till resurstypen `cloud_run_job`, med etiketterna `job_name`, `location` och
+`project_id`. Larmpolicyn filtrerar på `result="failed"`.
