@@ -447,5 +447,5 @@ kontrollerad (R7 punkt 3, R15 punkt 6).
 - [X] T156 Efter mergen, loggat i `docs/drift.md`, avsnitt 3: den nya loggen kontrollerad utan
       att värdena skrivs ut, de fyra variablerna borttagna i båda miljöerna och loggarna från de
       tre körningarna före #85 raderade (R15 punkt 6) (#85)
-- [ ] T157 Konstitutionen 1.0.1: miljöns identifierare som miljöhemligheter och undantaget från
+- [X] T157 Konstitutionen 1.0.1: miljöns identifierare som miljöhemligheter och undantaget från
       rotation, och R13 punkt 6 rättad (R7 punkt 3, R15 punkt 6) (#89)
