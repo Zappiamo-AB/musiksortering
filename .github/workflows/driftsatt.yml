@@ -1,16 +1,24 @@
 # Driftsättningen efter en merge till main (constitution VI, beslut R15).
 #
-# Jobbet test kör tofu plan och tofu apply med den sparade planen för infra/sortering/ i
-# test-projektet. Jobbet roktest kör sedan röktestet i testmiljön (make rok), och jobbet prod gör
-# samma sak som test i prod-projektet när röktestet är grönt (R23 punkt 3). Arbetsflödet körs vid
+# R15 och R23 ligger i specs/001-arbetssatt/research/, och R24 i specs/002-sortering/research/.
+#
+# Jobbet bygg bygger containern en gång. Jobbet test lägger den i registret i test-projektet och
+# kör tofu plan och tofu apply med den sparade planen för infra/sortering/. Jobbet roktest kör
+# sedan röktestet i testmiljön (make rok), och jobbet prod gör samma sak som test i prod-projektet,
+# med samma container, när röktestet är grönt (R23 punkt 3, R24 punkt 5). Arbetsflödet körs vid
 # varje push till main, också när bara dokumentationen ändras, så att kedjan provas ofta
 # (R15 punkt 1 och 8). Avbockningens commits har [skip ci] och driftsätter inte.
+#
+# Containerns tagg är en kontrollsumma av innehållet (scripts/containertagg.py). Finns taggen redan
+# i miljöns register laddas inget upp, och OpenTofu får den befintliga containerns digest. En merge
+# som inte ändrar containern ger därför No changes (R24 punkt 6).
 #
 # Inloggningen sker med OIDC: bara jobben test, roktest och prod får begära en token
 # (id-token: write), och google-github-actions/auth tar identiteten för miljöns konto
 # sortering-ci. Kontot har ingen nyckel (R15 punkt 4). Poolens villkor släpper bara igenom main i
 # det här repot och i rätt miljö (R15 punkt 5), och miljöerna test och prod får bara användas av
-# main (R15 punkt 6).
+# main (R15 punkt 6). Jobbet bygg har ingen miljö och ingen id-token: write, så paketen som
+# installeras i bygget kan inte begära en token (R24 punkt 5).
 #
 # Jobbet roktest kör i miljön test. Båda GitHub-miljöerna har de här miljöhemligheterna, med
 # värdena för sitt projekt (R15 punkt 6):
@@ -18,11 +26,11 @@
 # - GCP_CI_KONTO: adressen till kontot sortering-ci.
 # - GCP_PROJEKT: id för miljöns GCP-projekt.
 # - GCP_STATE_BUCKET: miljöns state-bucket.
-# Miljön test har också en egen, som bara röktestet läser (R23 punkt 5):
-# - DELAD_ENHET: id för testmiljöns delade enhet i Drive.
+# - DELAD_ENHET: id för miljöns delade enhet i Drive. Jobbet i Cloud Run får den som miljövariabel
+#   (R24 punkt 4), och i test läser också röktestet den (R23 punkt 5).
 # De är identifierare och ger ingen åtkomst, men loggen är publik och GitHub maskerar bara
 # hemligheter. Projektets nummer finns bara inne i providerns namn, så första steget i varje jobb
-# maskerar det för sig. Inga värden står i repot (R7 punkt 3).
+# med en miljö maskerar det för sig. Inga värden står i repot (R7 punkt 3).
 #
 # Inget pull_request eller pull_request_target: koden i en PR får aldrig en token (R7 punkt 5).
 # Utcheckningarna sparar inte jobbets token i .git/config, där koden som jobbet kör kan läsa den.
@@ -42,8 +50,48 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Utan miljö, hemligheter och id-token: write (R24 punkt 5). Containern har bara det som redan är
+  # publikt i repot och de låsta paketen, så den kan ligga i en artefakt som andra kan ladda ner.
+  bygg:
+    name: Bygg containern
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      tagg: ${{ steps.taggen.outputs.tagg }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Räkna ut taggen
+        id: taggen
+        run: |
+          TAGG="$(python3 scripts/containertagg.py)"
+          echo "tagg=$TAGG" >> "$GITHUB_OUTPUT"
+      # Utan provenance, som annars kan ge flera versioner i registret per container. Gallringen
+      # behåller de 5 senaste versionerna (R24 punkt 7).
+      - name: Bygg containern
+        env:
+          TAGG: ${{ steps.taggen.outputs.tagg }}
+        run: |
+          docker build --provenance=false --tag "jobb:$TAGG" .
+          docker save --output "$RUNNER_TEMP/jobb.tar" "jobb:$TAGG"
+      # Namnet saknar försöket, så att prod hittar artefakten när bara de röda jobben körs om.
+      # Körs alla jobb om finns namnet redan, och utan overwrite fallerar uppladdningen (README för
+      # actions/upload-artifact). En körning går att köra om i 30 dagar.
+      - name: Spara containern
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: container
+          path: ${{ runner.temp }}/jobb.tar
+          overwrite: true
+          if-no-files-found: error
+          retention-days: 30
+
   test:
     name: Driftsätt i test
+    needs: bygg
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: test
@@ -80,14 +128,68 @@ jobs:
           # Utan omslaget, så att utskriften från plan och apply är densamma som lokalt.
           tofu_wrapper: false
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: inloggningen
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_CI_KONTO }}
-      # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
+          # Token för registret. OpenTofu loggar in med uppgifterna som actionen sparar.
+          token_format: access_token
+          access_token_lifetime: 600s
+      # Stegen för containern är desamma i prod, som läser dem med *hamta och *registret.
+      - &hamta
+        name: Hämta containern
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: container
+          path: ${{ runner.temp }}
+      # Bara svaret att taggen saknas leder till en uppladdning. Alla andra fel, till exempel nekad
+      # åtkomst, stoppar jobbet före OpenTofu.
+      - &registret
+        name: Lägg containern i registret om taggen saknas
+        id: registret
+        working-directory: ${{ github.workspace }}
+        env:
+          TOKEN: ${{ steps.inloggningen.outputs.access_token }}
+          TAGG: ${{ needs.bygg.outputs.tagg }}
+        run: |
+          VARDEN=europe-north2-docker.pkg.dev
+          BILDEN="$VARDEN/$PROJEKT/sortering/jobb"
+          FELET="$RUNNER_TEMP/registrets-fel.txt"
+          las_digesten() {
+            docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$BILDEN:$TAGG" 2> "$FELET"
+          }
+          stanna() {
+            echo "::error::Containerns digest gick inte att läsa ur registret."
+            TEXTEN="$(cat "$FELET")"
+            echo "${TEXTEN//"$PROJEKT"/<projektet>}"
+            exit 1
+          }
+
+          docker login --username oauth2accesstoken --password-stdin "https://$VARDEN" <<< "$TOKEN"
+          # Token ligger annars kvar i dockers inställningar under resten av jobbet.
+          trap 'docker logout "https://$VARDEN"' EXIT
+
+          if DIGEST="$(las_digesten)"; then
+            echo "Taggen finns redan i registret, så inget laddas upp."
+          elif grep -qxF "ERROR: $BILDEN:$TAGG: not found" "$FELET"; then
+            docker load --input "$RUNNER_TEMP/jobb.tar"
+            docker tag "jobb:$TAGG" "$BILDEN:$TAGG"
+            docker push "$BILDEN:$TAGG" > /dev/null
+            DIGEST="$(las_digesten)" || stanna
+          else
+            stanna
+          fi
+          echo "container=$BILDEN@$DIGEST" >> "$GITHUB_OUTPUT"
+      # Backenden och variablerna ges på kommandoraden, utan filer i repot (R13 punkt 6).
       - name: tofu init
         run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
       - name: tofu plan
-        run: tofu plan -input=false -var="projekt=$PROJEKT" -out=driftsatt.tfplan
+        env:
+          CONTAINER: ${{ steps.registret.outputs.container }}
+          DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+        run: >-
+          tofu plan -input=false -var="projekt=$PROJEKT" -var="delad_enhet=$DELAD_ENHET"
+          -var="container=$CONTAINER" -out=driftsatt.tfplan
       - name: tofu apply
         run: tofu apply -input=false driftsatt.tfplan
 
@@ -125,10 +227,11 @@ jobs:
       # så ett sådant skript skulle kunna begära en token (R23 punkt 4).
       - name: npm ci
         run: npm ci --ignore-scripts
-      # En token med bara scopet för Drive i 10 minuter, utan uppgifter i en fil eller i
-      # miljövariabler. Bara steget make rok får den (R23 punkt 4).
+      # Två tokens med var sitt scope i 10 minuter, utan uppgifter i en fil eller i miljövariabler:
+      # den första för Drive, och den andra för Cloud Run och Cloud Logging. Bara steget make rok
+      # får dem (R23 punkt 4, R24 punkt 8).
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        id: inloggningen
+        id: drive
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_CI_KONTO }}
@@ -137,10 +240,22 @@ jobs:
           access_token_lifetime: 600s
           create_credentials_file: false
           export_environment_variables: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: molnet
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CI_KONTO }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
       - name: make rok
         env:
-          DRIVE_TOKEN: ${{ steps.inloggningen.outputs.access_token }}
+          DRIVE_TOKEN: ${{ steps.drive.outputs.access_token }}
+          MOLN_TOKEN: ${{ steps.molnet.outputs.access_token }}
           DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+          GCP_PROJEKT: ${{ secrets.GCP_PROJEKT }}
         run: make rok
       # Beviset, också när röktestet är rött. Det har inga id, eftersom maskeringen inte gäller
       # artefakter (R23 punkt 7). Försöket i namnet skiljer en omkörning från den förra.
@@ -153,7 +268,7 @@ jobs:
 
   prod:
     name: Driftsätt i prod
-    needs: [test, roktest]
+    needs: [bygg, test, roktest]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: prod
@@ -190,13 +305,24 @@ jobs:
           # Utan omslaget, så att utskriften från plan och apply är densamma som lokalt.
           tofu_wrapper: false
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: inloggningen
         with:
           workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
           service_account: ${{ secrets.GCP_CI_KONTO }}
-      # Backenden och projektet ges på kommandoraden, utan filer i repot (R13 punkt 6).
+          # Token för registret. OpenTofu loggar in med uppgifterna som actionen sparar.
+          token_format: access_token
+          access_token_lifetime: 600s
+      - *hamta
+      - *registret
+      # Backenden och variablerna ges på kommandoraden, utan filer i repot (R13 punkt 6).
       - name: tofu init
         run: tofu init -input=false -backend-config="bucket=$STATE_BUCKET"
       - name: tofu plan
-        run: tofu plan -input=false -var="projekt=$PROJEKT" -out=driftsatt.tfplan
+        env:
+          CONTAINER: ${{ steps.registret.outputs.container }}
+          DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+        run: >-
+          tofu plan -input=false -var="projekt=$PROJEKT" -var="delad_enhet=$DELAD_ENHET"
+          -var="container=$CONTAINER" -out=driftsatt.tfplan
       - name: tofu apply
         run: tofu apply -input=false driftsatt.tfplan
