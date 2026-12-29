@@ -42,7 +42,11 @@ container när det skapas, och containern kräver ett register.
    inget upp, och den befintliga containern används. OpenTofu får containern med dess digest, så
    en merge som inte ändrar innehållet ger `No changes`.
 7. **Gallringen** i registret: de 5 senaste versionerna behålls, och övriga raderas när de är
-   äldre än 7 dagar. Registrets egen tjänst raderar, så CI behöver ingen roll för det.
+   äldre än 7 dagar. Versionen som driftsätts får också taggen `aktuell`, och den versionen behålls
+   alltid. Annars kan en återställning till en äldre version peka jobbet på en container som sedan
+   raderas (ägarens beslut 2026-12-29, efter agentgranskningen av #93). Taggen flyttas före
+   `tofu plan`, utan att containern får en ny digest, och misslyckas det stannar jobbet.
+   Registrets egen tjänst raderar, så CI behöver ingen roll för det.
    Sårbarhetsskanningen är uttryckligen avstängd på registret, eftersom den kostar extra när dess
    API är påslaget.
 8. **Röktestet** (steg 2 i R23 punkt 1) laddar upp filen, startar jobbet med `jobs.run`, väntar på
@@ -74,6 +78,8 @@ Underlag, kontrollerat 2026-12-29:
 | Lagringens pris | 0,5 GiB gratis, sedan 0,000136986 dollar per GiB och timme. "Pricing applies to billing accounts, not individual Google Cloud projects." Överföring inom regionen är gratis | cloud.google.com/artifact-registry/pricing |
 | Skanning | "If the Container Scanning API is enabled in either Artifact Registry or Container Registry, vulnerability scanning is turned on and billed for both products." | samma |
 | Gallring | "When an artifact matches the criteria for both a delete policy and a keep policy, the artifact is kept." Körs i bakgrunden, inom ungefär ett dygn | docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy |
+| Raderad container | För tjänster: "The container image is imported by Cloud Run when deployed, so after the deployment, you can delete the image from Artifact Registry". Ingen motsvarande utfästelse hittades för jobb | docs.cloud.google.com/run/docs/deploying, docs.cloud.google.com/run/docs/create-jobs |
+| Flytta en tagg | `docker buildx imagetools create` gör som förval ett index av en ensam källa. `--prefer-index=false` ger en exakt kopia med samma digest | github.com/docker/buildx, `docs/reference/buildx_imagetools_create.md` |
 | Starta jobbet | `POST https://run.googleapis.com/v2/{name}:run` med scopet `cloud-platform` ger en `Operation` | docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run |
 | Läsa loggen | `entries.list` kräver `logging.logEntries.list` och godtar scopet `cloud-platform` | docs.cloud.google.com/logging/docs/reference/v2/rest/v2/entries/list |
 | Jobbets resurser | "You must set a minimum of 1 CPU for a Cloud Run job", när jobbet har en container. Besvarar det som R15 inte hade kontrollerat | docs.cloud.google.com/run/docs/configuring/jobs/cpu |
@@ -108,6 +114,9 @@ engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg ef
   några sekunder.
 - **Taggar som inte går att ändra** (`immutable_tags`): hindrar också att taggar raderas, vilket kan
   stoppa gallringen.
+
+- **Bara skriva in risken med gallringen**: en återställning görs när något redan har gått fel, och
+  då ska jobbet inte kunna tappa sin container en vecka senare.
 
 **Konsekvens**: stoppar röktestet prod och nästa merge har samma innehåll, använder test den
 befintliga containern och prod en nybyggd. Källkod, basbild och paketversioner är desamma, men
