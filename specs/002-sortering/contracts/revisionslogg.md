@@ -61,7 +61,7 @@ går då ändå. `severity` är `ERROR` när `utfall` är `avbruten`, annars `IN
 | Fält | Typ | Innehåll |
 |------|-----|----------|
 | `flyttade` | tal | Antal flyttade till Sorterat. I en provkörning antalet som skulle ha flyttats |
-| `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl |
+| `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl, i ordningen de avgjordes, och en tom lista när det inte finns några. `namn` är namnet i Osorterat och `skal` har samma form som i revisionsraden. I en provkörning filerna som skulle ha gått dit |
 | `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
 | `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), och zip-filer tills fas 4 är byggd |
 | `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3) |

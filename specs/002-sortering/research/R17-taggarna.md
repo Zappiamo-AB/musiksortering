@@ -30,7 +30,8 @@ godkända med planen):
    (`Ture Turbot (feat. Stig Spigg)`) räknas också. `featuring` och `&` delar inte.
    Har taggen flera artistvärden är huvudartisten den i det första, och filnamnet får alla med
    `, ` emellan (ägarens beslut 2026-12-30). Tomma värden och upprepningar av samma värde tas
-   bort. Ett kommatecken inne i ett värde delar inte. Flera värden förekommer i Vorbis-kommentarer,
+   bort. Två värden är samma när de är lika i NFC utan blanksteg i början och slutet. Det första
+   behålls, och skillnader i skiftläge räknas som olika värden. Ett kommatecken inne i ett värde delar inte. Flera värden förekommer i Vorbis-kommentarer,
    ID3v2.4 och `ilst`.
 6. **Matchningen mot genrelistan** (FR-003e, FR-013): genretaggen jämförs efter att inledande
    och avslutande blanksteg har tagits bort och med Unicode-normalisering NFC och gemener.

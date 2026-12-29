@@ -145,7 +145,7 @@ sortera riktiga filer i prod:
 | PR | Uppgifter | Läget i prod efter mergen |
 |----|-----------|---------------------------|
 | A. Underlaget | T096 | Oförändrat |
-| B. Provkörningen (US4 s1) | T068–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
+| B. Provkörningen (US4 s1) | T068, T070–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D. Sorteringen | T069, T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
