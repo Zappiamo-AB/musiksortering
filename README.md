@@ -44,3 +44,6 @@ All rätt förbehålls, Zappiamo AB. Se [R1](specs/001-arbetssatt/research/R1-te
 Skapat från [projektmallen](https://github.com/Zappiamo-AB/projektmall) version 1.7.0
 (2026-12-22) och initierat med specify-cli v1.5.1. Uppdaterat till mallens version 1.8.0
 (2026-12-22, grindarna för arkitektur, täckning och kravmatris och måtten i varje PR, R8) i #23.
+Katalogerna ovanför de skyddade filerna hör till skyddet sedan #94 (R6 punkt 3), från mallens
+version 1.19.0 (2026-12-29, Zappiamo-AB/projektmall#45). Versionerna 1.9.0–1.18.0 är inte
+införda.
