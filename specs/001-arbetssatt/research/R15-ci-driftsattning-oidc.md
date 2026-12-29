@@ -13,7 +13,7 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
 1. **Omfattning**: #16 bygger kedjan, inte jobbet. Efter en merge till `main` loggar CI in i
    GCP med OIDC och kör `tofu plan` och `tofu apply` för `infra/sortering/`, först i test och
    sedan i prod. Den tomma ändringen är en merge utan ändringar i `infra/`: kedjan går igenom och
-   `apply` ändrar ingenting. Röktestet läggs mellan test och prod i #17.
+   `apply` ändrar ingenting. Röktestet läggs mellan test och prod i #17 (R23).
 2. **Egen rotmodul `infra/ci/`** med identiteten, som bara ägaren kör lokalt. Om identiteten låg
    i `infra/sortering/` skulle CI behöva rätten att ändra IAM för att köra `apply` på sina egna
    rollbindningar, och då kunna ge sig själv vilken roll som helst. Modulen har ett tillstånd per
@@ -49,7 +49,8 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    Projektets nummer finns bara inne i providerns namn, och GitHub maskerar i huvudsak exakta
    träffar. Första steget i varje jobb tar därför ut numret ur providerns namn och maskerar det
    med `::add-mask::`, och stannar om numret inte går att läsa. En ny identifierare som
-   arbetsflödet behöver, till exempel i T064, blir också en miljöhemlighet.
+   arbetsflödet behöver, till exempel i T064, blir också en miljöhemlighet. Miljön `test` har
+   därför också `DELAD_ENHET`, som röktestet läser (R23 punkt 5).
 7. **Rollerna nu** är bara de som `infra/sortering/` behöver för en `apply` utan ändringar
    (ägarens beslut 2026-12-28): `roles/storage.objectAdmin` på miljöns state-bucket, för
    tillståndet och låset, med villkoret
@@ -71,10 +72,11 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    avbryts. Gruppen håller bara en väntande körning, och en nyare ersätter den: den senaste
    `main` driftsätts alltid, men inte varje commit. Jobbet `test` kör före `prod`, och varje
    jobb har `timeout-minutes`, så att en `apply` som hänger inte håller låset i state-bucketen och
-   blockerar nästa driftsättning. Bara de jobben har `id-token: write`. Inget `pull_request` eller
-   `pull_request_target` (R7 punkt 5). Alla actions är SHA-låsta (organisationens krav), bland
-   dem `google-github-actions/auth` v3.1.0 (`9f7340860df7cdfaba9f643d21e26ff0024a5e77`), och
-   OpenTofu är låst till samma version som i `ci.yml`. Utcheckningen sparar inte jobbets token.
+   blockerar nästa driftsättning. Bara de jobben och röktestet mellan dem (R23 punkt 3) har
+   `id-token: write`. Inget `pull_request` eller `pull_request_target` (R7 punkt 5). Alla actions
+   är SHA-låsta (organisationens krav), bland dem `google-github-actions/auth` v3.1.0
+   (`9f7340860df7cdfaba9f643d21e26ff0024a5e77`), och OpenTofu är låst till samma version som i
+   `ci.yml`. Utcheckningen sparar inte jobbets token.
 9. **Engångsstegen**, efter ägarens ja, loggade i `docs/drift.md`: `tofu apply` lokalt för
    `infra/ci/` i test och prod, `google-github-actions/auth@*` bland organisationens tillåtna
    actions, och miljöerna `test` och `prod` med sina miljöhemligheter och grenpolicyn `main`.

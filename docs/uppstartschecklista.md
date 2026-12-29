@@ -63,7 +63,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [x] Budgetlarm skapat (2026-12-26, #14)
 - [x] CI-driftsättning och OIDC (låst till repot) provade med en tom ändring (2026-12-28, R15, #16)
 - [x] Drift utan nyckelfiler: tjänsten kör med en identitet knuten till resursen, och nyckelskapande är avstängt där det går (2026-12-28, R14, #15)
-- [ ] Testmiljö planerad (senast när riktiga personuppgifter eller mejl kommer in)
+- [x] Testmiljö planerad (senast när riktiga personuppgifter eller mejl kommer in) (2026-12-29, R14, R23, #17)
 - [ ] Arkitekturkontroll i CI med ett test som visar att den fångar brott
 - [ ] Granskningsjobb för PR-bilder med `paths-ignore`
 - [ ] Första PR:n har fått en agentgranskning i CI, och `konflikter.yml` har kört utan fel

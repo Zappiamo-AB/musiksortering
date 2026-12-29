@@ -1,20 +1,25 @@
 # Driftsättningen efter en merge till main (constitution VI, beslut R15).
 #
 # Jobbet test kör tofu plan och tofu apply med den sparade planen för infra/sortering/ i
-# test-projektet, och jobbet prod gör samma sak i prod-projektet när test är klart. Arbetsflödet
-# körs vid varje push till main, också när bara dokumentationen ändras, så att kedjan provas ofta
+# test-projektet. Jobbet roktest kör sedan röktestet i testmiljön (make rok), och jobbet prod gör
+# samma sak som test i prod-projektet när röktestet är grönt (R23 punkt 3). Arbetsflödet körs vid
+# varje push till main, också när bara dokumentationen ändras, så att kedjan provas ofta
 # (R15 punkt 1 och 8). Avbockningens commits har [skip ci] och driftsätter inte.
 #
-# Inloggningen sker med OIDC: bara jobben test och prod får begära en token (id-token: write),
-# och google-github-actions/auth tar identiteten för miljöns konto sortering-ci. Kontot har ingen
-# nyckel (R15 punkt 4). Poolens villkor släpper bara igenom main i det här repot och i rätt miljö
-# (R15 punkt 5), och miljöerna test och prod får bara användas av main (R15 punkt 6).
+# Inloggningen sker med OIDC: bara jobben test, roktest och prod får begära en token
+# (id-token: write), och google-github-actions/auth tar identiteten för miljöns konto
+# sortering-ci. Kontot har ingen nyckel (R15 punkt 4). Poolens villkor släpper bara igenom main i
+# det här repot och i rätt miljö (R15 punkt 5), och miljöerna test och prod får bara användas av
+# main (R15 punkt 6).
 #
-# Varje GitHub-miljö har samma miljöhemligheter, med värdena för sitt projekt (R15 punkt 6):
+# Jobbet roktest kör i miljön test. Båda GitHub-miljöerna har de här miljöhemligheterna, med
+# värdena för sitt projekt (R15 punkt 6):
 # - GCP_WIF_PROVIDER: providerns fullständiga namn i miljöns pool för federerade identiteter.
 # - GCP_CI_KONTO: adressen till kontot sortering-ci.
 # - GCP_PROJEKT: id för miljöns GCP-projekt.
 # - GCP_STATE_BUCKET: miljöns state-bucket.
+# Miljön test har också en egen, som bara röktestet läser (R23 punkt 5):
+# - DELAD_ENHET: id för testmiljöns delade enhet i Drive.
 # De är identifierare och ger ingen åtkomst, men loggen är publik och GitHub maskerar bara
 # hemligheter. Projektets nummer finns bara inne i providerns namn, så första steget i varje jobb
 # maskerar det för sig. Inga värden står i repot (R7 punkt 3).
@@ -86,9 +91,69 @@ jobs:
       - name: tofu apply
         run: tofu apply -input=false driftsatt.tfplan
 
+  # Röktestet i testmiljön efter apply. Är det rött körs inte prod, och jobbet går att köra om
+  # utan en ny apply. Kör bara om den senaste körningen på main: en omkörning använder sin egen
+  # commit, och prod driftsätts då med den (R23 punkt 3).
+  roktest:
+    name: Röktest i test
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: test
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Först av allt, så att inget steg hinner skriva ut numret. Stannar om det inte går att läsa.
+      - name: Maskera projektets nummer
+        env:
+          PROVIDERN: ${{ secrets.GCP_WIF_PROVIDER }}
+        run: |
+          if [[ ! "$PROVIDERN" =~ ^projects/([0-9]+)/ ]]; then
+            echo "::error::GCP_WIF_PROVIDER saknas eller har inte formen projects/<nummer>/..."
+            exit 1
+          fi
+          echo "::add-mask::${BASH_REMATCH[1]}"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      # Samma Node som i ci.yml.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Före inloggningen och utan paketens installationsskript: id-token: write gäller hela jobbet,
+      # så ett sådant skript skulle kunna begära en token (R23 punkt 4).
+      - name: npm ci
+        run: npm ci --ignore-scripts
+      # En token med bara scopet för Drive i 10 minuter, utan uppgifter i en fil eller i
+      # miljövariabler. Bara steget make rok får den (R23 punkt 4).
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        id: inloggningen
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_CI_KONTO }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: make rok
+        env:
+          DRIVE_TOKEN: ${{ steps.inloggningen.outputs.access_token }}
+          DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+        run: make rok
+      # Beviset, också när röktestet är rött. Det har inga id, eftersom maskeringen inte gäller
+      # artefakter (R23 punkt 7). Försöket i namnet skiljer en omkörning från den förra.
+      - name: Spara beviset
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: roktest-${{ github.run_attempt }}
+          path: roktest.json
+
   prod:
     name: Driftsätt i prod
-    needs: test
+    needs: [test, roktest]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: prod

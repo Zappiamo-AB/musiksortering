@@ -40,8 +40,9 @@ jobbets del av kedjan.
 
 **Två PR:er** (ägarens beslut 2026-12-28, undantag från en PR per fas): PR A har T059, T060,
 T062, T063, T066, T152 och T153 och mergas när #16 är klar, eftersom kedjan då är provad med en
-tom ändring (constitution VI) och PR A inte ändrar `infra/`. PR B har T061, T064, T065 och T067
-och väntar på #17.
+tom ändring (constitution VI) och PR A inte ändrar `infra/`. PR B har T061, T064, T065, T067
+och T164 och väntar på #17. T163 kräver ett driftsatt jobb och görs efter mergen av PR B, i en
+egen liten PR som stänger fasen (2026-12-29, R23).
 
 **Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
 kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
@@ -69,14 +70,23 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       R14 punkt 1) (huvudagenten)
 - [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
       `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
-      körs mot jobbet (R22 punkt 4 och 7)
+      startar också jobbet och kräver slutkod 0 och driftposterna
+      (R22 punkt 4 och 7, R23 punkt 1)
 - [X] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
       `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
       `docs/doman/kontextkarta.md` (plan.md, *Ändringar i verktygen*). Rör `.claude/` och förgranskas
       (huvudagenten)
+- [ ] T163 Provet av Drive-scopet i Cloud Run, en gång i testmiljön efter ägarens ja, loggat i
+      `docs/drift.md`: om en token inne i det driftsatta jobbet kan få scopet för Drive
+      (R14 *Inte kontrollerat* i 001-arbetssatt). Görs efter mergen av PR B och före fas 2. Raden
+      "Röktest i testmiljön genom hela kedjan" i `docs/uppstartschecklista.md` bockas av när
+      röktestet har kört jobbet (R23 punkt 1) (huvudagenten)
+- [ ] T164 `contracts/konfiguration.md:70` och R20 punkt 4 rättade: i CI kommer jobbets
+      miljövärden från miljöhemligheter, inte från ignorerade filer (R15 punkt 6 i
+      001-arbetssatt). Görs före T061 (huvudagenten)
 - [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
-      `contracts/jobbet.md:27-41` och påhittade ljudfiler, med datum och vem, utan id
-      (plan.md, *Ändringar i verktygen*) (huvudagenten)
+      `contracts/jobbet.md:27-41`, med datum och vem, utan id, och utfallet av röktestets första
+      körning från #17 (R23 punkt 9) (plan.md, *Ändringar i verktygen*) (huvudagenten)
 - [X] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
       den, och fallerar om slutkoden inte är 0. Inget publiceras och jobbet har bara läsrätt.
       Prov i `tests/unit/` skrivs först: basbilden är låst med digest, `npm ci --omit=dev`,
@@ -184,8 +194,10 @@ begrepp står i `docs/doman/ordlista.md`.
       är röda innan T100
 - [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
       mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
-- [ ] T082 [P] [US1] Röktestet i `tests/rok/`: en påhittad fil i testmiljöns Osorterat, en
-      körning, platsen och revisionsraden, med beviset som artefakt (`quickstart.md:35-36`)
+- [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
+      Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
+      (`quickstart.md:35-36`). Väntetiden i FR-002a är längre än tidsgränsen i R23 punkt 8, så hur
+      testet hanterar den bestäms innan testet skrivs
 - [ ] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
       `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
       (R20 punkt 3)
