@@ -12,6 +12,9 @@
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
 # `make check PYTHONPROV=nej`.
 #
+# `make rok` kör röktestet mot testmiljöns delade enhet i Drive, i jobbet roktest i driftsatt.yml.
+# Det ingår inte i `make check`, och utan DRIVE_TOKEN eller DELAD_ENHET fallerar det (R23 punkt 8).
+#
 # `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
 # eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13 eller
 # nyare (R13 punkt 1): `make install` efter paketen och `make check` före infrastrukturens kontroller.
@@ -25,6 +28,7 @@ RUFF := uv run --no-project --with ruff==0.17.8 ruff
 # De totala gränserna i sekunder (R9 punkt 5).
 GRANS_TEST := 120
 GRANS_E2E := 300
+GRANS_ROK := 120
 GRANS_PYTHONPROV := 180
 GRANS_TOFUTEST := 120
 GRANS_TOFUINIT := 120
@@ -46,7 +50,7 @@ TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: pythonversion tofuversion install format formatkontroll typkontroll lint arkitektur test e2e \
+.PHONY: pythonversion tofuversion install format formatkontroll typkontroll lint arkitektur test e2e rok \
 	infrakontroll pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
@@ -110,6 +114,10 @@ test:  ## Vitest per nivå med täckningen i .tackning/<niva>.lcov, högst 120 s
 e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 s totalt
 	mkdir -p .tackning
 	$(TIDSGRANS) $(GRANS_E2E) -- sh -c '$(call vitest_med_tackning,e2e)'
+
+# Utan täckning: röktestet provar det driftsatta, inte koden i src/. Beviset skrivs i roktest.json.
+rok:  ## Röktestet i testmiljön (R23), högst 120 s totalt, ingår inte i check
+	$(TIDSGRANS) $(GRANS_ROK) -- $(NPX) vitest run tests/rok/
 
 # Reglerna, radlängden och formateringens undantag står i ruff.toml (R9 punkt 8).
 pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
