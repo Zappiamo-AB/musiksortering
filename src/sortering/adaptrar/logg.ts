@@ -1,13 +1,9 @@
-// Driftposterna på standard ut, en JSON-rad per post, i formatet i
-// specs/002-sortering/contracts/revisionslogg.md, avsnitten Gemensamma fält och Driftposter.
+// Posterna på standard ut, en JSON-rad per post, i formatet i
+// specs/002-sortering/contracts/revisionslogg.md.
+import type { Driftlogg, Revisionslogg, Slutkod } from "../tillampning/portar.ts";
 
-/** Jobbets slutkoder (specs/002-sortering/contracts/jobbet.md): 0 är klar och 1 är fel. */
-export type Slutkod = 0 | 1;
-
-type Handelse =
-  { readonly handelse: "start" } | { readonly handelse: "slut"; readonly slutkod: Slutkod };
-
-export interface Driftlogg {
+/** Driftposterna för hela jobbet. Körningen får bara den del som porten har. */
+export interface JobbetsDriftlogg extends Driftlogg {
   readonly start: () => void;
   readonly slut: (slutkod: Slutkod) => void;
 }
@@ -20,25 +16,46 @@ export interface Loggmiljo {
   readonly skriv: (text: string) => void;
 }
 
-export const skapaDriftlogg = ({ korning, prov, nu, skriv }: Loggmiljo): Driftlogg => {
-  const skrivPosten = (handelsen: Handelse): void => {
-    const post = {
-      logg: "drift",
-      severity: "INFO",
-      tid: nu().toISOString(),
-      korning,
-      prov,
-      ...handelsen,
-    };
+type Severity = "INFO" | "WARNING" | "ERROR";
+
+/** Skriver poster av en sort, med de gemensamma fälten före postens egna. */
+const skapaSkrivare =
+  (logg: "revision" | "sammanstallning" | "drift", { korning, prov, nu, skriv }: Loggmiljo) =>
+  (severity: Severity, falten: object): void => {
+    const post = { logg, severity, tid: nu().toISOString(), korning, prov, ...falten };
     skriv(`${JSON.stringify(post)}\n`);
   };
 
+export const skapaDriftlogg = (miljon: Loggmiljo): JobbetsDriftlogg => {
+  const skrivPosten = skapaSkrivare("drift", miljon);
   return {
     start: () => {
-      skrivPosten({ handelse: "start" });
+      skrivPosten("INFO", { handelse: "start" });
     },
     slut: (slutkod) => {
-      skrivPosten({ handelse: "slut", slutkod });
+      skrivPosten("INFO", { handelse: "slut", slutkod });
+    },
+    omforsok: ({ anrop, status, forsok }) => {
+      skrivPosten("WARNING", { handelse: "omforsok", anrop, status, forsok });
+    },
+    fel: ({ fel, anrop, status }) => {
+      skrivPosten("ERROR", { handelse: "fel", fel, anrop, status });
+    },
+  };
+};
+
+export const skapaRevisionslogg = (miljon: Loggmiljo): Revisionslogg => {
+  const skrivRaden = skapaSkrivare("revision", miljon);
+  const skrivSammanstallningen = skapaSkrivare("sammanstallning", miljon);
+  return {
+    rad: (raden) => {
+      skrivRaden("INFO", raden);
+    },
+    sammanstallning: (sammanstallningen) => {
+      skrivSammanstallningen(
+        sammanstallningen.utfall === "avbruten" ? "ERROR" : "INFO",
+        sammanstallningen,
+      );
     },
   };
 };

@@ -5,21 +5,8 @@ import { tokenizer, type IRangeRequestClient } from "@tokenizer/range";
 import { parseFromTokenizer, type IAudioMetadata, type ITag } from "music-metadata";
 
 import { andelsenUr } from "../doman/filnamn.ts";
-import type { Musikfil } from "../doman/musikfil.ts";
 import { gallandeTaggar, type Taggar, type TaggarPerTyp, type Taggtyp } from "../doman/taggar.ts";
-
-/** Byten från `start` till och med `slut`. Ger alla byten, eller kastar ett fel. */
-export type LasIntervall = (id: string, start: number, slut: number) => Promise<Uint8Array>;
-
-export type FilAttLasa = Pick<Musikfil, "id" | "namn" | "storlek">;
-
-export interface Tagglasare {
-  /**
-   * Taggarna, eller null när filen inte går att tolka eller har ett annat format än ändelsen
-   * säger. Ett fel från Drive kastas vidare.
-   */
-  readonly las: (fil: FilAttLasa) => Promise<Taggar | null>;
-}
+import type { FilAttLasa, LasIntervall, Tagglasare } from "../tillampning/portar.ts";
 
 /** Minsta läsningen i byte. Varje anrop till Drive kostar mer än de extra byten. */
 const MINSTA_LASNING = 64 * 1024;

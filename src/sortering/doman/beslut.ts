@@ -57,6 +57,10 @@ const avgorUtanTaggar = (
   return installningar.ljudandelser.includes(andelsen) ? null : INTE_LJUD;
 };
 
+/** Om beslutet beror på taggarna, så att de måste läsas ur filen. */
+export const behoverTaggar = (fil: Musikfil, installningar: Installningar, nu: Date): boolean =>
+  avgorUtanTaggar(fil, installningar, nu) === null;
+
 interface FullstandigaTaggar {
   readonly genretagg: string;
   readonly artist: string;

@@ -7,6 +7,9 @@ node_modules/
 # Röktestets bevis, som make rok skriver (R23 punkt 7).
 roktest.json
 
+# Acceptanstesternas bevis, som make e2e skriver (R22 punkt 6 i specs/002-sortering).
+bevis/
+
 # OpenTofu: miljöns id och tillståndet stannar utanför repot (R13 punkt 6).
 infra/**/.terraform/
 infra/**/*.tfvars

@@ -1,22 +1,88 @@
 // Kompositionsroten för jobbet i Cloud Run: node src/ingangar/jobb.ts [--prov]
-// (specs/002-sortering/contracts/jobbet.md). Jobbet skriver än så länge bara driftposterna.
+// (specs/002-sortering/contracts/jobbet.md). Bara en provkörning läser Drive. Utan --prov skriver
+// jobbet än så länge bara driftposterna.
+import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
-import { skapaDriftlogg } from "../sortering/adaptrar/logg.ts";
+import { skapaDriveklient, skapaDriveLasbar } from "../sortering/adaptrar/drive.ts";
+import { systemklockan } from "../sortering/adaptrar/klocka.ts";
+import { skapaKonfigurationslasare } from "../sortering/adaptrar/konfiguration.ts";
+import { skapaDriftlogg, skapaRevisionslogg, type Loggmiljo } from "../sortering/adaptrar/logg.ts";
+import { skapaTagglasare } from "../sortering/adaptrar/taggar.ts";
+import type { Driftlogg, DriveLasbar, Klocka, Slutkod } from "../sortering/tillampning/portar.ts";
+import { provkor } from "../sortering/tillampning/provkorning.ts";
 
-// Ett okänt argument ger ett fel, så att ett felskrivet --prov inte blir en vanlig körning.
-const { values: argumenten } = parseArgs({
-  options: { prov: { type: "boolean", default: false } },
-});
+export interface Jobbet {
+  readonly argument: readonly string[];
+  readonly miljo: Readonly<Record<string, string | undefined>>;
+  readonly klocka: Klocka;
+  /** Skriver på standard ut. */
+  readonly skriv: (text: string) => void;
+  readonly skapaDrive: (enhet: string, driftlogg: Driftlogg) => DriveLasbar;
+}
 
-const logg = skapaDriftlogg({
-  korning: process.env["CLOUD_RUN_EXECUTION"] ?? "lokal",
-  prov: argumenten.prov,
-  nu: () => new Date(),
-  skriv: (text) => {
-    process.stdout.write(text);
-  },
-});
+const provkorJobbet = async (
+  { miljo, klocka, skapaDrive }: Jobbet,
+  loggmiljon: Loggmiljo,
+  driftlogg: Driftlogg,
+): Promise<Slutkod> => {
+  const enhet = miljo["DELAD_ENHET"] ?? "";
+  if (enhet === "") {
+    driftlogg.fel({ fel: "miljövariabeln DELAD_ENHET saknas eller är tom" });
+    return 1;
+  }
+  const drive = skapaDrive(enhet, driftlogg);
+  return provkor({
+    enhet,
+    drive,
+    klocka,
+    konfiguration: skapaKonfigurationslasare(),
+    tagglasare: skapaTagglasare({
+      lasIntervall: (id, start, slut) => drive.lasIntervall(id, start, slut),
+    }),
+    revisionslogg: skapaRevisionslogg(loggmiljon),
+    driftlogg,
+  });
+};
 
-logg.start();
-logg.slut(0);
+/**
+ * Kör jobbet och svarar med slutkoden. Ett okänt argument ger ett fel före den första posten, så
+ * att ett felskrivet --prov inte blir en vanlig körning.
+ */
+export const korJobbet = async (jobbet: Jobbet): Promise<Slutkod> => {
+  const { argument, miljo, klocka, skriv } = jobbet;
+  const { values: argumenten } = parseArgs({
+    args: [...argument],
+    options: { prov: { type: "boolean", default: false } },
+  });
+  const loggmiljon: Loggmiljo = {
+    korning: miljo["CLOUD_RUN_EXECUTION"] ?? "lokal",
+    prov: argumenten.prov,
+    nu: () => klocka.nu(),
+    skriv,
+  };
+  const driftlogg = skapaDriftlogg(loggmiljon);
+
+  driftlogg.start();
+  const slutkod = argumenten.prov ? await provkorJobbet(jobbet, loggmiljon, driftlogg) : 0;
+  driftlogg.slut(slutkod);
+  return slutkod;
+};
+
+if (import.meta.main) {
+  process.exitCode = await korJobbet({
+    argument: process.argv.slice(2),
+    miljo: process.env,
+    klocka: systemklockan,
+    skriv: (text) => {
+      process.stdout.write(text);
+    },
+    skapaDrive: (enhet, driftlogg) =>
+      skapaDriveLasbar({
+        enhet,
+        klient: skapaDriveklient(),
+        vanta: (millisekunder) => setTimeout(millisekunder),
+        driftlogg,
+      }),
+  });
+}
