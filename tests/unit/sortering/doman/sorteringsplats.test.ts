@@ -47,3 +47,9 @@ test("en artistmapp längre än 255 byte kortas utan att ett tecken delas", () =
 test("en låt vars filnamn inte ryms har ingen plats", () => {
   expect(skapaSorteringsplats(HOUSE, { ...LATEN, artist: "a".repeat(300) })).toBeNull();
 });
+
+test("en artist i NFD ger artistmappen i NFC", () => {
+  const namn = "Björn".normalize("NFD");
+
+  expect(skapaArtistmapp({ namn })).toBe("Björn".normalize("NFC"));
+});

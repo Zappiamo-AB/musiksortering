@@ -54,7 +54,9 @@ Exempel (US1 scenario 1 och 2):
 
 En post i slutet av varje körning (FR-023, FR-023a), också när genomgången misslyckas. Den saknas
 bara när jobbet stannar innan körningen har börjat: ett okänt argument, en underkänd konfiguration
-eller en miljövariabel som saknas. `severity` är `ERROR` när `utfall` är `avbruten`, annars `INFO`.
+eller en miljövariabel som saknas. Den saknas också när Cloud Run avbryter jobbet vid tidsgränsen,
+till exempel när Drive slutar svara sent i körningen och omförsöken inte hinner bli klara. Larmet
+går då ändå. `severity` är `ERROR` när `utfall` är `avbruten`, annars `INFO`.
 
 | Fält | Typ | Innehåll |
 |------|-----|----------|

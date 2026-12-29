@@ -85,6 +85,30 @@ test("en fil som har legat orörd i 5 minuter väntar inte längre", () => {
   expect(beslutet({ fil })).toMatchObject({ typ: "flytta" });
 });
 
+// En tid längre fram än väntetiden kommer från en dator med fel klocka (R15 punkt 8).
+const AR_2031 = new Date("2031-01-10T08:00:00Z");
+const OM_FEM_MINUTER = new Date("2027-01-10T08:05:00Z");
+const OM_DRYGT_FEM_MINUTER = new Date("2027-01-10T08:05:00.001Z");
+
+test.each([
+  { fall: "ändrades 2031", skapad: LANGE_SEDAN, andrad: AR_2031 },
+  { fall: "skapades 2031", skapad: AR_2031, andrad: LANGE_SEDAN },
+  { fall: "skapades och ändrades 2031", skapad: AR_2031, andrad: AR_2031 },
+  { fall: "ändrades om drygt 5 minuter", skapad: LANGE_SEDAN, andrad: OM_DRYGT_FEM_MINUTER },
+  { fall: "skapades om drygt 5 minuter", skapad: OM_DRYGT_FEM_MINUTER, andrad: LANGE_SEDAN },
+])("en fil som enligt Drive $fall sorteras", ({ skapad, andrad }) => {
+  expect(beslutet({ fil: enFil({ skapad, andrad }) })).toMatchObject({ typ: "flytta" });
+});
+
+test.each([
+  { fall: "ändrades 2031 men skapades nyss", skapad: TVA_MINUTER_SEDAN, andrad: AR_2031 },
+  { fall: "skapades 2031 men ändrades nyss", skapad: AR_2031, andrad: TVA_MINUTER_SEDAN },
+  { fall: "ändrades om 5 minuter", skapad: LANGE_SEDAN, andrad: OM_FEM_MINUTER },
+  { fall: "skapades om 5 minuter", skapad: OM_FEM_MINUTER, andrad: LANGE_SEDAN },
+])("en fil som enligt Drive $fall väntar", ({ skapad, andrad }) => {
+  expect(beslutet({ fil: enFil({ skapad, andrad }) })).toEqual({ typ: "vanta" });
+});
+
 test("väntetiden kommer ur konfigurationen", () => {
   const installningar = { ...KONFIGURATION.installningar, vantetidMinuter: 1 };
   const fil = enFil({ andrad: TVA_MINUTER_SEDAN });
@@ -168,6 +192,75 @@ test("filen får ett löpnummer när namnet finns i Manuell hantering", () => {
   expect(beslutet({ index, taggar: null })).toEqual(
     manuell("otolkbar", "går inte att tolka", "natt (2).mp3"),
   );
+});
+
+// Samma text kan vara kodad på två sätt i Unicode. Platserna och namnen jämförs i NFC (R17 punkt 7).
+const KODNINGARNA = [
+  { iMappen: "NFC", iFilen: "NFD" },
+  { iMappen: "NFD", iFilen: "NFC" },
+  { iMappen: "NFD", iFilen: "NFD" },
+];
+
+test("genren, artistmappen och filnamnet skrivs i NFC", () => {
+  const genren = "Småländsk Pop";
+  const genrelista = { genrer: [genren.normalize("NFD")], regler: [] };
+  const taggar = {
+    genrer: [genren.normalize("NFD")],
+    artist: "Björn".normalize("NFD"),
+    titel: "Kväll".normalize("NFD"),
+  };
+
+  expect(beslutet({ taggar, konfiguration: { ...KONFIGURATION, genrelista } })).toEqual({
+    typ: "flytta",
+    plats: {
+      genre: { namn: genren.normalize("NFC") },
+      artistmapp: "Björn".normalize("NFC"),
+      filnamn: { namn: "Björn - Kväll.mp3".normalize("NFC"), andelse: "mp3" },
+    },
+  });
+});
+
+test.each(KODNINGARNA)(
+  "en plats i $iMappen i Sorterat ger en krock med taggar i $iFilen",
+  ({ iMappen, iFilen }) => {
+    const nyckel = "House/Björn/Björn - Kväll.mp3".normalize(iMappen);
+    const index = skapaIndex({
+      platser: [{ nyckel, filId: "fil-sorterad" }],
+      manuell: [],
+      dubbletter: [],
+    });
+    const taggar = taggarna({
+      artist: "Björn".normalize(iFilen),
+      titel: "Kväll".normalize(iFilen),
+    });
+
+    expect(beslutet({ index, taggar })).toEqual(
+      manuell("krock", "krock med House/Björn/Björn - Kväll.mp3".normalize("NFC")),
+    );
+  },
+);
+
+test.each(KODNINGARNA)(
+  "namnet i $iMappen i Manuell hantering är upptaget för en fil i $iFilen, som behåller sin kodning",
+  ({ iMappen, iFilen }) => {
+    const index = skapaIndex({
+      platser: [],
+      manuell: ["kväll.mp3".normalize(iMappen)],
+      dubbletter: [],
+    });
+    const fil = enFil({ namn: "kväll.mp3".normalize(iFilen) });
+
+    expect(beslutet({ fil, index, taggar: null })).toMatchObject({
+      typ: "manuell",
+      namn: "kväll (2).mp3".normalize(iFilen),
+    });
+  },
+);
+
+test("en fil till Manuell hantering behåller sitt namn i NFD", () => {
+  const namn = "kväll.mp3".normalize("NFD");
+
+  expect(beslutet({ fil: enFil({ namn }), taggar: null })).toMatchObject({ namn });
 });
 
 // Varje fil uppfyller villkoret för sitt beslut och för ett senare. Det tidigare gäller.

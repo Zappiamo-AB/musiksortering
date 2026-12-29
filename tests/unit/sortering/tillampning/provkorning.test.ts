@@ -141,6 +141,37 @@ test("en plats som är upptagen i Sorterat ger en krock", async () => {
   ]);
 });
 
+test("en fil i Sorterat med mapp och namn i NFD ger en krock med samma låt i NFC", async () => {
+  const drive = driveMed(
+    ljudfilen("sorterad", { namn: "Björn - Kväll.mp3".normalize("NFD"), foralder: "artisten" }),
+    ljudfilen("kvall"),
+  )
+    .laggMapp("genren", "House", SORTERAT)
+    .laggMapp("artisten", "Björn".normalize("NFD"), "genren");
+  const taggar = {
+    kvall: taggarna({ artist: "Björn".normalize("NFC"), titel: "Kväll".normalize("NFC") }),
+  };
+
+  const { rader } = await korProvkorningen({ drive, taggar });
+
+  expect(rader.map(({ skal }) => skal?.typ)).toEqual(["krock"]);
+});
+
+test("av två filer med samma låt i NFC och NFD får den första platsen och den andra blir en krock", async () => {
+  const laten = (kodningen: string) =>
+    taggarna({ artist: "Björn".normalize(kodningen), titel: "Kväll".normalize(kodningen) });
+
+  const { rader } = await korProvkorningen({
+    drive: driveMed(ljudfilen("a"), ljudfilen("b")),
+    taggar: { a: laten("NFD"), b: laten("NFC") },
+  });
+
+  expect(rader.map(({ filId, skal }) => [filId, skal?.typ])).toEqual([
+    ["a", undefined],
+    ["b", "krock"],
+  ]);
+});
+
 test("filerna behandlas efter när de skapades och sedan id, och den första får platsen", async () => {
   const TIDIGT = new Date("2027-01-09T08:00:00Z");
   const drive = driveMed(

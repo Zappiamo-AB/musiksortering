@@ -31,7 +31,7 @@ nedan är också ordningen kontrollerna görs i.
 
 | Beslut | När | Krav |
 |--------|-----|------|
-| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan, och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
+| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan (en tid längre fram än så räknas inte, R15 punkt 8), och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
 | `ManuellHantering("inte ett ljudformat")` | Filen saknar MD5 i Drive (ett Google-dokument), oavsett namn. Kontrolleras före zip och ljudformat | FR-003c, R16 punkt 2 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |

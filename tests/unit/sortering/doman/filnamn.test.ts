@@ -48,6 +48,20 @@ test.each([
   expect(namnet({ titel })).toBe(namn);
 });
 
+test.each([
+  { fall: "efter artisten", artist: "Ture Turbot ", titel: "Natt" },
+  { fall: "före titeln", artist: "Ture Turbot", titel: " Natt" },
+  { fall: "runt båda", artist: "  Ture Turbot  ", titel: "  Natt  " },
+])("blanksteg $fall tas bort innan namnet sätts ihop", ({ artist, titel }) => {
+  expect(namnet({ artist, titel, andelse: "flac" })).toBe("Ture Turbot - Natt.flac");
+});
+
+test("artisten och titeln i NFD ger filnamnet i NFC", () => {
+  const laten = { artist: "Björn".normalize("NFD"), titel: "Kväll".normalize("NFD") };
+
+  expect(namnet(laten)).toBe("Björn - Kväll.mp3".normalize("NFC"));
+});
+
 // "Ture Turbot - " och ".mp3" är 18 byte, så 237 av de 255 är kvar till titeln.
 test.each([
   { fall: "ett namn på exakt 255 byte kortas inte", titel: "a".repeat(237), kvar: "a".repeat(237) },
@@ -57,6 +71,11 @@ test.each([
     kvar: "a".repeat(237),
   },
   { fall: "gränsen räknas i byte, inte i tecken", titel: "ö".repeat(200), kvar: "ö".repeat(118) },
+  {
+    fall: "gränsen räknas på namnet i NFC",
+    titel: "ö".repeat(200).normalize("NFD"),
+    kvar: "ö".repeat(118).normalize("NFC"),
+  },
   { fall: "ett tecken på fyra byte delas inte", titel: "🎵".repeat(100), kvar: "🎵".repeat(59) },
   {
     fall: "ett blanksteg sist i den kortade titeln tas bort",

@@ -59,6 +59,15 @@ test.each([FLYTTA, MANUELL])("beslutet $typ lämnar det tidigare indexet oförä
   expect(index).toEqual({ platser: new Map(), manuell: new Set(), dubbletter: new Set() });
 });
 
+test("ett namn i NFD som läggs i Manuell hantering är sedan upptaget i NFC", () => {
+  const beslut: Beslut = { ...MANUELL, namn: "kväll.mp3".normalize("NFD") };
+  const index = uppdateraIndex(INDEXET, "fil-natt", beslut);
+
+  expect(ledigtNamn("kväll.mp3".normalize("NFC"), index.manuell)).toBe(
+    "kväll (2).mp3".normalize("NFC"),
+  );
+});
+
 test.each([
   { namn: "natt.mp3", upptagna: [], ledigt: "natt.mp3" },
   { namn: "natt.mp3", upptagna: ["dag.mp3"], ledigt: "natt.mp3" },

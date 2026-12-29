@@ -39,6 +39,9 @@ godkända med planen):
    för tecken, punkt och blanksteg gäller namnet före ändelsen, som i beets: titeln "Natt." ger
    `Natt_.mp3`. Blir titeln tom av kortningen räknas den som saknad, så ett namn utan
    titel uppstår aldrig. Det kontrolleras när platsen byggs, alltså när genren är känd.
+   Blanksteg i början och slutet av artisten och titeln tas bort innan namnet sätts ihop. Mapp-
+   och filnamnen skrivs med Unicode-normalisering NFC, och nycklarna i indexet jämförs i NFC, så
+   att "Björn" i NFC och NFD ger samma mapp och en krock.
 8. **Ändelsen** (FR-008a): tas från filnamnet, med gemener. Ljudformaten känns igen på
    ändelsen och kontrolleras mot det `music-metadata` läser ut. Säger de olika går filen till
    `Manuell hantering` med skälet "går inte att tolka".
@@ -73,8 +76,9 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 
 - `parseFromTokenizer` tar emot tokenizern från `@tokenizer/range` direkt, när klientens
   `getHeadInfo` ger filens storlek.
-- Av en fil på 20 MB lästes 1,5–33 kB, utom i Ogg där det blev ungefär 1,2 MB. Adaptern läser
-  minst 64 KiB per anrop, för att anropen till Drive ska bli få.
+- Biblioteket behövde 1,5–33 kB av en fil på 20 MB, utom i Ogg där det blev ungefär 1,2 MB. Det
+  mättes utan någon minsta läsning. Adaptern läser minst 64 KiB per anrop, för att anropen till
+  Drive ska bli få, så den hämtar något mer.
 - Biblioteket delar som förval artisten på `/` i ID3v2.3. Adaptern stänger av det med
   `id3v23Separator: ""`.
 - Biblioteket kan svälja ett läsfel och svara med det det hann läsa (sett i M4A). Adaptern minns
@@ -83,7 +87,8 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
   "går inte att tolka", liksom en tom fil.
 
 **Val i koden**: `.m4a` och `.aac` godtas för både MP4 och rå AAC, eftersom specen räknar dem som
-ett ljudformat. Har en tagg flera artist- eller titelvärden gäller det första.
+ett ljudformat. Har en tagg flera artist- eller titelvärden gäller det första. För artisten avgör
+ägaren före PR D om alla värden ska stå i filnamnet (FR-014).
 
 **Inte kontrollerat**: ljudfiler från riktiga program. Provkörningen i prod visar hur många som
 inte går att tolka.
