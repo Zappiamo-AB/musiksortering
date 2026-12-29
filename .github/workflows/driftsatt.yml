@@ -11,7 +11,8 @@
 #
 # Containerns tagg är en kontrollsumma av innehållet (scripts/containertagg.py). Finns taggen redan
 # i miljöns register laddas inget upp, och OpenTofu får den befintliga containerns digest. En merge
-# som inte ändrar containern ger därför No changes (R24 punkt 6).
+# som inte ändrar containern ger därför No changes (R24 punkt 6). Versionen som driftsätts får också
+# taggen aktuell, och registret raderar aldrig den versionen (R24 punkt 7, infra/ci/main.tf).
 #
 # Inloggningen sker med OIDC: bara jobben test, roktest och prod får begära en token
 # (id-token: write), och google-github-actions/auth tar identiteten för miljöns konto
@@ -143,9 +144,11 @@ jobs:
           name: container
           path: ${{ runner.temp }}
       # Bara svaret att taggen saknas leder till en uppladdning. Alla andra fel, till exempel nekad
-      # åtkomst, stoppar jobbet före OpenTofu.
+      # åtkomst, stoppar jobbet före OpenTofu. Sedan flyttas taggen aktuell till versionen, också när
+      # den redan fanns, så att en återställning till en äldre version skyddar den från gallringen
+      # (R24 punkt 7).
       - &registret
-        name: Lägg containern i registret om taggen saknas
+        name: Lägg containern i registret om den saknas, och flytta taggen aktuell
         id: registret
         working-directory: ${{ github.workspace }}
         env:
@@ -155,11 +158,12 @@ jobs:
           VARDEN=europe-north2-docker.pkg.dev
           BILDEN="$VARDEN/$PROJEKT/sortering/jobb"
           FELET="$RUNNER_TEMP/registrets-fel.txt"
+          OLASLIG="Containerns digest gick inte att läsa ur registret."
           las_digesten() {
             docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "$BILDEN:$TAGG" 2> "$FELET"
           }
           stanna() {
-            echo "::error::Containerns digest gick inte att läsa ur registret."
+            echo "::error::$1"
             TEXTEN="$(cat "$FELET")"
             echo "${TEXTEN//"$PROJEKT"/<projektet>}"
             exit 1
@@ -175,10 +179,14 @@ jobs:
             docker load --input "$RUNNER_TEMP/jobb.tar"
             docker tag "jobb:$TAGG" "$BILDEN:$TAGG"
             docker push "$BILDEN:$TAGG" > /dev/null
-            DIGEST="$(las_digesten)" || stanna
+            DIGEST="$(las_digesten)" || stanna "$OLASLIG"
           else
-            stanna
+            stanna "$OLASLIG"
           fi
+
+          # Utan --prefer-index=false läggs containern i ett nytt index, med en annan digest.
+          docker buildx imagetools create --prefer-index=false --tag "$BILDEN:aktuell" \
+            "$BILDEN@$DIGEST" > "$FELET" 2>&1 || stanna "Taggen aktuell gick inte att flytta i registret."
           echo "container=$BILDEN@$DIGEST" >> "$GITHUB_OUTPUT"
       # Backenden och variablerna ges på kommandoraden, utan filer i repot (R13 punkt 6).
       - name: tofu init
