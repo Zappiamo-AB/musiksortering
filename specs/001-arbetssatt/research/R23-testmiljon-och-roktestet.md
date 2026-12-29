@@ -17,9 +17,9 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    | PR B för #70 (T065) | Också jobbet: en körning med slutkod 0 och driftposterna för start och slut |
    | Skiva 1 (T082) | Också sorteringen: platsen i `Sorterat` och revisionsraden |
 
-   Hur det andra steget görs står i R24 punkt 8 i spec 002. #17 stängs med det första steget. Raden "Röktest i testmiljön genom hela kedjan" i
-   `docs/uppstartschecklista.md` bockas av när röktestet har kört jobbet, efter
-   mergen av PR B (T163 i spec 002).
+   Hur det andra steget görs står i R24 punkt 8 i spec 002. #17 stängs med det första steget.
+   Raden "Röktest i testmiljön genom hela kedjan" i `docs/uppstartschecklista.md` bockas av när
+   röktestet har kört jobbet, efter mergen av PR B (T163 i spec 002).
 2. **Identiteten**: röktestet är `sortering-ci` i test-projektet, som blir medlem i
    *Musiksortering testmiljö* med rollen *Innehållshanterare*. Rollen behövs för att lägga
    filen i papperskorgen efteråt (R14, underlaget). Prods `sortering-ci` blir aldrig medlem i

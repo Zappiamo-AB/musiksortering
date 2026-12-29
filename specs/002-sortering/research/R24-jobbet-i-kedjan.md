@@ -86,6 +86,11 @@ Underlag, kontrollerat 2026-12-29:
   körningen visar det. Räcker inte tiden blir röktestet rött och prod driftsätts inte.
 - Att Cloud Runs tjänstagent får hämta containern i samma projekt utan en egen rollbindning. Rollen
   `roles/run.serviceAgent` har rätten. Den första körningen visar det.
+- Uppladdningen till registret, och texten när taggen saknas. `driftsatt.yml` laddar bara upp när
+  `docker buildx imagetools inspect` svarar exakt `ERROR: <containern>:<taggen>: not found`. Formen
+  kommer från källkoden till containerd och är bara provad med ett påhittat verktyg. Är den en annan
+  stannar den första driftsättningen i test, i steget *Lägg containern i registret om taggen
+  saknas*, utan att något laddas upp.
 
 **Motivering**: Registret i ägarens modul löser ordningen första gången utan ett särskilt
 engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg efter innehållet gör att

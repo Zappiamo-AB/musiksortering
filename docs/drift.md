@@ -55,8 +55,8 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Miljöhemligheterna `GCP_WIF_PROVIDER`, `GCP_CI_KONTO`, `GCP_PROJEKT` och
       `GCP_STATE_BUCKET` i `test` och `prod`, i stället för variabler med samma namn, så att GitHub maskerar värdena
       i den publika loggen (2026-12-28, R15 punkt 6, #85)
-- [x] Miljöhemligheten `DELAD_ENHET` i `test`, id för testmiljöns delade enhet, som bara röktestet
-      läser (2026-12-29, R23 punkt 5, #17)
+- [x] Miljöhemligheten `DELAD_ENHET` i `test`, id för testmiljöns delade enhet, som röktestet och
+      jobbet läser (2026-12-29, R23 punkt 5 i spec 001 och R24 punkt 4 i spec 002, #17 och #70)
 - [x] Den nya loggen från `driftsatt.yml` kontrollerad, och därefter de fyra variablerna och
       loggarna från körningarna före #85 borttagna (2026-12-29, R15 punkt 6, #85)
 - [x] Provet av det förbjudna för CI-driftsättningen: en annan gren än `main` nekas av villkoret i
