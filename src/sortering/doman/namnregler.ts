@@ -12,7 +12,9 @@ const KODAREN = new TextEncoder();
 /** Längden i byte i UTF-8. */
 export const langden = (text: string): number => KODAREN.encode(text).length;
 
-export const utanOtillatnaTecken = (text: string): string => text.replace(OTILLATNA_TECKEN, "_");
+/** Texten i NFC, med `_` i stället för varje otillåtet tecken. */
+export const utanOtillatnaTecken = (text: string): string =>
+  text.normalize("NFC").replace(OTILLATNA_TECKEN, "_");
 
 /** Namnet efter FR-008: tecknen, blankstegen, och punkten och bindestrecket i början och slutet. */
 export const tillatetNamn = (text: string): string =>

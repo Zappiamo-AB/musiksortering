@@ -79,7 +79,8 @@ const upprepade = (texterna: readonly string[]): readonly string[] => {
   return texterna.filter((en, nummer) => normaliserade.indexOf(normaliserad(en)) !== nummer);
 };
 
-const kanVaraMapp = (genre: string): boolean => genre !== "" && mappnamnet(genre) === genre;
+const kanVaraMapp = (genre: string): boolean =>
+  genre !== "" && mappnamnet(genre) === genre.normalize("NFC");
 
 const genrernasFel = (genrer: readonly string[]): readonly string[] => [
   ...(genrer.length === 0 ? ["genrer ska ha minst en genre"] : []),

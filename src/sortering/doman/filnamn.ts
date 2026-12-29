@@ -26,10 +26,10 @@ export const andelsenUr = (namn: string): string => {
  * finns inget filnamn, och svaret är null.
  */
 export const skapaFilnamn = ({ artist, titel, andelse }: Laten): Filnamn | null => {
-  const inledningen = utanOtillatnaTecken(`${artist} - `).trimStart();
+  const inledningen = utanOtillatnaTecken(`${artist.trim()} - `);
   const avslutningen = `.${andelse}`;
   const plats = NAMNETS_GRANS - langden(inledningen) - langden(avslutningen);
-  const titeln = kortad(utanOtillatnaTecken(titel), plats);
+  const titeln = kortad(utanOtillatnaTecken(titel.trim()), plats);
   if (titeln.trim() === "") {
     return null;
   }

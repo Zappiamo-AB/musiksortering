@@ -32,9 +32,16 @@ export interface Underlag {
 
 const MS_PER_MINUT = 60_000;
 
+/**
+ * Om filen skapades eller ändrades nyss. En tid längre fram än väntetiden räknas inte, eftersom den
+ * kommer från en dator med fel klocka (R15 punkt 8).
+ */
 const arInomVantetiden = (fil: Musikfil, vantetidMinuter: number, nu: Date): boolean => {
-  const senast = Math.max(fil.skapad.getTime(), fil.andrad.getTime());
-  return nu.getTime() - senast < vantetidMinuter * MS_PER_MINUT;
+  const vantetiden = vantetidMinuter * MS_PER_MINUT;
+  return [fil.skapad, fil.andrad].some((tid) => {
+    const alder = nu.getTime() - tid.getTime();
+    return alder >= -vantetiden && alder < vantetiden;
+  });
 };
 
 /** Det som avgörs utan taggarna, eller null när filen är en ljudfil som ska sorteras. */
