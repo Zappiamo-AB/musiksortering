@@ -81,7 +81,7 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
       `docs/doman/kontextkarta.md` (plan.md, *Ändringar i verktygen*). Rör `.claude/` och förgranskas
       (huvudagenten)
-- [ ] T163 Provet av Drive-scopet i Cloud Run, en gång i testmiljön efter ägarens ja, loggat i
+- [X] T163 Provet av Drive-scopet i Cloud Run, en gång i testmiljön efter ägarens ja, loggat i
       `docs/drift.md`: om en token inne i det driftsatta jobbet kan få scopet för Drive
       (R14 *Inte kontrollerat* i 001-arbetssatt). Görs efter mergen av PR B och före fas 2. Raden
       "Röktest i testmiljön genom hela kedjan" i `docs/uppstartschecklista.md` bockas av när
