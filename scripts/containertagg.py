@@ -18,7 +18,7 @@ import hashlib
 from pathlib import Path
 
 ROT = Path(__file__).resolve().parents[1]
-KALLORNA = ("Dockerfile", "package.json", "package-lock.json", "src")
+KALLORNA = ("Dockerfile", "package.json", "package-lock.json", "src", "config/sortering")
 
 
 def filerna(rot: Path) -> list[str]:

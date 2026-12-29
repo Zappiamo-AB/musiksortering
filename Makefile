@@ -1,8 +1,9 @@
 # Projektets gemensamma gränssnitt för kontrollerna (R9, constitution II, III och VII).
 #
-# `make check` kör formateringen, den strikta typkontrollen, lint, arkitekturkontrollen, testerna,
-# täckningsgrinden, kravmatrisens grind, arkitekturgrinden, infrastrukturens kontroller, lint för
-# Python och hookarnas Python-prov, i den ordningen. Infrastrukturens kontroller
+# `make check` kör formateringen, konfigurationens kontroll, den strikta typkontrollen, lint,
+# arkitekturkontrollen, testerna, täckningsgrinden, kravmatrisens grind, arkitekturgrinden,
+# infrastrukturens kontroller, lint för Python och hookarnas Python-prov, i den ordningen.
+# Infrastrukturens kontroller
 # (`make infrakontroll`) är `tofu fmt -check` för infra/ och tests/infra/, och `tofu validate` och
 # `tofu test` med en mockad provider för varje rotmodul under infra/ (R13 punkt 7). Varje
 # testkommando har en total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen
@@ -25,6 +26,9 @@ NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
 PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 python -m pytest
 RUFF := uv run --no-project --with ruff==0.17.8 ruff
+# Filerna som Prettier formaterar och kontrollerar.
+PRETTIERFILER := "**/*.{ts,js}" "config/sortering/**/*.json" package.json tsconfig.json \
+  .prettierrc.json .dependency-cruiser.cjs
 
 # De totala gränserna i sekunder (R9 punkt 5).
 GRANS_TEST := 120
@@ -51,8 +55,8 @@ TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
 NIVAER := unit integration
 PYTHONPROV ?= ja
 
-.PHONY: pythonversion tofuversion install format formatkontroll typkontroll lint arkitektur test e2e rok \
-	infrakontroll pythonlint pythonprov check \
+.PHONY: pythonversion tofuversion install format formatkontroll konfigurationskontroll typkontroll \
+	lint arkitektur test e2e rok infrakontroll pythonlint pythonprov check \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -83,11 +87,17 @@ install: pythonversion  ## De låsta beroendena ur package-lock.json, och OpenTo
 	@$(MAKE) --no-print-directory tofuversion
 
 format:  ## Formaterar TypeScript, JavaScript och inställningarna med Prettier, och Python med ruff
-	$(NPX) prettier --write "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
+	$(NPX) prettier --write $(PRETTIERFILER)
 	$(RUFF) format .
 
 formatkontroll:  ## Formateringen, utan att ändra något
-	$(NPX) prettier --check "**/*.{ts,js}" package.json tsconfig.json .prettierrc.json .dependency-cruiser.cjs
+	$(NPX) prettier --check $(PRETTIERFILER)
+
+# Före typkontrollen och testerna, så att en felaktig regel syns direkt (R20 punkt 3 i
+# specs/002-sortering). Utan src/sortering/ finns ingen kontroll att köra.
+konfigurationskontroll:  ## Genrelistan, reglerna och inställningarna i config/sortering/
+	@if [ -d src/sortering ]; then node src/ingangar/konfigurationskontroll.ts; \
+	else echo "src/sortering/ finns inte, ingen konfiguration att kontrollera."; fi
 
 typkontroll:  ## Den strikta typkontrollen
 	$(NPX) tsc --noEmit -p tsconfig.json
@@ -136,8 +146,8 @@ infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, proven h
 	$(TIDSGRANS) $(GRANS_TOFUTEST) -- sh -c '$(TOFU_PROVA)'
 
 # infrakontroll kontrollerar OpenTofus version först (tofuversion).
-check: pythonversion formatkontroll typkontroll lint arkitektur test tackningsgrind \
-	kravmatrisgrind arkitekturgrind infrakontroll $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+check: pythonversion formatkontroll konfigurationskontroll typkontroll lint arkitektur test \
+	tackningsgrind kravmatrisgrind arkitekturgrind infrakontroll $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
 
 # Grindarna (docs/grindar.md), alla i check (R8 punkt 8, R9 punkt 7). Täckningsgrinden räknar
 # aldrig en tom täckning som 100 %, så utan src/ hoppar den över, som arkitekturkontrollen.

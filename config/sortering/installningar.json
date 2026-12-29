@@ -1,0 +1,19 @@
+{
+  "mappar": {
+    "osorterat": "Osorterat",
+    "sorterat": "Sorterat",
+    "manuell": "Manuell hantering",
+    "dubbletter": "Dubbletter"
+  },
+  "schema": {
+    "intervallMinuter": 10,
+    "pausFran": "03:00",
+    "pausTill": "07:00",
+    "tidszon": "Europe/Stockholm"
+  },
+  "vantetidMinuter": 5,
+  "tidsbudgetMinuter": 8,
+  "kontrolleraISorteratPerKorning": 200,
+  "ljudandelser": ["mp3", "flac", "m4a", "aac", "aif", "aiff", "wav", "ogg"],
+  "zip": { "packatMaxGiB": 2, "uppackatMaxGiB": 4, "posterMax": 500 }
+}

@@ -1,0 +1,7 @@
+# Bara det som Dockerfile kopierar når bygget (R22 punkt 4 i specs/002-sortering). En ny COPY i
+# Dockerfile läggs också till här, och tests/unit/test_containern.py fallerar annars.
+*
+!package.json
+!package-lock.json
+!src
+!config/sortering

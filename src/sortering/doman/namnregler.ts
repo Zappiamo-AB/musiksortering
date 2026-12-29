@@ -1,0 +1,37 @@
+// Reglerna för mapp- och filnamn (FR-008, R17 punkt 7 i specs/002-sortering).
+
+/** Den längsta tillåtna längden på ett mapp- eller filnamn, i byte i UTF-8. */
+export const NAMNETS_GRANS = 255;
+
+const OTILLATNA_TECKEN = /[\\/<>:"?*|\p{Cc}]/gu;
+
+const TECKNEN = new Intl.Segmenter("sv", { granularity: "grapheme" });
+
+const KODAREN = new TextEncoder();
+
+/** Längden i byte i UTF-8. */
+export const langden = (text: string): number => KODAREN.encode(text).length;
+
+export const utanOtillatnaTecken = (text: string): string => text.replace(OTILLATNA_TECKEN, "_");
+
+/** Namnet efter FR-008: tecknen, blankstegen, och punkten och bindestrecket i början och slutet. */
+export const tillatetNamn = (text: string): string =>
+  utanOtillatnaTecken(text).trim().replace(/^[.-]/u, "_").replace(/\.$/u, "_");
+
+/** Så många hela tecken från början som ryms i gränsen. */
+export const kortad = (text: string, grans: number): string => {
+  let kvar = "";
+  let byte = 0;
+  for (const { segment } of TECKNEN.segment(text)) {
+    byte += langden(segment);
+    if (byte > grans) {
+      break;
+    }
+    kvar += segment;
+  }
+  return kvar;
+};
+
+/** Mappens namn, högst 255 byte. */
+export const mappnamnet = (text: string): string =>
+  tillatetNamn(kortad(tillatetNamn(text), NAMNETS_GRANS));
