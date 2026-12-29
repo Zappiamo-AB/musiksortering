@@ -18,7 +18,11 @@ Del av [research för 001-arbetssatt](../research.md).
 3. Sandlådan skrivskyddar kärnan och projektets skyddade filer, och en `PreToolUse`-hook
    (`scripts/agentskydd.py`) nekar förstörande kommandon, skrivning till skyddade filer, nya
    beroenden och kommandon som når ut ur sessionen, med ett skäl som agenten kan agera på.
-   Hooken är ett skyddsräcke. Gränserna är sandlådan och GitHub.
+   Katalogerna ovanför det skyddade, till och med worktreens rot, går inte att flytta, byta ut
+   eller ta bort, men det oskyddade i dem är skrivbart. Listan räknas fram ur de skyddade
+   filerna och katalogerna (`scripts/agentskyddat.py`) och gäller i hooken och sandlådan. För
+   `specs/` och specarnas kataloger gäller regeln i hooken, och i sandlådan när projektet
+   skyddar något där. Hooken är ett skyddsräcke. Gränserna är sandlådan och GitHub.
 4. En session får sluta bara när `make check` är grön, efter en fråga till ägaren
    (`python3 scripts/agentskydd.py fraga '…'`) eller när tiden är slut (Stop-hooken
    `scripts/agentstopp.py`). Efter 30 minuter tillåts bara överlämning, och efter 35 minuter
@@ -45,6 +49,11 @@ besked och ägarens godkännande som sista spärr. Hålen som hittades (länkar 
 filer, skript som sessionen själv skriver, ett skrivbart revisionsspår) står som kända
 begränsningar i `docs/autonomt.md`. Inställningen i `agent/projekt.json` gör att samma kod
 fungerar i projekt med andra språk, värdar och skyddade filer.
+
+Ett skydd för en fil gäller dess sökväg. Därför hör katalogerna ovanför till skyddet (ägarens
+beslut 2026-12-29, Zappiamo-AB/projektmall#45, infört här i #94). Bara katalogen själv skyddas,
+inte innehållet, så att till exempel `.specify/feature.json` går att skriva. En överkatalog som
+saknas skapas av ägaren, inte av en session.
 
 **Alternativ som övervägdes**:
 
