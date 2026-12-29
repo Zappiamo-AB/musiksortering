@@ -25,6 +25,16 @@ const EGEN_TAGG: Readonly<Partial<Record<string, Taggtyp>>> = {
 
 const finns = (text: string | null): text is string => text !== null && text.trim() !== "";
 
+/**
+ * Det första av varje värde, som det står i filen. Två värden är samma när de är lika i NFC utan
+ * blanksteg i början och slutet. Skiftläget skiljer dem (R17 punkt 5).
+ */
+const utanUpprepningar = (vardena: readonly string[]): readonly string[] => {
+  const jamforbar = (varde: string): string => varde.trim().normalize("NFC");
+  const jamforbara = vardena.map(jamforbar);
+  return vardena.filter((ett, nummer) => jamforbara.indexOf(jamforbar(ett)) === nummer);
+};
+
 const omDenFinns = (text: string | null): string | null => (finns(text) ? text : null);
 
 /**
@@ -36,7 +46,7 @@ export const gallandeTaggar = (andelse: string, perTyp: TaggarPerTyp): Taggar =>
   const { genrer, artister, titel } = egen ?? perTyp.riffInfo ?? perTyp.id3v1 ?? INGA;
   return {
     genrer: genrer.filter(finns),
-    artister: [...new Set(artister.filter(finns))],
+    artister: utanUpprepningar(artister.filter(finns)),
     titel: omDenFinns(titel),
   };
 };

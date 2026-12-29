@@ -1,6 +1,6 @@
 // Provkörningen (FR-022, R19 punkt 3 i specs/002-sortering): genomgången och besluten för filerna
 // i Osorterat, utan att något ändras i Drive. Den får bara porten som läser.
-import { behoverTaggar, besluta, type Beslut } from "../doman/beslut.ts";
+import { behoverTaggar, besluta } from "../doman/beslut.ts";
 import { kontrolleraKonfigurationen, type Konfiguration } from "../doman/konfiguration.ts";
 import { iOrdning } from "../doman/ordning.ts";
 import { uppdateraIndex, type Index } from "../doman/platsindex.ts";
@@ -20,7 +20,7 @@ import {
 } from "./portar.ts";
 import { paborjadRad, type AvgjordFil } from "./revisionsrad.ts";
 
-export interface Provkorningens {
+export interface Provkorningsportar {
   /** Den delade enhetens id, som också är id:t för dess rot. */
   readonly enhet: string;
   readonly drive: DriveLasbar;
@@ -33,7 +33,7 @@ export interface Provkorningens {
 
 /** Det som körningen har hunnit med, också när ett fel avbryter den. */
 interface Framsteg {
-  readonly beslut: Beslut[];
+  readonly avgjorda: AvgjordFil[];
   /** Filerna i Osorterat som inte har fått något beslut. */
   kvar: number;
 }
@@ -61,7 +61,7 @@ const lasKonfigurationen = async (lasaren: Konfigurationslasare): Promise<Konfig
 
 /** Beslutet för filen. Taggarna läses bara när beslutet beror på dem. */
 const avgor = async (
-  { klocka, tagglasare }: Provkorningens,
+  { klocka, tagglasare }: Provkorningsportar,
   underlaget: {
     readonly fil: FilIMapp;
     readonly index: Index;
@@ -78,7 +78,7 @@ const avgor = async (
 
 /** Går igenom enheten och avgör filerna i ordning, tills de är slut eller tidsbudgeten är det. */
 const behandlaFilerna = async (
-  portarna: Provkorningens,
+  portarna: Provkorningsportar,
   { start, konfiguration }: { readonly start: Date; readonly konfiguration: Konfiguration },
   framsteg: Framsteg,
 ): Promise<void> => {
@@ -99,16 +99,16 @@ const behandlaFilerna = async (
       revisionslogg.rad(raden);
     }
     index = uppdateraIndex(index, fil.id, avgjord.beslut);
-    framsteg.beslut.push(avgjord.beslut);
+    framsteg.avgjorda.push(avgjord);
     framsteg.kvar -= 1;
   }
 };
 
 /** Kör en provkörning och svarar med jobbets slutkod. Kastar inget. */
-export const provkor = async (portarna: Provkorningens): Promise<Slutkod> => {
+export const provkor = async (portarna: Provkorningsportar): Promise<Slutkod> => {
   const { klocka, revisionslogg, driftlogg } = portarna;
   const start = klocka.nu();
-  const framsteg: Framsteg = { beslut: [], kvar: 0 };
+  const framsteg: Framsteg = { avgjorda: [], kvar: 0 };
 
   let konfiguration: Konfiguration;
   try {
