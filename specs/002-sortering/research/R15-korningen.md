@@ -80,8 +80,8 @@ lämnar Drive i ett giltigt läge (R16). Ordningen ger samma resultat vid en omk
   eftersom varje körning debiteras minst en minut.
 - **Var 10:e minut hela dygnet**: ungefär 5 kr per månad. Ägaren valde pausen 03–07, eftersom
   ingen DJ behöver filerna då.
-- **Mindre än 1 vCPU**: skulle halvera kostnaden vid 5 minuter, men om jobb får ha mindre än en
-  vCPU är inte kontrollerat.
+- **Mindre än 1 vCPU**: skulle halvera kostnaden vid 5 minuter, men ett jobb med en container
+  måste ha minst en vCPU (R24).
 - **Ett lås i Drive** (en fil eller en egenskap på mappen Osorterat): Drive har ingen
   jämförelse-och-byte, så två körningar kan båda tro att de har låset.
 - **Inget skydd mot manuella körningar**: Drive tillåter flera filer med samma namn i en mapp,
@@ -100,4 +100,4 @@ lämnar Drive i ett giltigt läge (R16). Ordningen ger samma resultat vid en omk
 | Pågående körningar | `GET https://run.googleapis.com/v2/{jobb}/executions` kräver `run.executions.list`. En körning har `completionTime` när den är klar, och `runningCount` | docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs.executions |
 | Drive-kvot | 325 000 kvotenheter per minut och användare. En listning kostar 100 enheter, en nedladdning 200, en ändring 50 | developers.google.com/workspace/drive/api/guides/limits |
 
-**Inte kontrollerat**: om ett Cloud Run-jobb får ha mindre än en vCPU.
+**Kontrollerat 2026-12-29**: ett jobb med en container måste ha minst en vCPU (R24).

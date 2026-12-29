@@ -19,7 +19,7 @@ Del av [research för 002-sortering](../research.md). Constitution II, IV och VI
    Node 24.24.0: en `.ts`-fil med typer körs utan varning, och `enum` avvisas.
 4. **Containern**: `node:24-slim` låst med digest, `npm ci --omit=dev`, `src/` och
    `config/sortering/`, och kommandot `node src/ingangar/jobb.ts`. Byggs i CI och läggs i
-   Artifact Registry i `europe-north2`.
+   Artifact Registry i `europe-north2`. Bygget, taggen och gallringen står i R24.
 5. **Testnivåerna**, i `tests/` som `*.test.ts` (R9 punkt 4):
 
    | Nivå | Katalog | Vad | Körs med |

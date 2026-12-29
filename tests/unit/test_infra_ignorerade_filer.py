@@ -1,4 +1,4 @@
-"""Miljöns id ligger aldrig i repot (T055, R13 punkt 6).
+"""Miljöns id ligger aldrig i repot (T055 och T061, R13 punkt 6).
 
 Variablerna och backendens inställningar läses från `*.tfvars` och `*.backend.hcl` under
 `infra/`, som git ignorerar. En sparad plan från `tofu plan -out=<fil>.tfplan` har
@@ -38,6 +38,12 @@ def _ignoreras(sokvag: str) -> bool:
         "infra/annan/test.backend.hcl",
         "infra/fakturering/fakturering.tfplan",
         "infra/annan/test.tfplan",
+        "infra/sortering/test.tfvars",
+        "infra/sortering/prod.tfvars",
+        "infra/sortering/test.backend.hcl",
+        "infra/sortering/prod.backend.hcl",
+        "infra/sortering/test.tfplan",
+        "infra/sortering/prod.tfplan",
     ],
 )
 def test_git_ignorerar_miljons_filer_under_infra(sokvag: str) -> None:
@@ -49,6 +55,8 @@ def test_git_ignorerar_miljons_filer_under_infra(sokvag: str) -> None:
     [
         "infra/fakturering/exempel.tfvars.example",
         "infra/fakturering/exempel.backend.hcl.example",
+        "infra/sortering/exempel.tfvars.example",
+        "infra/sortering/exempel.backend.hcl.example",
     ],
 )
 def test_git_ignorerar_inte_exempelfilerna(sokvag: str) -> None:

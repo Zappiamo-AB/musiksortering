@@ -3,7 +3,7 @@
 // fälten i `fields`, och en sökning utan `trashed = false` tar med det som ligger i papperskorgen.
 import { createHash } from "node:crypto";
 
-import type { Hamta } from "./drive.ts";
+import type { Hamta } from "./anrop.ts";
 
 export const TOKEN = "pahittad-token";
 export const ENHET = "pahittad-enhet";

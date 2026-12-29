@@ -2,7 +2,7 @@
 
 Beslut för spec 002. Varje beslut står i en egen fil i `research/` och följer formatet
 *Beslut – Motivering – Alternativ som övervägdes*. Ett nytt beslut får nästa lediga nummer i hela
-repot (R1–R13 finns i `specs/001-arbetssatt/research/`).
+repot (R1–R13 och arbetssättets R14, R15 och R23 finns i `specs/001-arbetssatt/research/`).
 
 ## Beslut
 
@@ -22,5 +22,7 @@ repot (R1–R13 finns i `specs/001-arbetssatt/research/`).
   (föreslaget)
 - [R22. Kontexter, tester, miljöer och driftsättning](./research/R22-kod-tester-och-miljoer.md)
   (föreslaget)
+- [R24. Jobbet, registret och containern i driftsättningskedjan](./research/R24-jobbet-i-kedjan.md)
+  (beslutat)
 
 R15–R22 skrevs med planen och blir beslutade när ägaren godkänner planen.

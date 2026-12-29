@@ -1,2 +1,5 @@
-# Kopiera till test.tfvars eller prod.tfvars och fyll i miljöns projekt. Filerna ignoreras av git.
-projekt = "exempel-test"
+# Kopiera till test.tfvars eller prod.tfvars och fyll i miljöns värden. Filerna ignoreras av git.
+# Kör bara tofu plan lokalt: CI skapar och ändrar jobbet (R24 punkt 3).
+projekt     = "exempel-test"
+delad_enhet = "exempel-enhet"
+container   = "europe-north2-docker.pkg.dev/exempel-test/sortering/jobb@sha256:0000000000000000000000000000000000000000000000000000000000000000"

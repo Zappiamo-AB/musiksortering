@@ -1,7 +1,6 @@
 // Röktestets anrop till Drive med fetch (specs/001-arbetssatt/research/R23, punkt 1, 6, 7 och 8).
-//
-// Loggen är publik. Ett fel visar därför bara steget och HTTP-statusen, aldrig ett id, adressen
-// till anropet eller svarets text, och det bär inte med sig det ursprungliga felet.
+
+import { lasKroppen, Roktestfel, type Hamta } from "./anrop.ts";
 
 const FILERNA = "https://www.googleapis.com/drive/v3/files";
 const UPPLADDNINGEN = "https://www.googleapis.com/upload/drive/v3/files";
@@ -9,8 +8,6 @@ const MAPPTYPEN = "application/vnd.google-apps.folder";
 const GRANSEN = "roktest-granslinje";
 /** Högst så här länge väntar ett anrop, så att städningen hinner före testets tidsgräns. */
 const ANROPETS_GRANS_MS = 15_000;
-
-export type Hamta = (adress: string, installningar: RequestInit) => Promise<Response>;
 
 export interface Atkomsten {
   readonly token: string;
@@ -41,46 +38,18 @@ interface Anrop {
   };
 }
 
-/** Ett fel som går att visa publikt: steget och orsaken, utan id, adress eller svarstext. */
-export class Roktestfel extends Error {
-  constructor(steg: string, orsak: string) {
-    super(`Röktestet fallerade i steget "${steg}": ${orsak}`);
-    this.name = "Roktestfel";
-  }
-}
-
-/** Statusen och den lästa kroppen, eller undefined när svaret uteblev eller inte gick att läsa. */
-const lasSvaret = async (
-  svaret: Promise<Response>,
-): Promise<{ readonly status: number; readonly kropp: unknown } | undefined> => {
-  try {
-    const svar = await svaret;
-    return { status: svar.status, kropp: svar.ok ? await svar.json() : undefined };
-  } catch {
-    return undefined;
-  }
-};
-
-const anropa = async ({ token, hamta }: Atkomsten, anrop: Anrop): Promise<unknown> => {
+const anropa = ({ token, hamta }: Atkomsten, anrop: Anrop): Promise<unknown> => {
   const fragan = new URLSearchParams({ supportsAllDrives: "true", ...anrop.fraga });
   const { typ, ...andringen } = anrop.andring ?? {};
-  const svar = await lasSvaret(
-    hamta(`${anrop.adress}?${fragan.toString()}`, {
-      ...andringen,
-      headers: {
-        authorization: `Bearer ${token}`,
-        ...(typ === undefined ? {} : { "content-type": typ }),
-      },
-      signal: AbortSignal.timeout(ANROPETS_GRANS_MS),
-    }),
-  );
-  if (svar === undefined) {
-    throw new Roktestfel(anrop.steg, "inget läsbart svar från Drive");
-  }
-  if (svar.kropp === undefined) {
-    throw new Roktestfel(anrop.steg, `HTTP ${String(svar.status)}`);
-  }
-  return svar.kropp;
+  const svaret = hamta(`${anrop.adress}?${fragan.toString()}`, {
+    ...andringen,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(typ === undefined ? {} : { "content-type": typ }),
+    },
+    signal: AbortSignal.timeout(ANROPETS_GRANS_MS),
+  });
+  return lasKroppen({ steg: anrop.steg, tjanst: "Drive" }, svaret);
 };
 
 /** Kroppen för uploadType=multipart: filens uppgifter som JSON och sedan innehållet. */

@@ -1,4 +1,6 @@
-# Identiteten för CI-driftsättningen i rotmodulen infra/ci/ (T146, R15 punkt 2–5, 7 och 10).
+# Identiteten för CI-driftsättningen och registret i rotmodulen infra/ci/ (T146, R15 punkt 2–5, 7
+# och 10 i 001-arbetssatt, och T061, R24 punkt 1, 2 och 7 i 002-sortering). R15 nedan är den i
+# 001-arbetssatt.
 #
 # Körs från repots rot med
 #   tofu -chdir=infra/ci test -test-directory=../../tests/infra/ci
@@ -15,7 +17,7 @@
 # `resource.type == "<typ>"` och `resource.name.startsWith("<början>")` förenade med `||`, och
 # delarna prövas mot påhittade resursnamn i Cloud Storage.
 #
-# Att kontot bara har rollerna i R15 punkt 7 prövas i tests/unit/test_infra_ci.py, eftersom ett
+# Att kontot bara har rollerna i R15 punkt 7 och R24 punkt 2 prövas i tests/unit/test_infra_ci.py, eftersom ett
 # prov här bara ser de resurser det nämner.
 
 mock_provider "google" {
@@ -31,6 +33,13 @@ mock_provider "google" {
   mock_resource "google_iam_workload_identity_pool" {
     defaults = {
       name = "projects/123456789012/locations/global/workloadIdentityPools/github"
+    }
+  }
+
+  mock_resource "google_artifact_registry_repository" {
+    defaults = {
+      name = "sortering"
+      id   = "projects/exempel-test/locations/europe-north2/repositories/sortering"
     }
   }
 }
@@ -129,10 +138,15 @@ variables {
   }
 }
 
-run "api_erna_sts_och_iamcredentials_ar_paslagna_och_stangs_inte_av" {
+run "api_erna_for_inloggningen_jobbet_och_registret_ar_paslagna_och_stangs_inte_av" {
   assert {
-    condition     = toset(keys(google_project_service.api)) == toset(["sts.googleapis.com", "iamcredentials.googleapis.com"])
-    error_message = "Modulen ska slå på sts.googleapis.com och iamcredentials.googleapis.com, och bara dem (R15 punkt 3)."
+    condition = toset(keys(google_project_service.api)) == toset([
+      "sts.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "run.googleapis.com",
+      "artifactregistry.googleapis.com",
+    ])
+    error_message = "Modulen ska slå på sts, iamcredentials, run och artifactregistry, och bara dem (R15 punkt 3, R24 punkt 1)."
   }
 
   assert {
@@ -146,7 +160,7 @@ run "api_erna_sts_och_iamcredentials_ar_paslagna_och_stangs_inte_av" {
     condition = alltrue([
       for tjanst in google_project_service.api : tjanst.disable_on_destroy == false
     ])
-    error_message = "Inget API ska stängas av vid tofu destroy (R15 punkt 3, R14 punkt 1)."
+    error_message = "Inget API ska stängas av vid tofu destroy (R15 punkt 3, R14 punkt 1, R24 punkt 1)."
   }
 }
 
@@ -290,12 +304,17 @@ run "kontot_far_objectadmin_pa_miljons_state_bucket" {
   }
 }
 
-run "kontot_far_serviceaccountviewer_och_serviceusageconsumer_pa_projektet" {
+run "kontot_far_rollerna_pa_projektet_i_test" {
   assert {
     condition = toset([
       for bindning in google_project_iam_member.roll : bindning.role
-    ]) == toset(["roles/iam.serviceAccountViewer", "roles/serviceusage.serviceUsageConsumer"])
-    error_message = "Kontot ska ha roles/iam.serviceAccountViewer och roles/serviceusage.serviceUsageConsumer på projektet, och bara dem (R15 punkt 7)."
+      ]) == toset([
+      "roles/iam.serviceAccountViewer",
+      "roles/serviceusage.serviceUsageConsumer",
+      "roles/run.developer",
+      "roles/logging.viewer",
+    ])
+    error_message = "Kontot ska i test ha serviceAccountViewer, serviceUsageConsumer, run.developer och logging.viewer på projektet, och bara dem (R15 punkt 7, R24 punkt 2)."
   }
 
   assert {
@@ -303,7 +322,35 @@ run "kontot_far_serviceaccountviewer_och_serviceusageconsumer_pa_projektet" {
       for bindning in google_project_iam_member.roll :
       bindning.project == "exempel-test" && bindning.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
     ])
-    error_message = "Rollerna på projektet ska ges till kontot sortering-ci i miljöns projekt (R15 punkt 7)."
+    error_message = "Rollerna på projektet ska ges till kontot sortering-ci i miljöns projekt (R15 punkt 7, R24 punkt 2)."
+  }
+}
+
+# Kontots adress är mockad och därför densamma i båda miljöerna.
+run "kontot_far_rollerna_pa_projektet_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition = toset([
+      for bindning in google_project_iam_member.roll : bindning.role
+      ]) == toset([
+      "roles/iam.serviceAccountViewer",
+      "roles/serviceusage.serviceUsageConsumer",
+      "roles/run.developer",
+    ])
+    error_message = "Kontot ska i prod ha serviceAccountViewer, serviceUsageConsumer och run.developer på projektet, och bara dem, alltså inte logging.viewer (R15 punkt 7, R24 punkt 2)."
+  }
+
+  assert {
+    condition = alltrue([
+      for bindning in google_project_iam_member.roll :
+      bindning.project == "exempel-prod" && bindning.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    ])
+    error_message = "Rollerna på projektet ska ges till kontot sortering-ci i miljöns projekt (R15 punkt 7, R24 punkt 2)."
   }
 }
 
@@ -357,5 +404,167 @@ run "villkoret_pa_state_bucketen_slapper_bara_igenom_bucketen_och_objekt_under_s
       objekt_i_annan_bucket    = false
     }
     error_message = "Villkoret på state-bucketen ska släppa igenom bucketen och objekt under sortering/, men inte objekt under ci/ eller fakturering/ eller objekt i en annan bucket (R15 punkt 7)."
+  }
+}
+
+run "registret_sortering_for_docker_i_europe_north2" {
+  assert {
+    condition     = google_artifact_registry_repository.sortering.repository_id == "sortering"
+    error_message = "Registret ska heta sortering (R24 punkt 1)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository.sortering.format == "DOCKER"
+    error_message = "Registret ska ha formatet Docker (R24 punkt 1)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository.sortering.location == "europe-north2"
+    error_message = "Registret ska ligga i europe-north2 (R24 punkt 1)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository.sortering.project == "exempel-test"
+    error_message = "Registret ska ligga i miljöns projekt, ett per projekt (R24 punkt 1)."
+  }
+}
+
+# Reglerna räknas per åtgärd, så att en regel för mycket också underkänns. Ett fält som inte är
+# satt är null eller tomt, och tag_state är då ANY.
+run "registret_har_tva_regler_som_behaller_och_en_som_raderar" {
+  assert {
+    condition = {
+      for atgard in ["KEEP", "DELETE"] : atgard => length([
+        for policy in google_artifact_registry_repository.sortering.cleanup_policies : policy if policy.action == atgard
+      ])
+      } == {
+      KEEP   = 2
+      DELETE = 1
+    }
+    error_message = "Registret ska ha två regler som behåller (de 5 senaste och taggen aktuell) och en som raderar (R24 punkt 7)."
+  }
+
+  assert {
+    condition     = length(google_artifact_registry_repository.sortering.cleanup_policies) == 3
+    error_message = "Registret ska inte ha några andra regler (R24 punkt 7)."
+  }
+}
+
+run "registret_behaller_de_5_senaste_och_raderar_ovriga_efter_7_dagar" {
+  assert {
+    condition = jsonencode([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        policy.most_recent_versions[*].keep_count,
+        length(policy.condition),
+        length(flatten([for senaste in policy.most_recent_versions : coalesce(senaste.package_name_prefixes, [])])),
+      ] if policy.action == "KEEP" && length(policy.most_recent_versions) > 0
+    ]) == "[[[5],0,0]]"
+    error_message = "Registret ska ha en regel som behåller de 5 senaste versionerna, utan andra villkor (R24 punkt 7)."
+  }
+
+  assert {
+    condition = jsonencode([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies :
+      [for villkor in policy.condition : contains(["7d", "604800s"], villkor.older_than)] if policy.action == "DELETE"
+    ]) == "[[true]]"
+    error_message = "Registret ska ha en regel som raderar versioner äldre än 7 dagar (R24 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        for villkor in policy.condition :
+        coalesce(villkor.tag_state, "ANY") == "ANY" && villkor.newer_than == null && length(concat(
+          coalesce(villkor.tag_prefixes, []),
+          coalesce(villkor.version_name_prefixes, []),
+          coalesce(villkor.package_name_prefixes, []),
+        )) == 0
+      ] if policy.action == "DELETE"
+    ]))
+    error_message = "Raderingen ska gälla alla övriga versioner, med och utan tagg (R24 punkt 7)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository.sortering.cleanup_policy_dry_run != true
+    error_message = "Gallringen ska radera på riktigt, inte bara provköras (R24 punkt 7)."
+  }
+}
+
+# Annars kan en återställning peka jobbet på en container som sedan raderas (R24 punkt 7).
+run "registret_behaller_alltid_versionen_med_taggen_aktuell" {
+  assert {
+    condition = jsonencode([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies :
+      [for villkor in policy.condition : villkor.tag_prefixes] if policy.action == "KEEP" && length(policy.condition) > 0
+    ]) == "[[[\"aktuell\"]]]"
+    error_message = "Registret ska ha en regel som behåller versioner med taggen aktuell, och bara den taggen (R24 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        for villkor in policy.condition :
+        villkor.tag_state == "TAGGED" && length(concat(
+          coalesce(villkor.version_name_prefixes, []),
+          coalesce(villkor.package_name_prefixes, []),
+        )) == 0
+      ] if policy.action == "KEEP"
+    ]))
+    error_message = "Regeln för aktuell ska gälla versioner med tagg, utan andra begränsningar (R24 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        for villkor in policy.condition : villkor.older_than == null && villkor.newer_than == null
+      ] if policy.action == "KEEP"
+    ]))
+    error_message = "Regeln för aktuell ska inte ha någon tidsgräns (R24 punkt 7)."
+  }
+}
+
+run "registret_skannas_inte" {
+  assert {
+    condition     = try(one(google_artifact_registry_repository.sortering.vulnerability_scanning_config).enablement_config, "") == "DISABLED"
+    error_message = "Sårbarhetsskanningen ska uttryckligen vara avstängd på registret (R24 punkt 7)."
+  }
+}
+
+run "kontot_far_artifactregistry_writer_pa_bara_registret" {
+  assert {
+    condition     = google_artifact_registry_repository_iam_member.ci.role == "roles/artifactregistry.writer"
+    error_message = "Kontot ska ha roles/artifactregistry.writer på registret (R24 punkt 2)."
+  }
+
+  assert {
+    condition     = basename(google_artifact_registry_repository_iam_member.ci.repository) == "sortering"
+    error_message = "Rollen ska ges på registret sortering (R24 punkt 2)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository_iam_member.ci.location == "europe-north2" && google_artifact_registry_repository_iam_member.ci.project == "exempel-test"
+    error_message = "Rollen ska ges på registret i europe-north2 i miljöns projekt (R24 punkt 1 och 2)."
+  }
+
+  assert {
+    condition     = google_artifact_registry_repository_iam_member.ci.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen på registret ska ges till kontot sortering-ci (R24 punkt 2)."
+  }
+}
+
+run "kontot_far_serviceaccountuser_pa_jobbets_konto" {
+  assert {
+    condition     = google_service_account_iam_member.jobbets_konto.role == "roles/iam.serviceAccountUser"
+    error_message = "Kontot ska ha roles/iam.serviceAccountUser på jobbets konto (R24 punkt 2)."
+  }
+
+  assert {
+    condition     = google_service_account_iam_member.jobbets_konto.service_account_id == "projects/exempel-test/serviceAccounts/sortering-jobb@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges på bara kontot sortering-jobb i miljöns projekt (R24 punkt 2)."
+  }
+
+  assert {
+    condition     = google_service_account_iam_member.jobbets_konto.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen på jobbets konto ska ges till kontot sortering-ci (R24 punkt 2)."
   }
 }

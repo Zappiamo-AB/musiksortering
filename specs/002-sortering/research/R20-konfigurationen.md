@@ -21,8 +21,9 @@ inte finns i genrelistan.
    jobbet startar, och ett fel där avslutar körningen innan något flyttas. Kontrollen är en ren
    funktion i domänen med tester.
 4. **Miljöns värden** (den delade enhetens id, projektet, jobbets namn) står i miljövariabler
-   på jobbet, som OpenTofu sätter från ignorerade filer (R13 punkt 6). Larmets adress står i
-   OpenTofus variabler, som för budgetlarmet (FR-024).
+   på jobbet, som OpenTofu sätter. I CI kommer värdena från miljöhemligheter (R15 punkt 6 i
+   001-arbetssatt, R24 punkt 4) och lokalt från filer som git ignorerar (R13 punkt 6). Larmets
+   adress står i OpenTofus variabler, som för budgetlarmet (FR-024).
 5. **Mapparna**: jobbet hittar mapparna på namn i roten av den delade enheten. Saknas
    `Manuell hantering` eller `Dubbletter` skapas den. Saknas Osorterat eller Sorterat avslutas
    körningen som ett fel, eftersom det tyder på fel enhet eller ett ändrat namn. Finns två

@@ -2,7 +2,7 @@
 
 **Input**: [spec.md](./spec.md), [plan.md](./plan.md) (godkänd, mergad i #69),
 [data-model.md](./data-model.md), [contracts/](./contracts/), [research.md](./research.md)
-(R14–R22) och [quickstart.md](./quickstart.md).
+(R14–R22 och R24) och [quickstart.md](./quickstart.md).
 
 **Tester**: krävs (constitution II). `testskrivare` skriver testerna ur specen och visar att de
 fallerar innan `implementerare` skriver koden. Ett acceptanstest märks med
@@ -42,7 +42,7 @@ jobbets del av kedjan.
 T062, T063, T066, T152 och T153 och mergas när #16 är klar, eftersom kedjan då är provad med en
 tom ändring (constitution VI) och PR A inte ändrar `infra/`. PR B har T061, T064, T065, T067
 och T164 och väntar på #17. T163 kräver ett driftsatt jobb och görs efter mergen av PR B, i en
-egen liten PR som stänger fasen (2026-12-29, R23).
+egen liten PR som stänger fasen (2026-12-29, R23). PR B har också T165 (R24).
 
 **Klart när**: `make check` är grön, jobbet finns i båda miljöerna utan schema och avslutas med
 kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begrepp står i
@@ -56,22 +56,27 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       `tests/integration/sortering/logg.test.ts` för driftposterna i adaptern `logg.ts`
 - [ ] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
       region, resurser och tidsgräns (R15 punkt 2 och 3), att jobbet kör som tjänstekontot
-      från #15 (T139, R14 punkt 1),
-      miljövariablerna i `contracts/konfiguration.md:70-78` från variabler, registret i
-      `europe-north2` (R22 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
-      ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Proven är röda innan T064
+      från #15 (T139, R14 punkt 1), skyddet mot borttagning (R24 punkt 3),
+      miljövariablerna i `contracts/konfiguration.md:70-80` från variabler där ett tomt värde
+      underkänns (R24 punkt 4), inget schema i testmiljön (R15 punkt 1) och att git
+      ignorerar miljöns filer under `infra/sortering/` (R13 punkt 6). Prov i `tests/infra/ci/`:
+      registret i `europe-north2` med gallringen och utan skanning, API:erna och rollerna med
+      `logging.viewer` bara i test (R24 punkt 1, 2 och 7). Proven är röda innan T064
 - [X] T062 `tsconfig.json` med `erasableSyntaxOnly` och `allowImportingTsExtensions`
       (R22 punkt 3, plan.md, *Ändringar i verktygen*)
 - [X] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
       `src/sortering/adaptrar/logg.ts` (`plan.md`, *Source Code*) och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
-- [ ] T064 Jobbet och registret i rotmodulen `infra/sortering/`, som T140 skapade med
-      tjänstekontot, låsta versioner och exempelfilerna (R19 punkt 5, R22 punkt 4,
-      R14 punkt 1) (huvudagenten)
+- [ ] T064 Jobbet i rotmodulen `infra/sortering/`, som T140 skapade med tjänstekontot, låsta
+      versioner och exempelfilerna, och registret, API:erna och rollerna i `infra/ci/`
+      (R19 punkt 5, R14 punkt 1, R24 punkt 1–4 och 7) (huvudagenten)
 - [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
       `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
       startar också jobbet och kräver slutkod 0 och driftposterna
-      (R22 punkt 4 och 7, R23 punkt 1)
+      (R22 punkt 4 och 7, R23 punkt 1, R24 punkt 5, 6 och 8). Proven skrivs först: bygget utan
+      `id-token: write`, taggen (samma innehåll ger samma tagg, en ändring i någon fil som
+      `Dockerfile` kopierar ger en ny, och en befintlig tagg laddas inte upp igen) och
+      röktestets nya steg mot en falsk Cloud Run och Cloud Logging
 - [X] T066 Platshållarna `[PROJEKT: …]` i `.claude/skills/acceptanstester/SKILL.md` och
       `.claude/skills/lager-och-kontexter/SKILL.md` ifyllda med R22 punkt 5 och
       `docs/doman/kontextkarta.md` (plan.md, *Ändringar i verktygen*). Rör `.claude/` och förgranskas
@@ -80,7 +85,11 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       `docs/drift.md`: om en token inne i det driftsatta jobbet kan få scopet för Drive
       (R14 *Inte kontrollerat* i 001-arbetssatt). Görs efter mergen av PR B och före fas 2. Raden
       "Röktest i testmiljön genom hela kedjan" i `docs/uppstartschecklista.md` bockas av när
-      röktestet har kört jobbet (R23 punkt 1) (huvudagenten)
+      röktestet har kört jobbet (R23 punkt 1). I samma PR loggas en körning av jobbet i prod med
+      slutkod 0, efter ägarens ja (R24 punkt 9) (huvudagenten)
+- [ ] T165 Engångsstegen före mergen av PR B, efter ägarens ja, i `docs/drift.md` med datum och
+      vem, utan id: `tofu apply` för `infra/ci/` i test och sedan prod, och miljöhemligheten
+      `DELAD_ENHET` i `prod` (R24 punkt 10) (huvudagenten)
 - [ ] T164 `contracts/konfiguration.md:70` och R20 punkt 4 rättade: i CI kommer jobbets
       miljövärden från miljöhemligheter, inte från ignorerade filer (R15 punkt 6 i
       001-arbetssatt). Görs före T061 (huvudagenten)
@@ -190,8 +199,9 @@ begrepp står i `docs/doman/ordlista.md`.
 - [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
 - [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
       `config/sortering/installningar.json` (`plan.md:135-142`), revisionsbucketen och sinken
-      (R19 punkt 1, FR-012) och tjänstekontots behörighet i `contracts/jobbet.md:43-49`. Proven
-      är röda innan T100
+      (R19 punkt 1, FR-012), och i `tests/infra/ci/` tjänstekontots behörighet i
+      `contracts/jobbet.md:43-49` och CI:s nya roller och API:er (R24 punkt 1 och 2). Proven är röda
+      innan T100
 - [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
       mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
@@ -251,8 +261,10 @@ begrepp står i `docs/doman/ordlista.md`.
       (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
-- [ ] T100 [US1] Schemat, revisionsbucketen, sinken och tjänstekontots behörighet i
-      `infra/sortering/` (R15 punkt 1, R19 punkt 1). Schemat är pausat i prod (huvudagenten)
+- [ ] T100 [US1] Schemat, revisionsbucketen och sinken i `infra/sortering/` (R15 punkt 1,
+      R19 punkt 1). Tjänstekontots behörighet, och rollerna och API:erna som CI behöver för schemat,
+      sinken och larmpolicyn (T101), i `infra/ci/`, som ägaren kör före mergen, eftersom CI inte får
+      ändra IAM (R24 punkt 1 och 2). Schemat är pausat i prod (huvudagenten)
 - [ ] T101 [US4] Larmpolicyn i `infra/sortering/` (R19 punkt 4) (huvudagenten)
 - [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
@@ -417,7 +429,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 ### Parallellt
 
 - Fas 1, PR A: T059, T060 och proven för T152 och T153 samtidigt, sedan T062, T063, T152 och
-  T153. T066 när som helst. PR B: T061 före T064, sedan T065 och T067.
+  T153. T066 när som helst. PR B, i ordning: T164 och T067, T061,
+  T064, T065, T165 och merge. Sedan T163 i en egen PR.
 - Fas 2, tester: T069–T083, T133 och T134 är olika filer och kan skrivas samtidigt.
 - Fas 2, kod: T084, T085 och T087 samtidigt, sedan T086 och T088. T090–T093 samtidigt när
   portarna i T089 finns.

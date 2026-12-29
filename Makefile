@@ -12,8 +12,9 @@
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
 # `make check PYTHONPROV=nej`.
 #
-# `make rok` kör röktestet mot testmiljöns delade enhet i Drive, i jobbet roktest i driftsatt.yml.
-# Det ingår inte i `make check`, och utan DRIVE_TOKEN eller DELAD_ENHET fallerar det (R23 punkt 8).
+# `make rok` kör röktestet mot testmiljöns delade enhet i Drive och jobbet i Cloud Run, i jobbet
+# roktest i driftsatt.yml. Det ingår inte i `make check`, och utan DRIVE_TOKEN, DELAD_ENHET,
+# MOLN_TOKEN eller GCP_PROJEKT fallerar det (R23 punkt 8, R24 punkt 8 i specs/002-sortering).
 #
 # `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
 # eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13 eller

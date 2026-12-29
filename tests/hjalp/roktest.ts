@@ -1,21 +1,26 @@
-// Röktestets steg i testmiljöns delade enhet (specs/001-arbetssatt/research/R23, punkt 1, 6 och
-// 7). tests/rok/ kör dem mot Drive, och tests/integration/rok/ mot en falsk Drive utan nät.
+// Röktestets steg i testmiljön (specs/001-arbetssatt/research/R23, punkt 1, 6 och 7, och
+// specs/002-sortering/research/R24, punkt 8): filen i den delade enheten och körningen av jobbet.
+// tests/rok/ kör dem mot testmiljön, och tests/integration/rok/ mot en falsk Drive och ett falskt
+// moln utan nät.
 import { createHash } from "node:crypto";
 
+import { Roktestfel } from "./anrop.ts";
 import {
   hittaMappen,
   laddaUpp,
   laggIPapperskorgen,
   lasFilen,
-  Roktestfel,
   type Atkomsten,
   type FilenIDrive,
 } from "./drive.ts";
+import { driftposternaFinns, korJobbet, type Molnet } from "./moln.ts";
 
 const OSORTERAT = "Osorterat";
 const SORTERAT = "Sorterat";
 const SAMPLINGAR_PER_SEKUND = 8_000;
 const BYTE_PER_SAMPLING = 2;
+/** Väntan på jobbet och posterna avbryts då, räknat från testets start (R24 punkt 8 i spec 002). */
+const VANTAN_SENAST_MS = 90_000;
 
 /** Beviset som blir en publik artefakt. Inga id (R23 punkt 7). */
 export interface Bevis {
@@ -24,6 +29,10 @@ export interface Bevis {
   readonly mapp: string | null;
   /** Null när filen inte lästes. */
   readonly md5Stammer: boolean | null;
+  /** Jobbets utfall, eller null när körningen inte startades eller inte blev klar i tid. */
+  readonly jobb: "lyckad" | "misslyckad" | null;
+  /** Om driftposterna för start och slut fanns, eller null när de inte lästes. */
+  readonly driftposter: boolean | null;
   readonly tid: string;
   readonly utfall: "godkänt" | "underkänt";
 }
@@ -33,9 +42,17 @@ export interface Resultatet {
   readonly felen: readonly Roktestfel[];
 }
 
-type Iakttagelsen = Pick<Bevis, "mapp" | "md5Stammer">;
+export interface Uppdraget {
+  readonly drive: Atkomsten;
+  readonly molnet: Molnet;
+  readonly filnamn: string;
+}
 
-const INTE_LAST: Iakttagelsen = { mapp: null, md5Stammer: null };
+type Filiakttagelsen = Pick<Bevis, "mapp" | "md5Stammer">;
+type Jobbiakttagelsen = Pick<Bevis, "jobb" | "driftposter">;
+
+const INTE_LAST: Filiakttagelsen = { mapp: null, md5Stammer: null };
+const INGET_JOBB: Jobbiakttagelsen = { jobb: null, driftposter: null };
 
 /** En sekunds tystnad som WAV: PCM, en kanal och 16 bitar. */
 export const tystWav = (): Buffer => {
@@ -76,42 +93,67 @@ const kontrolleraMapparna = async (atkomsten: Atkomsten): Promise<string> => {
   return osorterat;
 };
 
-const iaktta = (filen: FilenIDrive, osorterat: string, innehall: Buffer): Iakttagelsen => ({
+const iaktta = (filen: FilenIDrive, osorterat: string, innehall: Buffer): Filiakttagelsen => ({
   mapp: filen.parents?.includes(osorterat) === true ? OSORTERAT : null,
   md5Stammer: filen.md5Checksum === createHash("md5").update(innehall).digest("hex"),
 });
 
-const avvikelserna = ({ mapp, md5Stammer }: Iakttagelsen): Roktestfel[] => [
+const avvikelserna = ({ mapp, md5Stammer }: Filiakttagelsen): Roktestfel[] => [
   ...(mapp === null
     ? [new Roktestfel("kontrollera mappen", `filen ligger inte i ${OSORTERAT}`)]
     : []),
   ...(md5Stammer === true ? [] : [new Roktestfel("kontrollera MD5", "MD5 stämmer inte")]),
 ];
 
-/** Lägger filen i Osorterat, läser den ur Drive och lägger den till sist i papperskorgen. */
-const provaFilen = async (
-  atkomsten: Atkomsten,
-  filnamn: string,
+/** Kör jobbet och läser driftposterna för körningen. Posterna läses bara när körningen lyckades. */
+const provaJobbet = async (
+  molnet: Molnet,
+  sistaTiden: number,
   felen: Roktestfel[],
-): Promise<Iakttagelsen> => {
+): Promise<Jobbiakttagelsen> => {
+  const korningen = await forsok(felen, () => korJobbet(molnet, sistaTiden));
+  if (korningen === undefined) {
+    return INGET_JOBB;
+  }
+  if (!korningen.lyckad) {
+    felen.push(new Roktestfel("köra jobbet", "körningen lyckades inte"));
+    return { jobb: "misslyckad", driftposter: null };
+  }
+  const finns = await forsok(felen, () => driftposternaFinns(molnet, korningen.namn, sistaTiden));
+  if (finns === false) {
+    felen.push(
+      new Roktestfel("läsa driftposterna", "start och slut med slutkod 0 fanns inte i tid"),
+    );
+  }
+  return { jobb: "lyckad", driftposter: finns ?? null };
+};
+
+/** Lägger filen i Osorterat, kör jobbet och lägger till sist filen i papperskorgen. */
+const provaKedjan = async (
+  { drive, molnet, filnamn }: Uppdraget,
+  felen: Roktestfel[],
+): Promise<Filiakttagelsen & Jobbiakttagelsen> => {
+  const sistaTiden = molnet.klocka.nu().getTime() + VANTAN_SENAST_MS;
   const innehall = tystWav();
-  const osorterat = await kontrolleraMapparna(atkomsten);
-  const id = await laddaUpp(atkomsten, { namn: filnamn, mappId: osorterat, innehall });
-  const filen = await forsok(felen, () => lasFilen(atkomsten, id));
+  const osorterat = await kontrolleraMapparna(drive);
+  const id = await laddaUpp(drive, { namn: filnamn, mappId: osorterat, innehall });
+  const filen = await forsok(felen, () => lasFilen(drive, id));
   const iakttagelsen = filen === undefined ? INTE_LAST : iaktta(filen, osorterat, innehall);
   felen.push(...(filen === undefined ? [] : avvikelserna(iakttagelsen)));
-  await forsok(felen, () => laggIPapperskorgen(atkomsten, id));
-  return iakttagelsen;
+  const jobbet = await provaJobbet(molnet, sistaTiden, felen);
+  await forsok(felen, () => laggIPapperskorgen(drive, id));
+  return { ...iakttagelsen, ...jobbet };
 };
 
 /** Kör hela röktestet. Kastar aldrig, så att beviset kan sparas också när det är rött. */
-export const korRoktestet = async (
-  atkomsten: Atkomsten,
-  { filnamn, nu }: { readonly filnamn: string; readonly nu: () => Date },
-): Promise<Resultatet> => {
+export const korRoktestet = async (uppdraget: Uppdraget): Promise<Resultatet> => {
   const felen: Roktestfel[] = [];
-  const iakttagelsen =
-    (await forsok(felen, () => provaFilen(atkomsten, filnamn, felen))) ?? INTE_LAST;
+  const iakttagelsen = (await forsok(felen, () => provaKedjan(uppdraget, felen))) ?? {
+    ...INTE_LAST,
+    ...INGET_JOBB,
+  };
+  const { filnamn, molnet } = uppdraget;
+  const tid = molnet.klocka.nu().toISOString();
   const utfall = felen.length === 0 ? "godkänt" : "underkänt";
-  return { bevis: { filnamn, ...iakttagelsen, tid: nu().toISOString(), utfall }, felen };
+  return { bevis: { filnamn, ...iakttagelsen, tid, utfall }, felen };
 };

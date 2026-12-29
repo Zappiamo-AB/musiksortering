@@ -1,11 +1,10 @@
-"""Kontot för driftsättningen har bara rollerna i R15 punkt 4 och 7 (T146).
+"""Kontot för driftsättningen har bara rollerna i R15 punkt 4 och 7 och R24 punkt 2 (T146, T061).
 
-`tests/infra/ci/ci.tftest.hcl` prövar att varje roll ges där den ska, men ett prov i `tofu test`
-ser bara de resurser det nämner. Det här provet läser `infra/ci/*.tf` som text och
-kontrollerar att inga andra roller än de fyra står i modulen: `roles/iam.workloadIdentityUser`
-för den federerade identiteten på kontot, `roles/storage.objectAdmin` på state-bucketen och
-`roles/iam.serviceAccountViewer` och `roles/serviceusage.serviceUsageConsumer` på projektet.
-Det visar också att sökningen hittar en roll i en påhittad modul.
+R15 är den i 001-arbetssatt och R24 den i 002-sortering. `tests/infra/ci/ci.tftest.hcl` prövar
+att varje roll ges där den ska, och att `roles/logging.viewer` bara ges i test, men ett prov i
+`tofu test` ser bara de resurser det nämner. Det här provet läser `infra/ci/*.tf` som text och
+kontrollerar att inga andra roller än de beslutade i `ROLLERNA` står i modulen. Det visar också
+att sökningen hittar en roll i en påhittad modul.
 """
 
 import re
@@ -22,6 +21,10 @@ ROLLERNA = {
     "roles/storage.objectAdmin",
     "roles/iam.serviceAccountViewer",
     "roles/serviceusage.serviceUsageConsumer",
+    "roles/run.developer",
+    "roles/artifactregistry.writer",
+    "roles/iam.serviceAccountUser",
+    "roles/logging.viewer",
 }
 
 
@@ -37,11 +40,11 @@ def test_modulen_infra_ci_finns() -> None:
     assert _modulens_filer(REPOT), f"{MODULEN} har inga .tf-filer (R15 punkt 2)"
 
 
-def test_kontot_far_bara_rollerna_i_r15() -> None:
+def test_kontot_far_bara_rollerna_i_r15_och_r24() -> None:
     rollerna = _rollerna_i_modulen(REPOT)
     assert rollerna == ROLLERNA, (
         f"{MODULEN} har rollerna {sorted(rollerna)}, men bara {sorted(ROLLERNA)} är beslutade "
-        "(R15 punkt 4 och 7)"
+        "(R15 punkt 4 och 7, R24 punkt 2)"
     )
 
 
