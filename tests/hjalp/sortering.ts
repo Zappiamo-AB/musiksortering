@@ -47,7 +47,7 @@ export const PLATSEN: Sorteringsplats = {
 /** Taggarna i US1 scenario 1, med fälten som testet ändrar. */
 export const taggarna = (andrade: Partial<Taggar> = {}): Taggar => ({
   genrer: ["House"],
-  artist: "Ture Turbot",
+  artister: ["Ture Turbot"],
   titel: "Natt i Linköping",
   ...andrade,
 });

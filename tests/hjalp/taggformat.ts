@@ -6,7 +6,8 @@
 /** Taggarna som sorteringen behöver. Ett fält som utelämnas finns inte i filen. */
 export interface Taggfalten {
   readonly genre?: string;
-  readonly artist?: string;
+  /** Flera värden skrivs på taggformatets eget sätt. */
+  readonly artist?: string | readonly string[];
   readonly titel?: string;
 }
 
@@ -24,10 +25,10 @@ const OMSLAG = Buffer.concat([
 
 type Faltnamnen = Readonly<Record<keyof Taggfalten, string>>;
 
-/** Ett textfält med taggformatets eget namn. */
+/** Ett textfält med taggformatets eget namn och dess värden. */
 interface Textfaltet {
   readonly namn: string;
-  readonly text: string;
+  readonly texter: readonly string[];
 }
 
 /** Fälten i filen: taggarna som finns, och de två som sorteringen inte använder. */
@@ -38,7 +39,7 @@ const textfalten = (
 ): Textfaltet[] => [
   ...(["titel", "artist", "genre"] as const).flatMap((falt) => {
     const text = falten[falt];
-    return text === undefined ? [] : [{ namn: namnen[falt], text }];
+    return text === undefined ? [] : [{ namn: namnen[falt], texter: [text].flat() }];
   }),
   ...ovriga,
 ];
@@ -55,39 +56,51 @@ export const uint32LE = (tal: number): Buffer => {
   return byten;
 };
 
-// ID3v2.3: MP3, AAC, AIFF och WAV.
+// ID3v2.3, och 2.4 när testet begär det: MP3, AAC, AIFF och WAV.
+
+/** Versionerna av ID3v2. I 2.4 har en textram flera värden, och ramens storlek är synksäker. */
+export type Id3version = 3 | 4;
 
 const utf16 = (text: string): Buffer =>
   Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
 
-const id3Ram = (id: string, ...delar: readonly Buffer[]): Buffer => {
-  const innehall = Buffer.concat(delar);
-  return Buffer.concat([
-    Buffer.from(id, "latin1"),
-    uint32BE(innehall.length),
-    Buffer.alloc(2),
-    innehall,
-  ]);
-};
+/** Storleken har sju bitar per byte, i huvudet och i ramarna i 2.4. */
+const synksaker = (tal: number): Buffer =>
+  Buffer.from([21, 14, 7, 0].map((bitar) => (tal >> bitar) & 0x7f));
+
+type Rambyggaren = (id: string, ...delar: readonly Buffer[]) => Buffer;
+
+const id3Ramar =
+  (version: Id3version): Rambyggaren =>
+  (id, ...delar) => {
+    const innehall = Buffer.concat(delar);
+    const storleken = version === 4 ? synksaker : uint32BE;
+    return Buffer.concat([
+      Buffer.from(id, "latin1"),
+      storleken(innehall.length),
+      Buffer.alloc(2),
+      innehall,
+    ]);
+  };
 
 const UTF16 = Buffer.from([1]);
 const LATIN1 = Buffer.from([0]);
 
-const id3Textram = ({ namn, text }: Textfaltet): Buffer => id3Ram(namn, UTF16, utf16(text));
-
-/** Storleken i huvudet har sju bitar per byte. */
-const synksaker = (tal: number): Buffer =>
-  Buffer.from([21, 14, 7, 0].map((bitar) => (tal >> bitar) & 0x7f));
-
-export const id3v2 = (falten: Taggfalten): Buffer => {
+export const id3v2 = (falten: Taggfalten, version: Id3version = 3): Buffer => {
+  const id3Ram = id3Ramar(version);
   const ramarna = Buffer.concat([
     ...textfalten(falten, { titel: "TIT2", artist: "TPE1", genre: "TCON" }, [
-      { namn: "TENC", text: OVRIGA_FALT.kodadAv },
-    ]).map(id3Textram),
+      { namn: "TENC", texter: [OVRIGA_FALT.kodadAv] },
+    ]).map(({ namn, texter }) => id3Ram(namn, UTF16, utf16(texter.join("\0")))),
     id3Ram("COMM", UTF16, Buffer.from("swe", "latin1"), utf16("\0"), utf16(OVRIGA_FALT.kommentar)),
     id3Ram("APIC", LATIN1, Buffer.from("image/png\0\x03\0", "latin1"), OMSLAG),
   ]);
-  return Buffer.concat([Buffer.from("ID3\x03\0\0", "latin1"), synksaker(ramarna.length), ramarna]);
+  return Buffer.concat([
+    Buffer.from("ID3", "latin1"),
+    Buffer.from([version, 0, 0]),
+    synksaker(ramarna.length),
+    ramarna,
+  ]);
 };
 
 // ID3v1: de sista 128 byten i en fil.
@@ -100,7 +113,7 @@ export const id3v1 = ({ genre = "", artist = "", titel = "" }: Taggfalten): Buff
   const taggen = Buffer.alloc(128);
   taggen.write("TAG", 0, "latin1");
   taggen.write(titel, 3, 30, "latin1");
-  taggen.write(artist, 33, 30, "latin1");
+  taggen.write([artist].flat().join("/"), 33, 30, "latin1");
   taggen.writeUInt8(ID3V1_GENRER[genre] ?? ID3V1_INGEN_GENRE, 127);
   return taggen;
 };
@@ -113,7 +126,7 @@ const medLangden = (innehall: Buffer): Buffer =>
 /** Ogg bär omslagsbilden som en kommentar, och FLAC som ett eget block. */
 export const bildkommentar = (): Textfaltet => ({
   namn: "METADATA_BLOCK_PICTURE",
-  text: flacbild().toString("base64"),
+  texter: [flacbild().toString("base64")],
 });
 
 export const vorbiskommentarer = (
@@ -121,10 +134,12 @@ export const vorbiskommentarer = (
   ovriga: readonly Textfaltet[] = [],
 ): Buffer => {
   const kommentarerna = textfalten(falten, { titel: "TITLE", artist: "ARTIST", genre: "GENRE" }, [
-    { namn: "COMMENT", text: OVRIGA_FALT.kommentar },
-    { namn: "ENCODEDBY", text: OVRIGA_FALT.kodadAv },
+    { namn: "COMMENT", texter: [OVRIGA_FALT.kommentar] },
+    { namn: "ENCODEDBY", texter: [OVRIGA_FALT.kodadAv] },
     ...ovriga,
-  ]).map(({ namn, text }) => medLangden(Buffer.from(`${namn}=${text}`, "utf8")));
+  ]).flatMap(({ namn, texter }) =>
+    texter.map((text) => medLangden(Buffer.from(`${namn}=${text}`, "utf8"))),
+  );
   return Buffer.concat([
     medLangden(Buffer.from("tyst", "utf8")),
     uint32LE(kommentarerna.length),
@@ -158,9 +173,9 @@ export const riffstycke = (id: string, innehall: Buffer): Buffer =>
 
 export const riffInfo = (falten: Taggfalten): Buffer => {
   const styckena = textfalten(falten, { titel: "INAM", artist: "IART", genre: "IGNR" }, [
-    { namn: "ICMT", text: OVRIGA_FALT.kommentar },
-    { namn: "ISFT", text: OVRIGA_FALT.kodadAv },
-  ]).map(({ namn, text }) => riffstycke(namn, Buffer.from(`${text}\0`, "utf8")));
+    { namn: "ICMT", texter: [OVRIGA_FALT.kommentar] },
+    { namn: "ISFT", texter: [OVRIGA_FALT.kodadAv] },
+  ]).map(({ namn, texter }) => riffstycke(namn, Buffer.from(`${texter.join("/")}\0`, "utf8")));
   return riffstycke("LIST", Buffer.concat([Buffer.from("INFO", "latin1"), ...styckena]));
 };
 
@@ -181,8 +196,10 @@ const ilstVarde = (typ: number, vardet: Buffer): Buffer =>
 export const ilst = (falten: Taggfalten): Buffer => {
   const namnen = { titel: "\u00a9nam", artist: "\u00a9ART", genre: "\u00a9gen" };
   const texterna = textfalten(falten, namnen, [
-    { namn: "\u00a9cmt", text: OVRIGA_FALT.kommentar },
-    { namn: "\u00a9too", text: OVRIGA_FALT.kodadAv },
-  ]).map(({ namn, text }) => atom(namn, ilstVarde(ILST_TEXT, Buffer.from(text, "utf8"))));
+    { namn: "\u00a9cmt", texter: [OVRIGA_FALT.kommentar] },
+    { namn: "\u00a9too", texter: [OVRIGA_FALT.kodadAv] },
+  ]).map(({ namn, texter }) =>
+    atom(namn, ...texter.map((text) => ilstVarde(ILST_TEXT, Buffer.from(text, "utf8")))),
+  );
   return atom("ilst", ...texterna, atom("covr", ilstVarde(ILST_PNG, OMSLAG)));
 };

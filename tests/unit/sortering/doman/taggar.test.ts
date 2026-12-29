@@ -3,9 +3,9 @@ import { expect, test } from "vitest";
 
 import { gallandeTaggar } from "../../../../src/sortering/doman/taggar.ts";
 
-const EGNA = { genrer: ["House"], artist: "Ture Turbot", titel: "Natt i Linköping" };
-const ANDRA = { genrer: ["Pop"], artist: "Stig Spigg", titel: "Kväll" };
-const TOMMA = { genrer: [], artist: null, titel: null };
+const EGNA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
+const ANDRA = { genrer: ["Pop"], artister: ["Stig Spigg"], titel: "Kväll" };
+const TOMMA = { genrer: [], artister: [], titel: null };
 
 test.each([
   { andelse: "mp3", egen: "id3v2" },
@@ -42,7 +42,7 @@ test("en fil utan taggar saknar alla tre fälten", () => {
 });
 
 test("ett fält med bara blanksteg räknas som saknat", () => {
-  const id3v2 = { genrer: ["  "], artist: " ", titel: "\t" };
+  const id3v2 = { genrer: ["  "], artister: [" ", ""], titel: "\t" };
 
   expect(gallandeTaggar("mp3", { id3v2 })).toEqual(TOMMA);
 });
@@ -51,4 +51,20 @@ test("flera värden i genrefältet behålls i filens ordning, som de står i fil
   const id3v2 = { ...EGNA, genrer: ["house ", "Pop"] };
 
   expect(gallandeTaggar("mp3", { id3v2 }).genrer).toEqual(["house ", "Pop"]);
+});
+
+test.each([
+  {
+    fall: "i filens ordning, som de står i filen",
+    artister: ["Ture Turbot", "Gädda, Gun ", "Stig Spigg"],
+    kvar: ["Ture Turbot", "Gädda, Gun ", "Stig Spigg"],
+  },
+  { fall: "utan tomma värden", artister: ["", "Stig Spigg", " "], kvar: ["Stig Spigg"] },
+  {
+    fall: "utan upprepade värden",
+    artister: ["Ture Turbot", "Stig Spigg", "Ture Turbot"],
+    kvar: ["Ture Turbot", "Stig Spigg"],
+  },
+])("artistvärdena behålls $fall", ({ artister, kvar }) => {
+  expect(gallandeTaggar("flac", { vorbis: { ...EGNA, artister } }).artister).toEqual(kvar);
 });

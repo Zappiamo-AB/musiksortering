@@ -65,7 +65,7 @@ test("en fil som skulle till Manuell hantering får en rad med skälet och näst
 
 test.each([
   { fall: "genre", andrat: { genrer: [] }, vantat: { genre: null } },
-  { fall: "artist", andrat: { artist: null }, vantat: { artist: null } },
+  { fall: "artist", andrat: { artister: [] }, vantat: { artist: null } },
   { fall: "titel", andrat: { titel: null }, vantat: { titel: null } },
 ])("en tagg som saknas är null i raden: $fall", async ({ andrat, vantat }) => {
   const { rader } = await korProvkorningen({
@@ -75,6 +75,25 @@ test.each([
 
   expect(rader.map(({ taggar }) => taggar)).toEqual([
     { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping", ...vantat },
+  ]);
+});
+
+test("flera artistvärden skrivs i raden med kommatecken emellan", async () => {
+  const { rader } = await korProvkorningen({
+    drive: driveMed(ljudfilen("natt")),
+    taggar: { natt: taggarna({ artister: ["Ture Turbot", "Stig Spigg"] }) },
+  });
+
+  expect(rader).toEqual([
+    expect.objectContaining({
+      namnEfter: "Ture Turbot, Stig Spigg - Natt i Linköping.mp3",
+      mappEfter: "Sorterat/House/Ture Turbot",
+      taggar: {
+        genre: "House",
+        artist: "Ture Turbot, Stig Spigg",
+        titel: "Natt i Linköping",
+      },
+    }),
   ]);
 });
 
@@ -149,7 +168,7 @@ test("en fil i Sorterat med mapp och namn i NFD ger en krock med samma låt i NF
     .laggMapp("genren", "House", SORTERAT)
     .laggMapp("artisten", "Björn".normalize("NFD"), "genren");
   const taggar = {
-    kvall: taggarna({ artist: "Björn".normalize("NFC"), titel: "Kväll".normalize("NFC") }),
+    kvall: taggarna({ artister: ["Björn".normalize("NFC")], titel: "Kväll".normalize("NFC") }),
   };
 
   const { rader } = await korProvkorningen({ drive, taggar });
@@ -159,7 +178,7 @@ test("en fil i Sorterat med mapp och namn i NFD ger en krock med samma låt i NF
 
 test("av två filer med samma låt i NFC och NFD får den första platsen och den andra blir en krock", async () => {
   const laten = (kodningen: string) =>
-    taggarna({ artist: "Björn".normalize(kodningen), titel: "Kväll".normalize(kodningen) });
+    taggarna({ artister: ["Björn".normalize(kodningen)], titel: "Kväll".normalize(kodningen) });
 
   const { rader } = await korProvkorningen({
     drive: driveMed(ljudfilen("a"), ljudfilen("b")),

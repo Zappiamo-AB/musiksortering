@@ -15,6 +15,7 @@ import {
   uint32BE,
   uint32LE,
   vorbiskommentarer,
+  type Id3version,
   type Taggfalten,
 } from "./taggformat.ts";
 
@@ -24,6 +25,8 @@ export type Ljudformat = "mp3" | "flac" | "m4a" | "aac" | "aiff" | "wav" | "ogg"
 export interface Ljudfilen {
   /** Formatets egen tagg (R17 punkt 2). Utelämnad saknar filen den helt. */
   readonly egen?: Taggfalten;
+  /** Versionen av ID3v2 i MP3. Utelämnad är den 2.3. */
+  readonly id3version?: Id3version;
   /** ID3v1 sist i filen. */
   readonly id3v1?: Taggfalten;
   /** RIFF INFO. Finns bara i WAV. */
@@ -53,8 +56,11 @@ const uint16LE = (tal: number): Buffer => Buffer.from([tal & 0xff, tal >> 8]);
 /** MPEG 1 Layer III, 128 kbit/s, 44,1 kHz och en kanal. En ram är 417 byte. */
 const MP3_RAM = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0xc4]), Buffer.alloc(413)]);
 
-const mp3: Byggaren = ({ egen }, ljudbyte) =>
-  Buffer.concat([omDenFinns(egen, id3v2), upprepad(MP3_RAM, ljudbyte)]);
+const mp3: Byggaren = ({ egen, id3version }, ljudbyte) =>
+  Buffer.concat([
+    omDenFinns(egen, (falten) => id3v2(falten, id3version)),
+    upprepad(MP3_RAM, ljudbyte),
+  ]);
 
 /** AAC LC i ADTS, 44,1 kHz och två kanaler. En ram är 256 byte. */
 const AAC_RAM = Buffer.concat([
@@ -63,7 +69,7 @@ const AAC_RAM = Buffer.concat([
 ]);
 
 const aac: Byggaren = ({ egen }, ljudbyte) =>
-  Buffer.concat([omDenFinns(egen, id3v2), upprepad(AAC_RAM, ljudbyte)]);
+  Buffer.concat([omDenFinns(egen, (falten) => id3v2(falten)), upprepad(AAC_RAM, ljudbyte)]);
 
 /** PCM, en kanal och 16 bitar. Taggarna ligger efter ljudet. */
 const wav: Byggaren = ({ egen, riffInfo: info }, ljudbyte) => {

@@ -41,3 +41,17 @@ test("en fil kan ha ID3v1 och ID3v2 som säger olika", async () => {
   expect(native["ID3v2.3"]).toContainEqual({ id: "TCON", value: "House" });
   expect(native["ID3v1"]).toContainEqual({ id: "genre", value: "Pop" });
 });
+
+test.each([
+  { format: "flac", id3version: 3 },
+  { format: "ogg", id3version: 3 },
+  { format: "m4a", id3version: 3 },
+  { format: "mp3", id3version: 4 },
+] as const)("den påhittade filen i $format kan ha flera artistvärden", async (fallet) => {
+  const artist = ["Ture Turbot", "Stig Spigg"];
+  const filen = ljudfil(fallet.format, { ...fallet, egen: { ...TAGGARNA, artist } });
+
+  const { common } = await parseBuffer(filen);
+
+  expect(common).toMatchObject({ artists: artist, title: TAGGARNA.titel });
+});

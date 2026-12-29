@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 
 import { besluta } from "../../../../src/sortering/doman/beslut.ts";
 import { skapaIndex } from "../../../../src/sortering/doman/platsindex.ts";
+import { gallandeTaggar } from "../../../../src/sortering/doman/taggar.ts";
 import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts";
 
 const PLATSEN = "House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
@@ -148,11 +149,11 @@ test("en fil vars taggar inte gick att läsa går inte att tolka", () => {
   expect(beslutet({ taggar: null })).toEqual(manuell("otolkbar", "går inte att tolka"));
 });
 
-const INGA_TAGGAR = { genrer: [], artist: null, titel: null };
+const INGA_TAGGAR = { genrer: [], artister: [], titel: null };
 
 test.each([
   { fall: "genren", taggar: taggarna({ genrer: [] }), text: "genre saknades" },
-  { fall: "artisten", taggar: taggarna({ artist: null }), text: "artist saknades" },
+  { fall: "artisten", taggar: taggarna({ artister: [] }), text: "artist saknades" },
   { fall: "titeln", taggar: taggarna({ titel: null }), text: "titel saknades" },
   { fall: "alla tre", taggar: INGA_TAGGAR, text: "genre saknades" },
   {
@@ -165,15 +166,57 @@ test.each([
 });
 
 test("en artist som ger en tom artistmapp räknas som saknad", () => {
-  const taggar = taggarna({ artist: " feat. Stig Spigg" });
+  const taggar = taggarna({ artister: [" feat. Stig Spigg"] });
 
   expect(beslutet({ taggar })).toEqual(manuell("saknas", "artist saknades"));
 });
 
 test("titeln räknas som saknad när filnamnet inte ryms ens utan den", () => {
-  const taggar = taggarna({ artist: "a".repeat(300) });
+  const taggar = taggarna({ artister: ["a".repeat(300)] });
 
   expect(beslutet({ taggar })).toEqual(manuell("saknas", "titel saknades"));
+});
+
+/** Beslutet för en fil med artistvärdena, så som de står i filens egen tagg. */
+const beslutetMedArtisterna = (...artister: readonly string[]) =>
+  beslutet({ taggar: gallandeTaggar("mp3", { id3v2: taggarna({ artister, titel: "Natt" }) }) });
+
+test.each([
+  {
+    fall: "tre värden",
+    artister: ["Ture Turbot", "Stig Spigg", "Gun Gädda"],
+    artistmapp: "Ture Turbot",
+    namn: "Ture Turbot, Stig Spigg, Gun Gädda - Natt.mp3",
+  },
+  {
+    fall: "ett tomt värde först",
+    artister: [" ", "Stig Spigg", "Ture Turbot"],
+    artistmapp: "Stig Spigg",
+    namn: "Stig Spigg, Ture Turbot - Natt.mp3",
+  },
+  {
+    fall: "ett upprepat värde",
+    artister: ["Ture Turbot", "Stig Spigg", "Ture Turbot"],
+    artistmapp: "Ture Turbot",
+    namn: "Ture Turbot, Stig Spigg - Natt.mp3",
+  },
+])("alla artister ger filnamnet och den första mappen: $fall", (fallet) => {
+  const { artister, artistmapp, namn } = fallet;
+
+  expect(beslutetMedArtisterna(...artister)).toMatchObject({
+    typ: "flytta",
+    plats: { artistmapp, filnamn: { namn } },
+  });
+});
+
+test("artisten saknas när alla artistvärden är tomma", () => {
+  expect(beslutetMedArtisterna("", "  ")).toEqual(manuell("saknas", "artist saknades"));
+});
+
+test("titeln räknas som saknad när artisterna är så många att den inte ryms", () => {
+  const artister = Array.from({ length: 30 }, (_, nummer) => `Artist ${nummer.toString()}`);
+
+  expect(beslutetMedArtisterna(...artister)).toEqual(manuell("saknas", "titel saknades"));
 });
 
 test("en genre utanför listan ger skälet med genretaggen", () => {
@@ -206,7 +249,7 @@ test("genren, artistmappen och filnamnet skrivs i NFC", () => {
   const genrelista = { genrer: [genren.normalize("NFD")], regler: [] };
   const taggar = {
     genrer: [genren.normalize("NFD")],
-    artist: "Björn".normalize("NFD"),
+    artister: ["Björn".normalize("NFD")],
     titel: "Kväll".normalize("NFD"),
   };
 
@@ -230,7 +273,7 @@ test.each(KODNINGARNA)(
       dubbletter: [],
     });
     const taggar = taggarna({
-      artist: "Björn".normalize(iFilen),
+      artister: ["Björn".normalize(iFilen)],
       titel: "Kväll".normalize(iFilen),
     });
 

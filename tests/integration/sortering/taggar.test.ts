@@ -7,9 +7,9 @@ import { ljudfil, LJUDFORMATEN, type Ljudfilen } from "../../hjalp/ljudfiler.ts"
 import { tystWav } from "../../hjalp/roktest.ts";
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
-const LASTA = { genrer: ["House"], artist: "Ture Turbot", titel: "Natt i Linköping" };
+const LASTA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
 const ANDRA = { genre: "Pop", artist: "Stig Spigg", titel: "Kväll" };
-const INGA = { genrer: [], artist: null, titel: null };
+const INGA = { genrer: [], artister: [], titel: null };
 
 const FILENS_ID = "pahittat-id";
 
@@ -122,10 +122,25 @@ test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
 
   expect(await lasTaggarna("natt.mp3", ljudfil("mp3", { egen }))).toEqual({
     genrer: ["R&B/Soul"],
-    artist: "Ture Turbot/Stig Spigg",
+    artister: ["Ture Turbot/Stig Spigg"],
     titel: "Natt/Kväll",
   });
 });
+
+test.each([
+  { taggen: "Vorbis-kommentarerna", format: "flac", id3version: 3 },
+  { taggen: "Vorbis-kommentarerna", format: "ogg", id3version: 3 },
+  { taggen: "ilst", format: "m4a", id3version: 3 },
+  { taggen: "ID3v2.4", format: "mp3", id3version: 4 },
+] as const)(
+  "alla artistvärden i $taggen läses i ordning ($format)",
+  async ({ format, id3version }) => {
+    const artist = ["Ture Turbot", "Stig Spigg", "Gädda, Gun"];
+    const innehall = ljudfil(format, { id3version, egen: { ...TAGGARNA, artist } });
+
+    expect(await lasTaggarna(`natt.${format}`, innehall)).toEqual({ ...LASTA, artister: artist });
+  },
+);
 
 test("en ljudfil utan taggar går att tolka och saknar alla tre fälten", async () => {
   expect(await lasTaggarna("tyst.wav", tystWav())).toEqual(INGA);
