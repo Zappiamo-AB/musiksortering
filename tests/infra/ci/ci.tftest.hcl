@@ -429,23 +429,45 @@ run "registret_sortering_for_docker_i_europe_north2" {
   }
 }
 
-# Antalet policyer med varje åtgärd jämförs också. En begränsning av raderingen till vissa taggar
-# eller paket underkänns. Ett fält som inte är satt är null eller tomt, och tag_state är då ANY.
-run "registret_behaller_de_5_senaste_och_raderar_ovriga_efter_7_dagar" {
+# Reglerna räknas per åtgärd, så att en regel för mycket också underkänns. Ett fält som inte är
+# satt är null eller tomt, och tag_state är då ANY.
+run "registret_har_tva_regler_som_behaller_och_en_som_raderar" {
   assert {
-    condition = jsonencode([
-      for policy in google_artifact_registry_repository.sortering.cleanup_policies :
-      policy.most_recent_versions[*].keep_count if policy.action == "KEEP"
-    ]) == "[[5]]"
-    error_message = "Registret ska ha en policy som behåller de 5 senaste versionerna (R24 punkt 7)."
+    condition = {
+      for atgard in ["KEEP", "DELETE"] : atgard => length([
+        for policy in google_artifact_registry_repository.sortering.cleanup_policies : policy if policy.action == atgard
+      ])
+      } == {
+      KEEP   = 2
+      DELETE = 1
+    }
+    error_message = "Registret ska ha två regler som behåller (de 5 senaste och taggen aktuell) och en som raderar (R24 punkt 7)."
   }
 
   assert {
-    condition = [
+    condition     = length(google_artifact_registry_repository.sortering.cleanup_policies) == 3
+    error_message = "Registret ska inte ha några andra regler (R24 punkt 7)."
+  }
+}
+
+run "registret_behaller_de_5_senaste_och_raderar_ovriga_efter_7_dagar" {
+  assert {
+    condition = jsonencode([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        policy.most_recent_versions[*].keep_count,
+        length(policy.condition),
+        length(flatten([for senaste in policy.most_recent_versions : coalesce(senaste.package_name_prefixes, [])])),
+      ] if policy.action == "KEEP" && length(policy.most_recent_versions) > 0
+    ]) == "[[[5],0,0]]"
+    error_message = "Registret ska ha en regel som behåller de 5 senaste versionerna, utan andra villkor (R24 punkt 7)."
+  }
+
+  assert {
+    condition = jsonencode([
       for policy in google_artifact_registry_repository.sortering.cleanup_policies :
       [for villkor in policy.condition : contains(["7d", "604800s"], villkor.older_than)] if policy.action == "DELETE"
-    ] == [[true]]
-    error_message = "Registret ska ha en policy som raderar versioner äldre än 7 dagar (R24 punkt 7)."
+    ]) == "[[true]]"
+    error_message = "Registret ska ha en regel som raderar versioner äldre än 7 dagar (R24 punkt 7)."
   }
 
   assert {
@@ -457,14 +479,47 @@ run "registret_behaller_de_5_senaste_och_raderar_ovriga_efter_7_dagar" {
           coalesce(villkor.version_name_prefixes, []),
           coalesce(villkor.package_name_prefixes, []),
         )) == 0
-      ]
+      ] if policy.action == "DELETE"
     ]))
-    error_message = "Gallringen ska gälla alla övriga versioner, med och utan tagg (R24 punkt 7)."
+    error_message = "Raderingen ska gälla alla övriga versioner, med och utan tagg (R24 punkt 7)."
   }
 
   assert {
     condition     = google_artifact_registry_repository.sortering.cleanup_policy_dry_run != true
     error_message = "Gallringen ska radera på riktigt, inte bara provköras (R24 punkt 7)."
+  }
+}
+
+# Annars kan en återställning peka jobbet på en container som sedan raderas (R24 punkt 7).
+run "registret_behaller_alltid_versionen_med_taggen_aktuell" {
+  assert {
+    condition = jsonencode([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies :
+      [for villkor in policy.condition : villkor.tag_prefixes] if policy.action == "KEEP" && length(policy.condition) > 0
+    ]) == "[[[\"aktuell\"]]]"
+    error_message = "Registret ska ha en regel som behåller versioner med taggen aktuell, och bara den taggen (R24 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        for villkor in policy.condition :
+        villkor.tag_state == "TAGGED" && length(concat(
+          coalesce(villkor.version_name_prefixes, []),
+          coalesce(villkor.package_name_prefixes, []),
+        )) == 0
+      ] if policy.action == "KEEP"
+    ]))
+    error_message = "Regeln för aktuell ska gälla versioner med tagg, utan andra begränsningar (R24 punkt 7)."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for policy in google_artifact_registry_repository.sortering.cleanup_policies : [
+        for villkor in policy.condition : villkor.older_than == null && villkor.newer_than == null
+      ] if policy.action == "KEEP"
+    ]))
+    error_message = "Regeln för aktuell ska inte ha någon tidsgräns (R24 punkt 7)."
   }
 }
 
