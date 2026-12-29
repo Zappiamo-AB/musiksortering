@@ -188,3 +188,14 @@ run "en_tom_container_underkanns" {
 
   expect_failures = [var.container]
 }
+
+# En tagg kan flyttas till ett annat innehåll, så jobbet får containern med dess digest (R24 punkt 6).
+run "en_container_utan_digest_underkanns" {
+  command = plan
+
+  variables {
+    container = "europe-north2-docker.pkg.dev/exempel-test/sortering/sortering:exempel"
+  }
+
+  expect_failures = [var.container]
+}
