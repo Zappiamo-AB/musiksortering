@@ -268,7 +268,7 @@ blir klara i PR D.
 
 ### Molnet, dokumentationen och prod
 
-- [ ] T096 [US4] Kontrollerat i testmiljön och skrivet i R16 och R19: etikettvärdena för
+- [X] T096 [US4] Kontrollerat i testmiljön och skrivet i R16 och R19: etikettvärdena för
       `result` (R19 *Inte kontrollerat*) och de tre punkterna i R16 *Inte kontrollerat*
       (huvudagenten)
 - [ ] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
