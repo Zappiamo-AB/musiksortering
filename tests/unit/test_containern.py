@@ -1,4 +1,4 @@
-"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153).
+"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153, T084).
 
 `Dockerfile` prövas som text mot R22 punkt 4 och kommandot i
 `specs/002-sortering/contracts/jobbet.md`. Ägaren startar en provkörning med `--args=--prov`, och
@@ -9,6 +9,9 @@ Steget i `ci.yml` körs på riktigt med en påhittad `docker` först i PATH. Den
 argument i en fil och avslutar `docker run` med den slutkod som provet väljer. Då syns det att
 steget fallerar när containern gör det, och att inget publiceras.
 
+`.dockerignore` prövas utan docker, med reglerna i `tests/hjalp/dockerignore.py`: bara det som
+`Dockerfile` kopierar når bygget, också när repot får nya filer.
+
 `dependabot.yml` bevakar basbilden med samma inställningar som `github-actions`.
 """
 
@@ -17,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -25,8 +29,13 @@ import yaml
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from dockerignore import utesluts
+
 KOMMANDOT = ["node", "src/ingangar/jobb.ts"]
 LAST_BASBILD = re.compile(r"node:24-slim@sha256:[0-9a-f]{64}")
+KONFIGURATIONEN = "config/sortering"
 # Paketfilerna som npm ci läser, och det som R22 punkt 4 säger att containern innehåller.
 FAR_KOPIERAS = {"package.json", "package-lock.json", "src", "config/sortering"}
 # Sekunder. Steget kör bara den påhittade docker.
@@ -71,11 +80,28 @@ def test_containern_installerar_de_lasta_paketen_utan_utvecklingsberoenden() -> 
     assert all("npm ci --omit=dev" in rad for rad in installationerna), installationerna
 
 
+def _kopieringarna() -> list[str]:
+    """Varje `COPY` ur repot."""
+    return [rad for rad in _instruktionerna("COPY") if "--from=" not in rad]
+
+
+def _kopierade() -> set[str]:
+    return {kalla for rad in _kopieringarna() for kalla in _kallorna(rad)}
+
+
 def test_containern_innehaller_src_och_inget_utover_det_som_jobbet_behover() -> None:
-    fran_repot = [rad for rad in _instruktionerna("COPY") if "--from=" not in rad]
-    kallorna = {kalla for rad in fran_repot for kalla in _kallorna(rad)}
+    kallorna = _kopierade()
     assert "src" in kallorna
     assert kallorna <= FAR_KOPIERAS
+
+
+def test_containern_har_konfigurationen_pa_samma_plats_som_i_repot() -> None:
+    malen = [
+        rad.split()[-1].removeprefix("./").rstrip("/")
+        for rad in _kopieringarna()
+        if KONFIGURATIONEN in _kallorna(rad)
+    ]
+    assert malen == [KONFIGURATIONEN], "Dockerfile kopierar inte config/sortering/ (T084)"
 
 
 def test_containern_kor_kommandot_sa_att_prov_gar_att_lagga_till() -> None:
@@ -85,6 +111,87 @@ def test_containern_kor_kommandot_sa_att_prov_gar_att_lagga_till() -> None:
 
 def test_containern_kor_som_anvandaren_node_utan_root() -> None:
     assert _instruktionerna("USER")[-1:] == ["node"]
+
+
+# --- .dockerignore (T084) ----------------------------------------------------------------
+
+# Påhittade filer som läggs till senare, i och utanför det som containern innehåller.
+NYA_I_CONTAINERN = ["src/sortering/doman/ny.ts", "config/sortering/ny.json"]
+NYA_UTANFOR = [
+    ".env",
+    "ny.txt",
+    "nyckel.json",
+    "package.json.bak",
+    "src.txt",
+    "config/ny.json",
+    "config/sortering.json",
+    "docs/src/ny.md",
+    "infra/sortering/test.tfvars",
+    "node_modules/paket/index.js",
+    "ny/katalog/fil.txt",
+    "tests/config/sortering/genrer.json",
+]
+
+
+def _dockerignore() -> str:
+    fil = REPOT / ".dockerignore"
+    assert fil.is_file(), ".dockerignore saknas (T084)"
+    return fil.read_text(encoding="utf-8")
+
+
+def _repots_filer() -> list[str]:
+    """Repots filer som git känner till eller inte ignorerar."""
+    return subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=REPOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.splitlines()
+
+
+def _kopieras(fil: str) -> bool:
+    return any(fil == kalla or fil.startswith(f"{kalla}/") for kalla in _kopierade())
+
+
+def test_dockerignore_slapper_bara_fram_det_som_dockerfile_kopierar() -> None:
+    regler = _dockerignore()
+    filerna = _repots_filer()
+    framslappta = [fil for fil in filerna if not utesluts(regler, fil)]
+    assert framslappta == [fil for fil in filerna if _kopieras(fil)]
+
+
+@pytest.mark.parametrize("fil", NYA_UTANFOR)
+def test_dockerignore_utesluter_en_ny_fil_utanfor_containern(fil: str) -> None:
+    assert utesluts(_dockerignore(), fil)
+
+
+@pytest.mark.parametrize("fil", NYA_I_CONTAINERN)
+def test_dockerignore_slapper_fram_en_ny_fil_i_det_som_kopieras(fil: str) -> None:
+    assert not utesluts(_dockerignore(), fil)
+
+
+@pytest.mark.parametrize(
+    ("regler", "fil", "utesluten"),
+    [
+        ("", "a.txt", False),
+        ("# a.txt", "a.txt", False),
+        ("a", "a/b/c.txt", True),
+        ("a", "b/a", False),
+        ("/a/", "a/b.txt", True),
+        ("*", ".env", True),
+        ("*.txt", "a/b.txt", False),
+        ("**/*.txt", "a/b.txt", True),
+        ("**/*.txt", "b.txt", True),
+        ("*\n!a/b", "a/b/c.txt", False),
+        ("*\n!a/b", "a/c.txt", True),
+        ("!a\n*", "a", True),
+    ],
+)
+def test_provets_lasning_av_dockerignore_foljer_dockers_regler(
+    regler: str, fil: str, utesluten: bool
+) -> None:
+    assert utesluts(regler, fil) == utesluten
 
 
 # --- Basbilden i dependabot.yml (T152) ---------------------------------------------------

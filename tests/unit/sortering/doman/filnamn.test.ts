@@ -72,8 +72,19 @@ test.each([
   expect(namnet({ titel })).toBe(`Ture Turbot - ${kvar}.mp3`);
 });
 
-test("ett namn som inte ryms ens utan titeln ger inget filnamn", () => {
-  expect(skapaFilnamn({ ...LATEN, artist: "a".repeat(300) })).toBeNull();
+// " - " och ".mp3" är 7 byte, så en artist på 248 byte lämnar ingen plats till titeln.
+test.each([
+  { fall: "namnet inte ryms ens utan titeln", artist: "a".repeat(300), titel: "Natt" },
+  { fall: "namnet ryms först utan titeln", artist: "a".repeat(248), titel: "Natt" },
+  { fall: "titelns första tecken inte ryms", artist: "a".repeat(247), titel: "Ö" },
+])("det blir inget filnamn när $fall", ({ artist, titel }) => {
+  expect(skapaFilnamn({ ...LATEN, artist, titel })).toBeNull();
+});
+
+test("en titel som kortas till ett enda tecken ger ett filnamn", () => {
+  const artist = "a".repeat(247);
+
+  expect(namnet({ artist, titel: "Natt" })).toBe(`${artist} - N.mp3`);
 });
 
 test.each([
