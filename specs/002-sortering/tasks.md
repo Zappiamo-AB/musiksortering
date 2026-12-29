@@ -54,7 +54,7 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       och skriver driftposterna för start och slut i formatet i `contracts/revisionslogg.md`,
       avsnitten *Gemensamma fält* och *Driftposter*, också med `--prov`. Integrationstest i
       `tests/integration/sortering/logg.test.ts` för driftposterna i adaptern `logg.ts`
-- [ ] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
+- [X] T061 [P] Prov i `tests/infra/sortering/` med `tofu test` och mockad provider: jobbets
       region, resurser och tidsgräns (R15 punkt 2 och 3), att jobbet kör som tjänstekontot
       från #15 (T139, R14 punkt 1), skyddet mot borttagning (R24 punkt 3),
       miljövariablerna i `contracts/konfiguration.md:70-80` från variabler där ett tomt värde
@@ -67,10 +67,10 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 - [X] T063 `src/ingangar/jobb.ts` som bara skriver driftposterna genom
       `src/sortering/adaptrar/logg.ts` (`plan.md`, *Source Code*) och avslutas med kod 0, och
       `Dockerfile` enligt R22 punkt 4 (`contracts/jobbet.md:5-7`)
-- [ ] T064 Jobbet i rotmodulen `infra/sortering/`, som T140 skapade med tjänstekontot, låsta
+- [X] T064 Jobbet i rotmodulen `infra/sortering/`, som T140 skapade med tjänstekontot, låsta
       versioner och exempelfilerna, och registret, API:erna och rollerna i `infra/ci/`
       (R19 punkt 5, R14 punkt 1, R24 punkt 1–4 och 7) (huvudagenten)
-- [ ] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
+- [X] T065 Driftsättningen i `.github/workflows/`: containern byggs och läggs i registret,
       `tofu apply` för test och sedan prod efter merge med OIDC från #16, och röktestet från #17
       startar också jobbet och kräver slutkod 0 och driftposterna
       (R22 punkt 4 och 7, R23 punkt 1, R24 punkt 5, 6 och 8). Proven skrivs först: bygget utan
@@ -87,13 +87,13 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
       "Röktest i testmiljön genom hela kedjan" i `docs/uppstartschecklista.md` bockas av när
       röktestet har kört jobbet (R23 punkt 1). I samma PR loggas en körning av jobbet i prod med
       slutkod 0, efter ägarens ja (R24 punkt 9) (huvudagenten)
-- [ ] T165 Engångsstegen före mergen av PR B, efter ägarens ja, i `docs/drift.md` med datum och
+- [X] T165 Engångsstegen före mergen av PR B, efter ägarens ja, i `docs/drift.md` med datum och
       vem, utan id: `tofu apply` för `infra/ci/` i test och sedan prod, och miljöhemligheten
       `DELAD_ENHET` i `prod` (R24 punkt 10) (huvudagenten)
-- [ ] T164 `contracts/konfiguration.md:70` och R20 punkt 4 rättade: i CI kommer jobbets
+- [X] T164 `contracts/konfiguration.md:70` och R20 punkt 4 rättade: i CI kommer jobbets
       miljövärden från miljöhemligheter, inte från ignorerade filer (R15 punkt 6 i
       001-arbetssatt). Görs före T061 (huvudagenten)
-- [ ] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
+- [X] T067 Engångsstegen för testmiljöns delade enhet i `docs/drift.md`: mapparna i
       `contracts/jobbet.md:27-41`, med datum och vem, utan id, och utfallet av röktestets första
       körning från #17 (R23 punkt 9) (plan.md, *Ändringar i verktygen*) (huvudagenten)
 - [X] T152 Ett steg i `.github/workflows/ci.yml` som bygger containern ur `Dockerfile` och kör
