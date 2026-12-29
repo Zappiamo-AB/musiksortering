@@ -92,6 +92,10 @@ anrop gör att skyddet inte hänger på att koden minns det.
 En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen i `createdTime` och
 det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
 
+**Scopet**: provkörningen begär bara `drive.readonly`. Listningen av enheten fungerar med det inne
+i jobbet i test (2026-12-30). Byteintervallen är inte provade med det scopet, eftersom testenheten
+saknade en fil att läsa. Körningen som flyttar filer behöver `drive` (PR D).
+
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
 väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.

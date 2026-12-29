@@ -68,5 +68,22 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 | `@tokenizer/range` | 1.0.1. Klienten ska ha `getResponse(method, range)` och `abort()`, `getHeadInfo()` är valfri. Den måste ange filens storlek | github.com/Borewit/tokenizer-range, npm |
 | Versioner | `music-metadata` 13.9.0, `strtok3` 10.11.0 | npm 2026-12-26 |
 
-**Inte kontrollerat**: exakt hur `parseFromTokenizer` tar emot tokenizern från
-`@tokenizer/range` i version 13.9.0. Det prövas i första skivan med påhittade filer.
+**Kontrollerat med påhittade filer** (T077, T097, 2026-12-29), `music-metadata` 13.9.0 och
+`@tokenizer/range` 1.0.1:
+
+- `parseFromTokenizer` tar emot tokenizern från `@tokenizer/range` direkt, när klientens
+  `getHeadInfo` ger filens storlek.
+- Av en fil på 20 MB lästes 1,5–33 kB, utom i Ogg där det blev ungefär 1,2 MB. Adaptern läser
+  minst 64 KiB per anrop, för att anropen till Drive ska bli få.
+- Biblioteket delar som förval artisten på `/` i ID3v2.3. Adaptern stänger av det med
+  `id3v23Separator: ""`.
+- Biblioteket kan svälja ett läsfel och svara med det det hann läsa (sett i M4A). Adaptern minns
+  därför felet från Drive och kastar det efteråt, så att ett avbrott inte blir "genre saknades".
+- Text med ändelsen `.mp3` kan ge ett svar utan `container` i stället för ett fel. Det räknas som
+  "går inte att tolka", liksom en tom fil.
+
+**Val i koden**: `.m4a` och `.aac` godtas för både MP4 och rå AAC, eftersom specen räknar dem som
+ett ljudformat. Har en tagg flera artist- eller titelvärden gäller det första.
+
+**Inte kontrollerat**: ljudfiler från riktiga program. Provkörningen i prod visar hur många som
+inte går att tolka.
