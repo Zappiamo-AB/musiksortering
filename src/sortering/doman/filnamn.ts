@@ -9,7 +9,8 @@ export interface Filnamn {
 
 /** Det som platsen byggs av, utöver genren. */
 export interface Laten {
-  readonly artist: string;
+  /** Alla artistvärden i taggen, i ordning. */
+  readonly artister: readonly string[];
   readonly titel: string;
   /** Utan punkt och med gemener. */
   readonly andelse: string;
@@ -22,11 +23,12 @@ export const andelsenUr = (namn: string): string => {
 };
 
 /**
- * `<artist> - <titel>.<ändelse>`. Ett för långt namn kortas i titeln. Blir inget kvar av titeln
- * finns inget filnamn, och svaret är null.
+ * `<artist> - <titel>.<ändelse>`, med alla artister och kommatecken emellan (FR-014). Ett för långt
+ * namn kortas i titeln. Blir inget kvar av titeln finns inget filnamn, och svaret är null.
  */
-export const skapaFilnamn = ({ artist, titel, andelse }: Laten): Filnamn | null => {
-  const inledningen = utanOtillatnaTecken(`${artist.trim()} - `);
+export const skapaFilnamn = ({ artister, titel, andelse }: Laten): Filnamn | null => {
+  const artisterna = artister.map((artist) => artist.trim()).join(", ");
+  const inledningen = utanOtillatnaTecken(`${artisterna} - `);
   const avslutningen = `.${andelse}`;
   const plats = NAMNETS_GRANS - langden(inledningen) - langden(avslutningen);
   const titeln = kortad(utanOtillatnaTecken(titel.trim()), plats);

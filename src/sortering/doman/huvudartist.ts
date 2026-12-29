@@ -1,4 +1,4 @@
-// Huvudartisten ur artistfältet (R17 punkt 5 i specs/002-sortering, FR-014).
+// Huvudartisten ur det första artistvärdet (R17 punkt 5 i specs/002-sortering, FR-014).
 
 export interface Huvudartist {
   readonly namn: string;

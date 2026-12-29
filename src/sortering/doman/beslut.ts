@@ -2,14 +2,13 @@
 // specs/002-sortering/data-model.md, avsnittet Beslut.
 import { andelsenUr } from "./filnamn.ts";
 import { matchaGenre } from "./genre.ts";
-import { huvudartisten } from "./huvudartist.ts";
 import type { Genrelista, Installningar, Konfiguration } from "./konfiguration.ts";
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
 import { INTE_LJUD, krockMed, okandGenre, OTOLKBAR, saknas, type Skal } from "./skal.ts";
 import {
+  artistmappenFor,
   nyckeln,
-  skapaArtistmapp,
   skapaSorteringsplats,
   type Sorteringsplats,
 } from "./sorteringsplats.ts";
@@ -70,20 +69,20 @@ export const behoverTaggar = (fil: Musikfil, installningar: Installningar, nu: D
 
 interface FullstandigaTaggar {
   readonly genretagg: string;
-  readonly artist: string;
+  readonly artister: readonly string[];
   readonly titel: string;
 }
 
 /** Taggarna när alla tre finns, annars skälet för den första som saknas. */
-const fullstandiga = ({ genrer, artist, titel }: Taggar): FullstandigaTaggar | Skal => {
+const fullstandiga = ({ genrer, artister, titel }: Taggar): FullstandigaTaggar | Skal => {
   const [genretagg] = genrer;
   if (genretagg === undefined) {
     return saknas("genre");
   }
-  if (artist === null || skapaArtistmapp(huvudartisten(artist)) === "") {
+  if (artistmappenFor(artister) === "") {
     return saknas("artist");
   }
-  return titel === null ? saknas("titel") : { genretagg, artist, titel };
+  return titel === null ? saknas("titel") : { genretagg, artister, titel };
 };
 
 /** Platsen som taggarna ger, eller skälet till att det inte finns någon. */
@@ -96,12 +95,12 @@ const platsenUr = (
   if ("typ" in taggarna) {
     return taggarna;
   }
-  const { genretagg, artist, titel } = taggarna;
+  const { genretagg, artister, titel } = taggarna;
   const genre = matchaGenre(genretagg, genrelista.genrer);
   if (genre === null) {
     return okandGenre(genretagg);
   }
-  return skapaSorteringsplats(genre, { artist, titel, andelse }) ?? saknas("titel");
+  return skapaSorteringsplats(genre, { artister, titel, andelse }) ?? saknas("titel");
 };
 
 export const besluta = ({ fil, taggar, index, konfiguration, nu }: Underlag): Beslut => {

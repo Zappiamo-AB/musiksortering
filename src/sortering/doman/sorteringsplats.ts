@@ -13,12 +13,14 @@ export interface Sorteringsplats {
 /** Artistens mapp, eller en tom text när inget blir kvar av namnet. */
 export const skapaArtistmapp = (huvudartist: Huvudartist): string => mappnamnet(huvudartist.namn);
 
+/** Mappen för låtens artister: den första avgör, och utan artist är texten tom (FR-014). */
+export const artistmappenFor = (artister: readonly string[]): string =>
+  skapaArtistmapp(huvudartisten(artister[0] ?? ""));
+
 /** Platsen, eller null när låten inte kan få ett filnamn med titel. */
 export const skapaSorteringsplats = (genre: Genre, laten: Laten): Sorteringsplats | null => {
   const filnamn = skapaFilnamn(laten);
-  return filnamn === null
-    ? null
-    : { genre, artistmapp: skapaArtistmapp(huvudartisten(laten.artist)), filnamn };
+  return filnamn === null ? null : { genre, artistmapp: artistmappenFor(laten.artister), filnamn };
 };
 
 /** Platsens text, som är nyckeln i indexet: `<genre>/<artistmapp>/<filnamn>`. */

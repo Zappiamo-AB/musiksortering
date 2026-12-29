@@ -58,7 +58,7 @@ export const paborjadRad = (
       : {
           taggar: {
             genre: taggar.genrer[0] ?? null,
-            artist: taggar.artist,
+            artist: taggar.artister.length === 0 ? null : taggar.artister.join(", "),
             titel: taggar.titel,
           },
         }),

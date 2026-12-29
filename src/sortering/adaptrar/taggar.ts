@@ -60,7 +60,7 @@ const vardena = (taggarna: readonly ITag[], falt: keyof typeof FALTEN): string[]
 
 const trefalten = (taggarna: readonly ITag[]): Taggar => ({
   genrer: vardena(taggarna, "genre"),
-  artist: vardena(taggarna, "artist")[0] ?? null,
+  artister: vardena(taggarna, "artist"),
   titel: vardena(taggarna, "titel")[0] ?? null,
 });
 
