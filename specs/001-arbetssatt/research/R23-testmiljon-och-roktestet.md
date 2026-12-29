@@ -74,12 +74,11 @@ Underlag, kontrollerat 2026-12-29:
 | Ett rött jobb | "If a job fails or is skipped, all jobs that need it are skipped unless the jobs use a conditional expression that causes the job to continue" | docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax |
 | Artefakter | "People who are signed into GitHub and have read access to a repository can download workflow artifacts" | docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts |
 
-**Inte kontrollerat**:
+**Kontrollerat efter beslutet** (2026-12-29, `docs/drift.md`):
 
-- Att en token med Drive-scopet går att hämta genom den federerade identiteten. R14 punkt 7
-  visade det för `sortering-jobb` med en annan roll. Den första körningen visar det.
-- Vilka scope en token har inne i ett Cloud Run-jobb (R14). Det kräver ett driftsatt jobb och
-  provas efter mergen av PR B (T163 i spec 002), före skiva 1.
+- En token med Drive-scopet går att hämta genom den federerade identiteten. Röktestets första
+  körning visade det.
+- En token inne i jobbet i Cloud Run har scopet för Drive (R14 punkt 2, T163 i spec 002).
 
 **Motivering**: Ett litet röktest nu gör att prod redan före jobbet stoppas när testmiljön,
 inloggningen eller medlemskapet är trasigt, och PR B behöver bara lägga till körningen av jobbet. En egen

@@ -59,7 +59,8 @@ container när det skapas, och containern kräver ett register.
    scopet för Drive. Bara steget `make rok` får dem. Beviset får jobbets utfall och om driftposterna
    fanns, utan körningens namn eller andra id (R23 punkt 7).
 9. **Prod** har inget schema och inget röktest. Att jobbet avslutas med kod 0 där visas med en
-   manuell körning efter mergen och efter ägarens ja, loggad i PR:en för T163.
+   manuell körning efter mergen och efter ägarens ja, loggad i PR:en för T163. Utfört 2026-12-29
+   med slutkod 0 (`docs/drift.md`).
 10. **Ordningen** före mergen, efter ägarens ja: ägaren kör `infra/ci/` i test och sedan prod, och
     lägger in `DELAD_ENHET` i `prod` (T165).
 
@@ -86,17 +87,18 @@ Underlag, kontrollerat 2026-12-29:
 | Skydd mot borttagning | `deletion_protection` är `true` som förval | terraform-provider-google, `cloud_run_v2_job` |
 | Röktestets tid | `make rok` tog 14 sekunder i den första körningen | `driftsatt.yml` efter mergen av #92 |
 
+**Kontrollerat efter beslutet** (den första driftsättningen, mergen av #93, 2026-12-29,
+`docs/drift.md`):
+
+- Tiden räcker: hela jobbet *Röktest i test* tog 43 sekunder, med jobbets körning och driftposterna.
+- Cloud Runs tjänstagent får hämta containern i samma projekt utan en egen rollbindning.
+- Uppladdningen till registret fungerar, och `docker buildx imagetools inspect` svarar
+  `ERROR: <containern>:<taggen>: not found` när taggen saknas, som `driftsatt.yml` förutsätter.
+
 **Inte kontrollerat**:
 
-- Hur lång tid jobbet tar att starta och hur snabbt posterna syns i Cloud Logging. Den första
-  körningen visar det. Räcker inte tiden blir röktestet rött och prod driftsätts inte.
-- Att Cloud Runs tjänstagent får hämta containern i samma projekt utan en egen rollbindning. Rollen
-  `roles/run.serviceAgent` har rätten. Den första körningen visar det.
-- Uppladdningen till registret, och texten när taggen saknas. `driftsatt.yml` laddar bara upp när
-  `docker buildx imagetools inspect` svarar exakt `ERROR: <containern>:<taggen>: not found`. Formen
-  kommer från källkoden till containerd och är bara provad med ett påhittat verktyg. Är den en annan
-  stannar den första driftsättningen i test, i steget *Lägg containern i registret om taggen
-  saknas*, utan att något laddas upp.
+- Att flytta taggen `aktuell` från en version till en annan i registret. Den första driftsättningen
+  satte den bara. Det prövas första gången containerns innehåll ändras, i fas 2.
 
 **Motivering**: Registret i ägarens modul löser ordningen första gången utan ett särskilt
 engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg efter innehållet gör att

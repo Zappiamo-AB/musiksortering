@@ -24,6 +24,8 @@ Skriv aldrig hemligheter här.
 - [x] API:erna för Cloud Run och Artifact Registry, registret `sortering` med gallring och CI:s
       roller för jobbet, registret och röktestet, skapade med OpenTofu i `infra/ci/` i test och
       prod (2026-12-29, R24 punkt 1, 2, 7 och 10 i spec 002, #70)
+- [x] Jobbet `sortering` driftsatt av CI i test och prod, utan schema, och kört med slutkod 0 i
+      båda (2026-12-29, R24 punkt 3, 8 och 9 i spec 002, #70)
 
 Identiteten för CI ändras bara av ägaren, lokalt, i `infra/ci/` (R15 punkt 2). Värdena står i
 de lokala filerna `<miljö>.tfvars` och `<miljö>.backend.hcl`, som skapas ur exempelfilerna och
@@ -110,6 +112,8 @@ rm infra/fakturering/fakturering.tfplan
 - [x] Provet av det förbjudna i testmiljön: test-kontot får skapa, ladda upp, flytta och lägga i
       papperskorgen men inte radera för gott, och ingen nyckel kan skapas (2026-12-28,
       R14 punkt 7, #15)
+- [x] Provet av Drive-scopet inne i det driftsatta jobbet i test: en token från metadataservern når
+      den delade testenheten (2026-12-29, R14 punkt 2, T163 i spec 002, #70)
 - [x] README med texten i `docs/information-till-djs.md` i roten av den delade enheten
       *Musiksortering* (2026-12-28, R10 punkt 9)
 - [ ] En påminnelse till DJ:arna om att läsa README. Skriv datumet i loggen (R10 punkt 9, #79)
@@ -153,3 +157,6 @@ rm infra/fakturering/fakturering.tfplan
 | 2026-12-29 | Röktestets första körning | Claude Code | Mergen av #92 (59b270a) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52486003906): `No changes` i test, röktestet godkänt (filen låg i `Osorterat`, MD5 stämde och den lades i papperskorgen) och `No changes` i prod. En token med Drive-scopet går alltså att hämta genom den federerade identiteten, och medlemskapet och `DELAD_ENHET` stämmer. Loggen genomsöktes efter projektens id och nummer, state-bucketarnas namn och text som ser ut som id i Drive: 0 träffar (T067, R23 punkt 9, #17) |
 | 2026-12-29 | Registret, API:erna och CI:s roller för jobbet i test och prod | Claude Code, efter ägarens ja | `tofu apply` för `infra/ci/` från grenen för #93 (7d5ebe9), först i test och sedan i prod. Planerna visade 7 nya resurser i test och 6 i prod, och inga andra ändringar. Skillnaden är `logging.viewer`, som bara finns i test. En ny plan efteråt visade `No changes` i båda. Kontrollerat med `gcloud artifacts repositories describe`: de 5 senaste versionerna och versionen med taggen `aktuell` behålls, övriga raderas efter 7 dagar, och skanningen är avstängd (T165, R24 punkt 10, #70) |
 | 2026-12-29 | Miljöhemligheten `DELAD_ENHET` i `prod` | ägaren | Satt med `gh secret set --env prod`, utan att visa värdet. Kontrollerat med `gh secret list --env prod`: namnet finns. Värdet är inte kontrollerat, eftersom jobbet inte rör Drive än. Det prövas när jobbet läser den delade enheten i fas 2 (T165, R24 punkt 10, #70) |
+| 2026-12-29 | Jobbets första driftsättning i test och prod | Claude Code | Mergen av #93 (b191607) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52507803705) vid första försöket: containern byggd, uppladdad och 1 resurs skapad (jobbet) i test, röktestet godkänt (filen i `Osorterat`, MD5 stämde, jobbets körning lyckad och driftposterna för start och slut lästa) och samma sak skapad i prod. Jobbet har samma digest i båda miljöerna, och versionen har taggen `aktuell` i båda registren. Loggen genomsöktes efter projektens id och nummer, state-bucketarnas namn och text som ser ut som id i Drive: 0 träffar (T065, R24, #70) |
+| 2026-12-29 | Provet av Drive-scopet inne i jobbet i test | Claude Code, efter ägarens ja | `gcloud run jobs execute sortering --wait` med `--update-env-vars`, som bara gäller den körningen: `NODE_OPTIONS=--import=data:…` lät Node köra ett provskript före `jobb.ts`. Skriptet hämtade en token från metadataservern på tre sätt: utan parametrar, med `scopes` för Drive och med `scopes` och `enforce_scopes=true`. Alla tre gav 200, hade scopet för Drive enligt Googles `tokeninfo` och kunde läsa mapparna i roten av *Musiksortering testmiljö*. Inget skrevs i Drive. Jobbet avslutades med kod 0. Efteråt var jobbets definition densamma som före provet, utan `NODE_OPTIONS`, och körningens logg hade varken token, projektets id eller enhetens id. Skriptet finns kvar i körningens historik i Cloud Run och har inga hemligheter (T163, R14 punkt 2, #70) |
+| 2026-12-29 | Jobbets första körning i prod | Claude Code, efter ägarens ja | `gcloud run jobs execute sortering --wait`, utan tillägg: slutkod 0, och driftposterna för start och slut lästa ur Cloud Logging. Jobbets definition är oförändrad, och jobbet rör inte Drive än (T163, R24 punkt 9, #70) |
