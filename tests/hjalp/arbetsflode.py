@@ -27,12 +27,17 @@ KALLORNA = {"secrets", "steps", "needs", "env", "github", "runner"}
 JAMFORELSEN = re.compile(r"^(\S+)\s*(==|!=)\s*'([^']*)'$")
 ALLTID = {"", "always()", "success()", "!cancelled()"}
 STEGETS_GRANS = 30  # sekunder
-TOMT = {"byggen": 0, "registret": {}, "uppladdade": [], "tofu": []}
+# registerfel: texten när registret fallerar "fore" och "efter" en uppladdning av bilden.
+TOMT = {"byggen": 0, "registret": {}, "uppladdade": [], "tofu": [], "registerfel": {}}
 # Det som finns lokalt i en körare och försvinner med den.
 KORARENS = {"lokala": {}, "digester": {}, "inloggad": False}
 
 Steg = dict[str, Any]
 Varden = dict[str, str]
+
+
+class RottSteg(AssertionError):
+    """Ett skript i ett steg avslutades med en annan slutkod än 0."""
 
 
 @dataclass
@@ -85,6 +90,8 @@ class Arbetsflodet:
         self.repot = repot
         self.flodet = flodet
         self.utdata: Varden = {}
+        # Det som stegens skript har skrivit, på standard ut och standard error.
+        self.utskrifterna: list[str] = []
         self._antalet = 0
         self._tillstandsfilen = rot / "tillstandet.json"
         self._spara_tillstandet({**TOMT, **KORARENS})
@@ -115,7 +122,7 @@ class Arbetsflodet:
     # --- Jobben ---
 
     def kor_jobbet(self, namn: str, hemligheterna: Varden, forsok: int = 1) -> None:
-        """Kör jobbets alla steg i ordning. Ett rött steg ger ett AssertionError."""
+        """Kör jobbets alla steg i ordning. Ett rött steg ger RottSteg."""
         jobben = self.flodet["jobs"]
         assert namn in jobben, f"driftsatt.yml saknar jobbet {namn}"
         self.andra_tillstandet(**KORARENS)
@@ -182,7 +189,9 @@ class Arbetsflodet:
             timeout=STEGETS_GRANS,
             check=False,
         )
-        assert svar.returncode == 0, f"{jobbet.namn}, {steget.get('name')}: {svar.stderr}"
+        self.utskrifterna.append(svar.stdout + svar.stderr)
+        if svar.returncode != 0:
+            raise RottSteg(f"{jobbet.namn}, {steget.get('name')}: {svar.stderr}")
         nya = _las_raderna(filerna["GITHUB_ENV"])
         jobbet.varden.update({f"env.{namn}": varde for namn, varde in nya.items()})
         return _las_raderna(filerna["GITHUB_OUTPUT"])

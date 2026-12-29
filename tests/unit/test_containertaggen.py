@@ -25,7 +25,7 @@ import yaml
 REPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOT / "tests/hjalp"))
 
-from arbetsflode import Arbetsflodet
+from arbetsflode import Arbetsflodet, RottSteg
 
 SKRIPTET = "scripts/containertagg.py"
 # Reglerna för en tagg i Docker: högst 128 tecken, och inte en punkt eller ett streck först.
@@ -33,6 +33,15 @@ EN_TAGG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 UTANFOR = ["README.md", "Makefile", "docs/drift.md", "tests/e2e/jobb.test.ts", "infra/ci/main.tf"]
 SKRAPET = shutil.ignore_patterns("__pycache__", ".terraform")
 SKRIPTETS_GRANS = 30  # sekunder
+# Registrets svar när taggen inte finns, och andra fel. Alla har projektets id, som Googles egna.
+SAKNAS = "{bild}: not found"
+REGISTERFELEN = {
+    "nekad åtkomst": "failed to authorize: 403 Forbidden: Permission "
+    '"artifactregistry.repositories.downloadArtifacts" denied on resource '
+    '"projects/{projekt}/locations/europe-north2/repositories/sortering"',
+    "serverfel": "{bild}: unexpected status from HEAD request: 500 Internal Server Error",
+    "registret saknas": '{bild}: name unknown: Repository "sortering" in {projekt} not found',
+}
 
 
 def _hemligheterna(miljon: str) -> dict[str, str]:
@@ -215,6 +224,49 @@ def test_ett_andrat_innehall_laddas_upp_med_en_ny_tagg(tmp_path: Path) -> None:
     assert len(tillstandet["uppladdade"]) == 1
     assert len(tillstandet["registret"]) == 2
     assert _planens_variabler(tillstandet)["container"] != forsta
+
+
+def _driftsatt_med_registerfel(
+    tmp_path: Path, miljon: str, registerfel: dict[str, str]
+) -> tuple[dict[str, Any], str]:
+    """Driftsättningen stoppas av ett rött steg. Ger verktygens tillstånd och allt som skrevs ut."""
+    flodet = _arbetsflodet(tmp_path)
+    flodet.andra_tillstandet(registerfel=registerfel)
+    with pytest.raises(RottSteg):
+        _driftsatt(flodet, miljon)
+    return flodet.tillstandet(), "\n".join(flodet.utskrifterna)
+
+
+def _planer_och_apply(tillstandet: dict[str, Any]) -> list[str]:
+    return [k["kommando"] for k in tillstandet["tofu"] if k["kommando"] in ("plan", "apply")]
+
+
+def _avslojade(utskriften: str, miljon: str) -> list[str]:
+    """Namnen på det som inte får synas i den publika loggen (R15 punkt 6 i spec 001)."""
+    hemligt = {"projektets id": f"pahittat-projekt-{miljon}", "token": "pahittad-token"}
+    return [namn for namn, varde in hemligt.items() if varde in utskriften]
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+@pytest.mark.parametrize("felet", REGISTERFELEN.values(), ids=REGISTERFELEN.keys())
+def test_ett_annat_fel_an_att_taggen_saknas_stoppar_jobbet_utan_uppladdning(
+    felet: str, miljon: str, tmp_path: Path
+) -> None:
+    tillstandet, utskriften = _driftsatt_med_registerfel(tmp_path, miljon, {"fore": felet})
+    assert tillstandet["uppladdade"] == []
+    assert _planer_och_apply(tillstandet) == []
+    assert _avslojade(utskriften, miljon) == []
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+@pytest.mark.parametrize("felet", [*REGISTERFELEN.values(), SAKNAS], ids=[*REGISTERFELEN, "saknas"])
+def test_en_digest_som_inte_gar_att_lasa_efter_uppladdningen_stoppar_jobbet(
+    felet: str, miljon: str, tmp_path: Path
+) -> None:
+    tillstandet, utskriften = _driftsatt_med_registerfel(tmp_path, miljon, {"efter": felet})
+    assert len(tillstandet["uppladdade"]) == 1
+    assert _planer_och_apply(tillstandet) == []
+    assert _avslojade(utskriften, miljon) == []
 
 
 def test_prod_hittar_containern_efter_en_omkorning_av_roktestet(tmp_path: Path) -> None:

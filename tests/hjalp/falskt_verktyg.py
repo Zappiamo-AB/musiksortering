@@ -12,6 +12,8 @@ som driftsättningen behöver för containern (R24 punkt 5 och 6 i specs/002-sor
 - alla kommandon i `tofu`, som bara antecknas med sina variabler
 
 Allt annat fallerar. Registret kräver en inloggning, och en tagg som inte finns ger slutkod 1.
+Med `registerfel` i tillståndet fallerar varje läsning ur registret med den texten, före eller efter
+uppladdningen av bilden. `{bild}` och `{projekt}` i texten fylls i, som i felen från Google.
 """
 
 from __future__ import annotations
@@ -93,6 +95,10 @@ def _lokal(tillstandet: Tillstand, bild: str) -> str:
 def _i_registret(tillstandet: Tillstand, bild: str) -> dict[str, str]:
     if not tillstandet["inloggad"]:
         _fallera(f"{bild}: denied: Unauthenticated request")
+    laget = "efter" if bild in tillstandet["uppladdade"] else "fore"
+    felet = tillstandet["registerfel"].get(laget)
+    if felet:
+        _fallera(felet.format(bild=bild, projekt=bild.split("/")[1]))
     return tillstandet["registret"].get(bild) or _fallera(f"{bild}: not found")
 
 
