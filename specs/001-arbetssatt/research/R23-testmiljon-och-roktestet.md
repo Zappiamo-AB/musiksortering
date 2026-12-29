@@ -28,12 +28,12 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    ger redan rätten att hämta en token för det, och `google-github-actions/auth` tar emot scopet
    för Drive.
 3. **Eget jobb** `roktest` i `driftsatt.yml`, i miljön `test`, efter `test` och före `prod`. Ett
-   rött röktest stoppar prod, och det går att köra om utan en ny `apply` i test. Bara den senaste körningen på
-   `main` får köras om: en omkörning använder sin egen commit, och blir röktestet grönt körs också
-   prod med den. Jobbet får
-   `id-token: write`, som därmed finns i tre jobb (R15 punkt 8). Det maskerar projektets nummer
-   först, har `timeout-minutes` och checkar ut utan sparad token, som de andra jobben. Inget
-   villkor (`if`, `continue-on-error`) får låta prod gå vidare efter ett rött röktest.
+   rött röktest stoppar prod, och det går att köra om utan en ny `apply` i test. Bara den senaste
+   körningen på `main` får köras om: en omkörning använder sin egen commit, och blir röktestet
+   grönt körs också prod med den. Jobbet får `id-token: write`, som därmed finns i tre jobb (R15
+   punkt 8). Det maskerar projektets nummer först, har `timeout-minutes` och checkar ut utan
+   sparad token, som de andra jobben. Inget villkor (`if`, `continue-on-error`) får låta prod gå
+   vidare efter ett rött röktest.
 4. **Token**: paketen installeras före inloggningen. Actionen ger en token med bara scopet för
    Drive och 10 minuters livstid, utan att skriva en fil med uppgifter eller sätta
    miljövariabler. Bara steget som kör röktestet får token. `id-token: write` gäller hela

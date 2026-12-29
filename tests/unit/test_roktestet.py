@@ -90,6 +90,11 @@ def test_paketen_installeras_fore_inloggningen_och_roktestet_kors_efter() -> Non
     assert ordningen == sorted(ordningen), "ordningen ska vara npm ci, inloggningen, make rok"
 
 
+def test_paketen_installeras_utan_att_kora_deras_installationsskript() -> None:
+    kommandot = _steget("run", "npm ci")["run"].strip()
+    assert kommandot == "npm ci --ignore-scripts", f"steget kör {kommandot} (R23 punkt 4)"
+
+
 def test_inloggningen_ger_en_kort_token_med_bara_drive_och_ingen_fil() -> None:
     givna = _steget("uses", AUTH).get("with", {})
     varden = {namn: str(givna.get(namn)) for namn in TOKENINSTALLNINGARNA}

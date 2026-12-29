@@ -8,6 +8,7 @@ import {
   driveFel,
   ENHET,
   FalskDrive,
+  mappIPapperskorgen,
   NY_FIL_ID,
   OSORTERAT_ID,
   SORTERAT_ID,
@@ -181,6 +182,16 @@ test.each([
 
   expect(texterna(resultatet)).toEqual([expect.stringContaining(`hitta mappen ${namn}`)]);
   expect(resultatet.bevis).toEqual(INTE_LAST);
+  expect(drive.poster.has(NY_FIL_ID)).toBe(false);
+});
+
+test("en mapp Osorterat i papperskorgen väljs inte", async () => {
+  const drive = new FalskDrive();
+  drive.poster.set(OSORTERAT_ID, mappIPapperskorgen("Osorterat"));
+
+  const resultatet = await kor(drive);
+
+  expect(texterna(resultatet)).toEqual([expect.stringContaining("hitta mappen Osorterat")]);
   expect(drive.poster.has(NY_FIL_ID)).toBe(false);
 });
 

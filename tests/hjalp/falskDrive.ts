@@ -1,5 +1,6 @@
 // En falsk Drive i minnet för röktestets steg, utan nät. Den svarar som Drives API v3 för en delad
-// enhet: 401 utan rätt token och 404 utan supportsAllDrives=true (underlaget i R23).
+// enhet: 401 utan rätt token och 404 utan supportsAllDrives=true (underlaget i R23). Svaren har bara
+// fälten i `fields`, och en sökning utan `trashed = false` tar med det som ligger i papperskorgen.
 import { createHash } from "node:crypto";
 
 import type { Hamta } from "./drive.ts";
@@ -14,6 +15,8 @@ export const SVARSTEXT = "pahittad svarstext";
 
 const FILERNA = "/drive/v3/files";
 const MAPPTYPEN = "application/vnd.google-apps.folder";
+/** Fälten som Drive svarar med när frågan saknar `fields`. */
+const FORVALDA_FALT = "id,name,mimeType";
 
 export type Atgard = "sök" | "ladda upp" | "läs" | "ändra";
 
@@ -40,6 +43,12 @@ const post = (name: string, mimeType: string, mapp: string): Post => ({
   parents: [mapp],
   innehall: Buffer.alloc(0),
   trashed: false,
+});
+
+/** En mapp i enhetens rot som ligger i papperskorgen. */
+export const mappIPapperskorgen = (name: string): Post => ({
+  ...post(name, MAPPTYPEN, ENHET),
+  trashed: true,
 });
 
 const json = (kropp: unknown): Response => Response.json(kropp);
@@ -75,6 +84,18 @@ const soksI = (adress: URL): boolean =>
   adress.searchParams.get("corpora") === "drive" &&
   adress.searchParams.get("driveId") === ENHET &&
   adress.searchParams.get("includeItemsFromAllDrives") === "true";
+
+/** Filens uppgifter med bara fälten som frågan ber om, för en sökning inom `files(…)`. */
+const valdaFalt = (adress: URL, uppgifterna: object): object => {
+  const falten = adress.searchParams.get("fields") ?? FORVALDA_FALT;
+  const namnen = falten.replace(/^files\((.*)\)$/, "$1").split(",");
+  return Object.fromEntries(Object.entries(uppgifterna).filter(([namn]) => namnen.includes(namn)));
+};
+
+const uppfyller = (fragan: string, { name, mimeType, parents, trashed }: Post): boolean =>
+  [`'${parents.join()}' in parents`, `name = '${name}'`, `mimeType = '${mimeType}'`].every(
+    (villkor) => fragan.includes(villkor),
+  ) && !(trashed && fragan.includes("trashed = false"));
 
 export class FalskDrive {
   readonly poster = new Map<string, Post>([
@@ -125,12 +146,11 @@ export class FalskDrive {
 
   #sok({ adress }: Begaran): Response {
     const fragan = adress.searchParams.get("q") ?? "";
-    const traffar = [...this.poster].filter(([, { name, mimeType, parents }]) =>
-      [`'${parents.join()}' in parents`, `name = '${name}'`, `mimeType = '${mimeType}'`].every(
-        (villkor) => fragan.includes(villkor),
-      ),
+    const traffar = [...this.poster].filter(([, posten]) => uppfyller(fragan, posten));
+    const filerna = traffar.map(([id, { name, mimeType, parents }]) =>
+      valdaFalt(adress, { id, name, mimeType, parents }),
     );
-    return json({ files: soksI(adress) ? traffar.map(([id]) => ({ id })) : [] });
+    return json({ files: soksI(adress) ? filerna : [] });
   }
 
   #laddaUpp(begaran: Begaran): Response {
@@ -138,16 +158,20 @@ export class FalskDrive {
     const { name, parents } = JSON.parse(uppgifterna) as Pick<Post, "name" | "parents">;
     const innehall = Buffer.from(innehallet, "latin1");
     this.poster.set(NY_FIL_ID, { name, mimeType: "audio/wav", parents, innehall, trashed: false });
-    return json({ id: NY_FIL_ID });
+    return json(valdaFalt(begaran.adress, { id: NY_FIL_ID, name, parents }));
   }
 
   #las({ adress }: Begaran): Response {
-    const filen = this.poster.get(adress.pathname.slice(FILERNA.length + 1));
+    const id = adress.pathname.slice(FILERNA.length + 1);
+    const filen = this.poster.get(id);
     if (filen === undefined) {
       return driveFel(404)(adress.href);
     }
     const md5Checksum = createHash("md5").update(filen.innehall).digest("hex");
-    return json({ parents: filen.parents, md5Checksum, ...this.falskaUppgifter });
+    const { name, mimeType, parents } = filen;
+    return json(
+      valdaFalt(adress, { id, name, mimeType, parents, md5Checksum, ...this.falskaUppgifter }),
+    );
   }
 
   #andra({ adress, kropp }: Begaran): Response {
@@ -156,7 +180,8 @@ export class FalskDrive {
     if (filen === undefined) {
       return driveFel(404)(adress.href);
     }
-    this.poster.set(id, { ...filen, ...(JSON.parse(kropp.toString()) as Partial<Post>) });
-    return json({ id });
+    const andrad = { ...filen, ...(JSON.parse(kropp.toString()) as Partial<Post>) };
+    this.poster.set(id, andrad);
+    return json(valdaFalt(adress, { id, name: andrad.name, trashed: andrad.trashed }));
   }
 }
