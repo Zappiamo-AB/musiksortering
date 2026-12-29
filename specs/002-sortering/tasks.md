@@ -161,7 +161,7 @@ blir klara i PR D.
 ### Tester för fasen (skrivs först och ska fallera)
 
 - [ ] T069 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade ljudfiler (tystnad med taggar) för
-      ljudformaten i `spec.md:396`, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
+      ljudformaten i `spec.md`, avsnittet *Assumptions*, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
       minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
       vid ett valt anrop (R22 punkt 5)
 - [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
@@ -218,8 +218,9 @@ blir klara i PR D.
       har något schema. I `tests/infra/ci/`: revisionsbucketen och sinken (R19 punkt 1, FR-012),
       behörigheterna i `contracts/jobbet.md`, avsnittet *Behörigheter*, och CI:s nya roller och
       API:er (R24 punkt 1, 2 och 11). Proven är röda innan T100
-- [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
-      mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
+- [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn i test och prod på måttet i R19
+      punkt 4, med etiketten `result` lika med `failed`, till mejlkanalen i miljöhemligheten
+      `LARMKANAL` (R24 punkt 11). Provet är rött innan T101
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
       (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
@@ -241,7 +242,7 @@ blir klara i PR D.
       `Sorteringsplats.filnamn`, `Skal.typ` och `Skal.text`. Artistreglerna i
       `Sorteringsplats.artistmapp` kommer i fas 5
 - [ ] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
-      (`data-model.md:20-49`, R15 punkt 5, FR-004a) (beror på T085)
+      (`data-model.md`, avsnitten *Entiteter* och *Beslut*, R15 punkt 5, FR-004a) (beror på T085)
 - [ ] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
       `src/sortering/doman/` (R20 punkt 3, R15 punkt 1)
 - [ ] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
@@ -286,7 +287,7 @@ blir klara i PR D.
 - [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
       resultatet i R15 (huvudagenten)
 - [ ] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
-      5 000 filer räknad fram mot SC-004 (`spec.md:384`, R15 punkt 3) och resultatet i R15
+      5 000 filer räknad fram mot SC-004 (`spec.md`, SC-004, R15 punkt 3) och resultatet i R15
       (huvudagenten)
 - [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
       texten i `docs/information-till-djs.md` justerad efter det (plan.md, *Ändringar i verktygen*)
@@ -307,7 +308,7 @@ blir klara i PR D.
 **Klart när**: `make check` och `make e2e` är gröna, us1_s8 finns i kravmatrisen och nya begrepp
 står i `docs/doman/ordlista.md`.
 
-- [ ] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md:38`,
+- [ ] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md`, avsnittet *Beslut*,
       `data-model.md` `Index` med MD5 i Sorterat och löpnumret i `Dubbletter` (FR-004a)
 - [ ] T106 [P] [US1] Acceptanstest us1_s8, och att samma innehåll och samma taggar nu ger en
       dubblett och inte en krock
@@ -332,7 +333,7 @@ står i `docs/doman/ordlista.md` och demon är gjord.
       bild, med en zip i zip, med krypterade poster, trasiga, med fel kontrollsumma i en post och
       över gränserna i R18 punkt 6 (med lägre gränser i testets konfiguration)
 - [ ] T111 [P] [US1] Enhetstester för besluten `PackaUpp` och `zip i zip` och undantaget från
-      väntetiden för filer som körningen själv har laddat upp (`data-model.md:34-36`,
+      väntetiden för filer som körningen själv har laddat upp (`data-model.md`, avsnittet *Beslut*,
       R18 punkt 3 och 4)
 - [ ] T112 [P] [US1] Integrationstester för zipadaptern med byteintervall (R18 punkt 1 och 5),
       också det som R18 *Inte kontrollerat* tar upp
@@ -356,7 +357,7 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4). Huvudartisten och us2_s2 finns redan
 från fas 2 (ägarens beslut 2026-12-27).
 
-**Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md:409-411`).
+**Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md`, avsnittet *Assumptions*).
 
 **Klart när**: `make check` och `make e2e` är gröna, us2_s1–s5 finns i kravmatrisen, nya begrepp
 står i `docs/doman/ordlista.md` och demon är gjord.

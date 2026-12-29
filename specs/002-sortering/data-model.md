@@ -32,9 +32,10 @@ nedan är också ordningen kontrollerna görs i.
 | Beslut | När | Krav |
 |--------|-----|------|
 | `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan, och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
+| `ManuellHantering("inte ett ljudformat")` | Filen saknar MD5 i Drive (ett Google-dokument), oavsett namn. Kontrolleras före zip och ljudformat | FR-003c, R16 punkt 2 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
-| `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip, eller en fil utan MD5 i Drive (ett Google-dokument, oavsett namn) | FR-003c, US1 s10 |
+| `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
 | `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |
 | `ManuellHantering("går inte att tolka")` | Taggarna gick inte att läsa, eller formatet stämmer inte med ändelsen | FR-003, R17 punkt 8 |
 | `ManuellHantering("<fält> saknades")` | Genre, artist eller titel saknas | FR-003, US1 s4 |
@@ -42,8 +43,8 @@ nedan är också ordningen kontrollerna görs i.
 | `ManuellHantering("krock med <plats>")` | Platsen är upptagen i indexet | FR-003, US1 s6, R15 punkt 5 |
 | `Flytta(plats)` | Annars | FR-001, US1 s1 |
 
-Tills fas 4 byggs ger en zip-fil alltid `Vanta`, oavsett tiderna: den ligger kvar i Osorterat och
-räknas i `vantar` (ägarens beslut 2026-12-29).
+Tills fas 4 byggs ger en zip-fil med MD5 alltid `Vanta`, oavsett tiderna: den ligger kvar i
+Osorterat och räknas i `vantar` (ägarens beslut 2026-12-29).
 
 Med US3 kommer `SlaUpp` före "saknades": filen slås upp i den externa källan innan den
 sorteras. Med US4 ger filerna i Sorterat ett eget beslut till sammanställningen (R21).
