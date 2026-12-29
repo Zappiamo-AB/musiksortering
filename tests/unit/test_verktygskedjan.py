@@ -131,6 +131,20 @@ def test_make_check_blir_rod_vid_felet(tmp_path: Path, fel: Fel) -> None:
     assert fel.kannetecken in utskrift, utskrift
 
 
+KONFIGURATIONENS_FORMATFEL = Fel(
+    "config/sortering/formatfel.json", '{"genrer":   []}\n', "formatfel.json", formatera=False
+)
+
+
+def test_make_formatkontroll_faller_en_felformaterad_konfiguration(tmp_path: Path) -> None:
+    """Prettiers formatkontroll omfattar `config/sortering/` (T084 i 002-sortering)."""
+    _projekt_med(tmp_path, KONFIGURATIONENS_FORMATFEL)
+    svar = _make(tmp_path, "formatkontroll")
+    utskrift = svar.stdout + svar.stderr
+    assert svar.returncode != 0, utskrift
+    assert KONFIGURATIONENS_FORMATFEL.kannetecken in utskrift, utskrift
+
+
 # --- Typkontrollen fäller det som Node inte kan köra direkt (T059, R22 punkt 3) ------------
 
 ENUM = Fel(

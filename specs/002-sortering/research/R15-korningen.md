@@ -50,7 +50,8 @@ godkända med planen):
    eget konto kan alltså inte starta jobbet. Kontot och rollen ligger i `infra/ci/`
    (R24 punkt 11).
 8. **Väntetiden** (FR-002a, ägarens beslut 2026-12-29) räknas från den senaste av `createdTime`
-   och `modifiedTime`.
+   och `modifiedTime`. En tid som ligger längre fram än väntetiden räknas inte, eftersom den
+   kommer från en dator med fel klocka. Annars skulle filen vänta tills den tiden har passerat.
 9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar värdet, så
    att starten är ägarens merge.
 

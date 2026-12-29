@@ -32,7 +32,8 @@ tillbaka taggarna och revisionsraderna för dem. Taggning känner inte till Sort
 | `Zipläsare` | `adaptrar/zip.ts` | `yauzl` |
 | `Revisionslogg` | `adaptrar/logg.ts` | standard ut till Cloud Logging |
 | `Korningar` (pågående körningar) | `adaptrar/korningar.ts` | Cloud Run Admin API v2 |
-| `Konfiguration` | `adaptrar/konfiguration.ts` | filerna i `config/sortering/` |
+| `Konfigurationslasare` | `adaptrar/konfiguration.ts` | filerna i `config/sortering/` |
+| `Driftlogg` | `adaptrar/logg.ts` | standard ut till Cloud Logging |
 | `Klocka` | `adaptrar/klocka.ts` | systemets tid |
 
 ## Regler som arkitekturkontrollen tillämpar

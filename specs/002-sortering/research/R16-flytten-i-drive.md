@@ -42,7 +42,7 @@ i Drive och vad som händer när Drive slutar svara.
    dem finns avsikten i loggen, och filen ligger på ett av de två ställena (SC-003). Formatet
    står i [contracts/revisionslogg.md](../contracts/revisionslogg.md).
 6. **Fel från Drive**: anrop som får 429, 403 med `rateLimitExceeded` eller
-   `userRateLimitExceeded` eller 5xx görs om med exponentiell väntan (1, 2, 4, 8, 16 och 32
+   `userRateLimitExceeded` eller 5xx, eller inget svar alls, görs om med exponentiell väntan (1, 2, 4, 8, 16 och 32
    sekunder plus upp till en sekund slump), högst 6 gånger. Lyckas det ändå inte avslutas
    körningen med en felkod efter den fil den höll på med. Det som hann flyttas är klart, och
    resten tas av nästa körning. Fel som inte går att göra om (400, 404, 403 av andra skäl)
@@ -91,6 +91,10 @@ anrop gör att skyddet inte hänger på att koden minns det.
 
 En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen i `createdTime` och
 det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
+
+**Scopet**: provkörningen begär bara `drive.readonly`. Listningen av enheten fungerar med det inne
+i jobbet i test (2026-12-30). Byteintervallen är inte provade med det scopet, eftersom testenheten
+saknade en fil att läsa. Körningen som flyttar filer behöver `drive` (PR D).
 
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan

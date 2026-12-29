@@ -8,11 +8,11 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 
 | Värdeobjekt | Fält | Regler |
 |-------------|------|--------|
-| `Taggar` | `genrer: string[]`, `artist: string \| null`, `titel: string \| null` | Läses ur formatets egen tagg, ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4) |
+| `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null` | Läses ur formatets egen tagg, ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
 | `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan. Skapas bara genom matchning mot listan efter mappningsreglerna (FR-003e, FR-013) |
-| `Huvudartist` | `namn: string` | Texten före ` feat. ` eller ` ft. ` (R17 punkt 5) |
+| `Huvudartist` | `namn: string` | Texten före ` feat. ` eller ` ft. ` i det första artistvärdet (R17 punkt 5) |
 | `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, ändelsen med gemener (FR-008a) |
-| `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014). Har en nyckel för indexet: texten `<genre>/<artistmapp>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
+| `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014), där `<artist>` är alla artistvärden med `, ` emellan. Har en nyckel för indexet: texten `<genre>/<artistmapp>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
 | `Skal` | `typ`, `text` | Skälet för `Manuell hantering` eller `Dubbletter`. Typerna och texterna står i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 
 ## Entiteter
@@ -31,7 +31,7 @@ nedan är också ordningen kontrollerna görs i.
 
 | Beslut | När | Krav |
 |--------|-----|------|
-| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan, och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
+| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan (en tid längre fram än så räknas inte, R15 punkt 8), och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
 | `ManuellHantering("inte ett ljudformat")` | Filen saknar MD5 i Drive (ett Google-dokument), oavsett namn. Kontrolleras före zip och ljudformat | FR-003c, R16 punkt 2 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |

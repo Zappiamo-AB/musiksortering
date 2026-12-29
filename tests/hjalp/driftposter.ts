@@ -12,15 +12,26 @@ export const posterna = (utskrift: string): unknown[] =>
     .split("\n")
     .map((rad) => JSON.parse(rad) as unknown);
 
-/** En förväntad driftpost: de gemensamma fälten och postens egna, och inga andra fält. */
-export const driftpost = (
-  { korning, prov }: { readonly korning: string; readonly prov: boolean },
-  egna: object,
-): object => ({
-  logg: "drift",
+interface Korningen {
+  readonly korning: string;
+  readonly prov: boolean;
+}
+
+/** En förväntad post i loggen: de gemensamma fälten och postens egna, och inga andra fält. */
+const posten = (logg: string, { korning, prov }: Korningen, egna: object): object => ({
+  logg,
   severity: "INFO",
   tid: expect.stringMatching(RFC_3339) as unknown,
   korning,
   prov,
   ...egna,
 });
+
+export const driftpost = (korningen: Korningen, egna: object): object =>
+  posten("drift", korningen, egna);
+
+export const revisionspost = (korningen: Korningen, egna: object): object =>
+  posten("revision", korningen, egna);
+
+export const sammanstallningspost = (korningen: Korningen, egna: object): object =>
+  posten("sammanstallning", korningen, egna);

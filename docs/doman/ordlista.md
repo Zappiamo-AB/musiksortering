@@ -15,7 +15,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Taggar | `Taggar` | Genre, artist och titel ur filen. Övriga taggar läses inte |
 | Genrelista | `Genrelista` | Genrerna som får finnas i Sorterat, i `config/sortering/genrer.json` |
 | Mappningsregel | `Mappningsregel` | Data som översätter en genretagg eller en artist till en mapp |
-| Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft.". Ger artistmappen |
+| Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft." i taggens första artistvärde. Ger artistmappen |
 | Sorteringsplats | `Sorteringsplats` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` under Sorterat |
 | Beslut | `Beslut` | Vad tjänsten gör med en fil: flytta, manuell hantering, dubblett, vänta, packa upp |
 | Skäl | `Skal` | Varför en fil gick till Manuell hantering eller Dubbletter |
@@ -23,7 +23,8 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Dubblett | `Dubblett` | En fil med samma MD5 som en fil i Sorterat |
 | Väntetid | `vantetid` | Hur länge en fil ska ha legat orörd innan den sorteras, räknat från den senaste av när den skapades i Drive och när den ändrades (FR-002a) |
 | Löpnummer | `lopnummer` | ` (2)` före ändelsen när namnet redan finns i Manuell hantering eller Dubbletter |
-| Körning | `Korning` | En genomgång av den delade enheten, schemalagd eller manuell |
+| Körning | `Korning` | Ett varv av tjänsten: en genomgång och besluten för filerna i Osorterat, schemalagt eller manuellt |
+| Genomgång | `Genomgang` | Listningen av den delade enheten i början av en körning: mapparna, filerna i Osorterat och indexet |
 | Provkörning | `prov` | En körning som visar besluten utan att ändra något |
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
 | Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
@@ -32,5 +33,6 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Revisionslogg | `Revisionslogg` | Loggen över flyttar, manuell hantering, dubbletter, uppackningar och ändrade taggar, sparad 13 månader |
 | Revisionsrad | `Revisionsrad` | En post i revisionsloggen |
 | Driftpost | `Driftpost` | En post om körningen själv (start, slut, omförsök och fel), utan taggar, sparad 30 dagar |
+| Omförsök | `Omforsok` | Ett anrop till Drive som görs om efter ett tillfälligt fel |
 | Sammanställning | `Sammanstallning` | Posten som sammanfattar en körning |
 | Extern källa | `ExternKalla` | Musikdatabasen som kompletterar saknade taggar (US3, R14) |

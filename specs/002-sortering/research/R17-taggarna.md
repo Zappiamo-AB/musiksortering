@@ -16,7 +16,7 @@ godkända med planen):
    Drives `files.get` med `alt=media` och en `Range`-rubrik, och storleken kommer från fältet
    `size`. Bara de delar av filen som taggarna ligger i hämtas. Omslagsbilder hoppas över
    (`skipCovers`), och längden räknas inte ut (`duration: false`).
-2. **Vilken tagg som gäller**: filformatets egen tagg gäller (ID3v2 i MP3, AIFF och WAV,
+2. **Vilken tagg som gäller**: filformatets egen tagg gäller (ID3v2 i MP3, rå AAC, AIFF och WAV,
    Vorbis-kommentarer i FLAC och Ogg, `ilst` i M4A). ID3v1 och RIFF INFO används bara när
    filen saknar den egna taggen helt. Säger ID3v1 och ID3v2 olika gäller ID3v2, också när ett
    fält i ID3v2 är tomt. Regeln är en ren funktion i domänen som får taggarna per typ.
@@ -28,6 +28,11 @@ godkända med planen):
 5. **Medverkande artister** (FR-014): huvudartisten är texten före den första förekomsten av
    ` feat. ` eller ` ft. `, oavsett skiftläge, med blanksteg borttagna. Inom parentes
    (`Ture Turbot (feat. Stig Spigg)`) räknas också. `featuring` och `&` delar inte.
+   Har taggen flera artistvärden är huvudartisten den i det första, och filnamnet får alla med
+   `, ` emellan (ägarens beslut 2026-12-30). Tomma värden och upprepningar av samma värde tas
+   bort. Två värden är samma när de är lika i NFC utan blanksteg i början och slutet. Det första
+   behålls, och skillnader i skiftläge räknas som olika värden. Ett kommatecken inne i ett värde delar inte. Flera värden förekommer i Vorbis-kommentarer,
+   ID3v2.4 och `ilst`.
 6. **Matchningen mot genrelistan** (FR-003e, FR-013): genretaggen jämförs efter att inledande
    och avslutande blanksteg har tagits bort och med Unicode-normalisering NFC och gemener.
    Mappen får genrens namn som i listan.
@@ -35,7 +40,13 @@ godkända med planen):
    räknas i UTF-8 på hela filnamnet med ändelsen. Blir namnet för långt kortas titeln tecken för
    tecken från slutet tills namnet ryms, utan att ett tecken delas. En artistmapp längre än
    255 byte kortas på samma sätt. Blir ett namn tomt efter reglerna (till exempel en titel som
-   bara är blanksteg) räknas taggen som saknad, och filen går till `Manuell hantering`.
+   bara är blanksteg) räknas taggen som saknad, och filen går till `Manuell hantering`. Reglerna
+   för tecken, punkt och blanksteg gäller namnet före ändelsen, som i beets: titeln "Natt." ger
+   `Natt_.mp3`. Blir titeln tom av kortningen räknas den som saknad, så ett namn utan
+   titel uppstår aldrig. Det kontrolleras när platsen byggs, alltså när genren är känd.
+   Blanksteg i början och slutet av artisten och titeln tas bort innan namnet sätts ihop. Mapp-
+   och filnamnen skrivs med Unicode-normalisering NFC, och nycklarna i indexet jämförs i NFC, så
+   att "Björn" i NFC och NFD ger samma mapp och en krock.
 8. **Ändelsen** (FR-008a): tas från filnamnet, med gemener. Ljudformaten känns igen på
    ändelsen och kontrolleras mot det `music-metadata` läser ut. Säger de olika går filen till
    `Manuell hantering` med skälet "går inte att tolka".
@@ -65,5 +76,29 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 | `@tokenizer/range` | 1.0.1. Klienten ska ha `getResponse(method, range)` och `abort()`, `getHeadInfo()` är valfri. Den måste ange filens storlek | github.com/Borewit/tokenizer-range, npm |
 | Versioner | `music-metadata` 13.9.0, `strtok3` 10.11.0 | npm 2026-12-26 |
 
-**Inte kontrollerat**: exakt hur `parseFromTokenizer` tar emot tokenizern från
-`@tokenizer/range` i version 13.9.0. Det prövas i första skivan med påhittade filer.
+**Kontrollerat med påhittade filer** (T077, T097, 2026-12-29), `music-metadata` 13.9.0 och
+`@tokenizer/range` 1.0.1:
+
+- `parseFromTokenizer` tar emot tokenizern från `@tokenizer/range` direkt, när klientens
+  `getHeadInfo` ger filens storlek.
+- Biblioteket behövde 1,5–33 kB av en fil på 20 MB, utom i Ogg där det blev ungefär 1,2 MB. Det
+  mättes utan någon minsta läsning. Adaptern läser minst 64 KiB per anrop, för att anropen till
+  Drive ska bli få, så den hämtar något mer.
+- Biblioteket delar som förval artisten på `/` i ID3v2.3. Adaptern stänger av det med
+  `id3v23Separator: ""`.
+- Biblioteket kan svälja ett läsfel och svara med det det hann läsa (sett i M4A). Adaptern minns
+  därför felet från Drive och kastar det efteråt, så att ett avbrott inte blir "genre saknades".
+- Text med ändelsen `.mp3` kan ge ett svar utan `container` i stället för ett fel. Det räknas som
+  "går inte att tolka", liksom en tom fil.
+
+- Taggläsaren begär aldrig byte efter filens slut, prövat för alla format med små och stora filer
+  och med ID3v1 sist.
+- En M4A med ID3v1 sist går inte att tolka, eftersom biblioteket läser de sista byten som en
+  trasig atom. Filen går till `Manuell hantering`. Det godtas tills provkörningen visar om sådana
+  filer förekommer.
+
+**Val i koden**: `.m4a` och `.aac` godtas för både MP4 och rå AAC, eftersom specen räknar dem som
+ett ljudformat. Har en tagg flera titelvärden gäller det första.
+
+**Inte kontrollerat**: ljudfiler från riktiga program. Provkörningen i prod visar hur många som
+inte går att tolka.

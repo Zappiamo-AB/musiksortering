@@ -8,6 +8,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY src/ src/
+COPY config/sortering/ config/sortering/
 
 # Basbildens användare utan root. Filerna ägs av root, så jobbet kan inte ändra sin egen kod.
 USER node

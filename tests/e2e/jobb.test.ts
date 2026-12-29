@@ -1,5 +1,6 @@
 // Jobbet körs med kommandot i specs/002-sortering/contracts/jobbet.md och skriver driftposterna
-// för start och slut i formatet i contracts/revisionslogg.md (T060).
+// för start och slut i formatet i contracts/revisionslogg.md (T060). Utan --prov skriver jobbet
+// bara dem. Provkörningens utfall prövas i tests/e2e/sortering/provkorning.test.ts.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -19,7 +20,6 @@ interface Fall {
 
 const FALLEN: readonly Fall[] = [
   { namn: "utan argument", argument: [], miljon: {}, korning: "lokal", prov: false },
-  { namn: "med --prov", argument: ["--prov"], miljon: {}, korning: "lokal", prov: true },
   {
     namn: "i Cloud Run",
     argument: [],
@@ -53,4 +53,24 @@ test("ett felskrivet --prov ger slutkod 1 och ingen post, så att det inte blir 
 
   expect(svar.status, svar.stderr).toBe(1);
   expect(svar.stdout).toBe("");
+});
+
+// Provet når aldrig Drive, eftersom jobbet inte vet vilken enhet det gäller.
+test("--prov utan DELAD_ENHET avslutas som ett fel med slutkod 1", () => {
+  const korningen = { korning: "lokal", prov: true };
+
+  const svar = korJobbet({ argument: ["--prov"], miljon: {} });
+
+  expect(svar.status, svar.stderr).toBe(1);
+  const skrivna = posterna(svar.stdout);
+  expect(skrivna[0]).toEqual(driftpost(korningen, { handelse: "start" }));
+  expect(skrivna).toContainEqual(
+    driftpost(korningen, {
+      severity: "ERROR",
+      handelse: "fel",
+      fel: expect.stringMatching(/\S/) as unknown,
+    }),
+  );
+  expect(skrivna).not.toContainEqual(expect.objectContaining({ logg: "sammanstallning" }));
+  expect(skrivna.at(-1)).toEqual(driftpost(korningen, { handelse: "slut", slutkod: 1 }));
 });

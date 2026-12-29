@@ -127,10 +127,11 @@ def test_en_andring_i_en_fil_som_containern_byggs_av_ger_en_ny_tagg(
     assert _taggen(repot) != fore, f"{fil} ingår inte i taggen"
 
 
-def test_en_ny_fil_i_src_ger_en_ny_tagg(tmp_path: Path) -> None:
+@pytest.mark.parametrize("fil", ["src/sortering/ny.ts", "config/sortering/ny.json"])
+def test_en_ny_fil_i_containerns_kataloger_ger_en_ny_tagg(fil: str, tmp_path: Path) -> None:
     repot = _kopiera_repot(tmp_path / "repot")
     fore = _taggen(repot)
-    _lagg_till(repot / "src/sortering/ny.ts", "")
+    _lagg_till(repot / fil, "")
     assert _taggen(repot) != fore
 
 
