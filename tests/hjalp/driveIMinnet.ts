@@ -85,11 +85,14 @@ export class DriveIMinnet implements DriveLasbar {
     return this.ogonblicksbild();
   }
 
-  /** Byten från och med `start` till och med `slut`, som i rubriken `Range`. */
+  /**
+   * Byten från och med `start` till och med `slut`, som i rubriken `Range`. Ett intervall förbi
+   * filens slut är ett fel, eftersom Drive då svarar med färre byte än adaptern godtar.
+   */
   async lasIntervall(id: string, start: number, slut: number): Promise<Uint8Array> {
     await this.#anteckna(`lasIntervall ${id}`);
     const posten = this.#poster.get(id);
-    if (posten === undefined || start >= posten.innehall.length) {
+    if (posten === undefined || slut >= posten.innehall.length) {
       throw new Error("Drive i minnet har inte intervallet");
     }
     return new Uint8Array(posten.innehall.subarray(start, slut + 1));

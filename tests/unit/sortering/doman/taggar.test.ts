@@ -65,6 +65,26 @@ test.each([
     artister: ["Ture Turbot", "Stig Spigg", "Ture Turbot"],
     kvar: ["Ture Turbot", "Stig Spigg"],
   },
+  {
+    fall: "med det första av två som bara skiljer i blanksteg",
+    artister: ["Ture Turbot ", "Ture Turbot", " Ture Turbot"],
+    kvar: ["Ture Turbot "],
+  },
+  {
+    fall: "med det första när NFD kommer före NFC",
+    artister: ["Björn".normalize("NFD"), "Björn".normalize("NFC")],
+    kvar: ["Björn".normalize("NFD")],
+  },
+  {
+    fall: "med det första när NFC kommer före NFD",
+    artister: ["Björn".normalize("NFC"), "Björn".normalize("NFD")],
+    kvar: ["Björn".normalize("NFC")],
+  },
+  {
+    fall: "när de bara skiljer i skiftläge",
+    artister: ["Ture Turbot", "ture turbot"],
+    kvar: ["Ture Turbot", "ture turbot"],
+  },
 ])("artistvärdena behålls $fall", ({ artister, kvar }) => {
   expect(gallandeTaggar("flac", { vorbis: { ...EGNA, artister } }).artister).toEqual(kvar);
 });

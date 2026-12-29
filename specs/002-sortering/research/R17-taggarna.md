@@ -91,6 +91,12 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 - Text med ändelsen `.mp3` kan ge ett svar utan `container` i stället för ett fel. Det räknas som
   "går inte att tolka", liksom en tom fil.
 
+- Taggläsaren begär aldrig byte efter filens slut, prövat för alla format med små och stora filer
+  och med ID3v1 sist.
+- En M4A med ID3v1 sist går inte att tolka, eftersom biblioteket läser de sista byten som en
+  trasig atom. Filen går till `Manuell hantering`. Det godtas tills provkörningen visar om sådana
+  filer förekommer.
+
 **Val i koden**: `.m4a` och `.aac` godtas för både MP4 och rå AAC, eftersom specen räknar dem som
 ett ljudformat. Har en tagg flera titelvärden gäller det första.
 

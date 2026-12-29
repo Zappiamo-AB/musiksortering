@@ -96,7 +96,19 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
         mappEfter: "Manuell hantering",
         skal: { typ: "okand-genre", text: "okänd genre: Polka" },
       }),
-      sammanstallningspost(PROVKORNINGEN, { flyttade: 1, vantar: 0, kvar: 0, utfall: "klar" }),
+      sammanstallningspost(PROVKORNINGEN, {
+        flyttade: 1,
+        manuell: [
+          {
+            filId: "fil-kvall",
+            namn: "kväll.flac",
+            skal: { typ: "okand-genre", text: "okänd genre: Polka" },
+          },
+        ],
+        vantar: 0,
+        kvar: 0,
+        utfall: "klar",
+      }),
       driftpost(PROVKORNINGEN, { handelse: "slut", slutkod: 0 }),
     ],
   });

@@ -19,33 +19,36 @@ type Intervallet = readonly [start: number, slut: number];
 interface Lasningen {
   readonly namn: string;
   readonly innehall: Buffer;
+  /** Storleken som Drive anger. Utelämnad är den innehållets. */
+  readonly storlek?: number;
   /** Numret på läsningen som Drive inte svarar på, räknat från noll. */
   readonly felVid?: number;
 }
 
 const DRIVEFELET = new Error("Drive svarade inte");
 
-/** Drive svarar 416 på ett intervall som börjar efter filens slut. */
-const kontrollera = ([start]: Intervallet, storlek: number): void => {
-  if (start >= storlek) {
-    throw new Error("416: intervallet ligger utanför filen");
+/** Drive svarar med färre byte när intervallet går förbi filens slut, och adaptern godtar inte det. */
+const kontrollera = ([, slut]: Intervallet, storlek: number): void => {
+  if (slut >= storlek) {
+    throw new Error("intervallet går förbi filens slut");
   }
 };
 
 /** Läser taggarna ur filen genom en Drive som bara har filen och bara ger byteintervall. */
-const enLasning = ({ namn, innehall, felVid }: Lasningen) => {
+const enLasning = ({ namn, innehall, storlek = innehall.length, felVid }: Lasningen) => {
   const intervallen: Intervallet[] = [];
-  const lasIntervall = (id: string, start: number, slut: number): Promise<Uint8Array> => {
+  const lasIntervall = async (id: string, start: number, slut: number): Promise<Uint8Array> => {
+    await Promise.resolve();
     expect(id).toBe(FILENS_ID);
     intervallen.push([start, slut]);
     if (intervallen.length - 1 === felVid) {
-      return Promise.reject(DRIVEFELET);
+      throw DRIVEFELET;
     }
     kontrollera([start, slut], innehall.length);
-    return Promise.resolve(new Uint8Array(innehall.subarray(start, slut + 1)));
+    return new Uint8Array(innehall.subarray(start, slut + 1));
   };
   const lasaren = skapaTagglasare({ lasIntervall });
-  const taggarna = lasaren.las({ id: FILENS_ID, namn, storlek: innehall.length });
+  const taggarna = lasaren.las({ id: FILENS_ID, namn, storlek });
   return { taggarna, intervallen };
 };
 
@@ -67,6 +70,33 @@ test.each(LJUDFORMATEN)("bara en liten del av en stor fil i %s läses", async (f
   const lasta = intervallen.reduce((summa, [start, slut]) => summa + slut - start + 1, 0);
   expect(lasta).toBeGreaterThan(0);
   expect(lasta).toBeLessThan(innehall.length / 10);
+});
+
+// Tolken söker ID3v1 i filens sista byte, och läser minst 64 KiB åt gången.
+const STORLEKARNA = [
+  { storleken: "under 64 KiB", ljudbyte: 4_000 },
+  { storleken: "över 64 KiB", ljudbyte: 1_000_000 },
+];
+
+test.each(STORLEKARNA.flatMap((en) => LJUDFORMATEN.map((format) => ({ ...en, format }))))(
+  "inget intervall går förbi slutet av en fil $storleken i $format med ID3v1 sist",
+  async ({ format, ljudbyte }) => {
+    const innehall = ljudfil(format, { egen: TAGGARNA, id3v1: ANDRA, ljudbyte });
+
+    const { taggarna, intervallen } = enLasning({ namn: `natt.${format}`, innehall });
+
+    // Läsningen kastar Drives fel. Vad taggarna blir prövas i testerna runt om.
+    await taggarna;
+    expect(intervallen).not.toEqual([]);
+    expect(intervallen.filter(([, slut]) => slut >= innehall.length)).toEqual([]);
+  },
+);
+
+test("en läsning förbi filens slut kastar ett fel, så att testerna ovan bevisar något", async () => {
+  const innehall = ljudfil("mp3", { egen: TAGGARNA });
+  const { taggarna } = enLasning({ namn: "natt.mp3", innehall, storlek: innehall.length + 1 });
+
+  await expect(taggarna).rejects.toThrow("intervallet går förbi filens slut");
 });
 
 interface Taggfallet {

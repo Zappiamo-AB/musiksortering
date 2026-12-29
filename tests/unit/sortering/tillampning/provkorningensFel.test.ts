@@ -94,6 +94,23 @@ test("raderna före ett fel från Drive finns kvar och inga fler filer tas", asy
   expect(korningen.sammanstallningar).toEqual([expect.objectContaining({ flyttade: 1 })]);
 });
 
+test("en avbruten körning har filerna till Manuell hantering som den hann med", async () => {
+  const forutsattningarna = felVidAndraFilen(new Drivefel({ anrop: "files.get", status: 404 }));
+
+  const korningen = await korProvkorningen({ ...forutsattningarna, taggar: { a: null } });
+
+  expect(korningen.sammanstallningar).toEqual([
+    expect.objectContaining({
+      utfall: "avbruten",
+      flyttade: 0,
+      kvar: 2,
+      manuell: [
+        { filId: "a", namn: "a.mp3", skal: { typ: "otolkbar", text: "går inte att tolka" } },
+      ],
+    }),
+  ]);
+});
+
 test("ett oväntat fel avbryter körningen utan att dess text, som kan ha filnamn, loggas", async () => {
   const korningen = await korProvkorningen(felVidAndraFilen(new Error("b.mp3 gick sönder")));
 

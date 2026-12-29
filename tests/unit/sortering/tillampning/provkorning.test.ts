@@ -232,14 +232,42 @@ test("en fil som väntar får ingen rad och räknas i sammanställningen", async
   const { rader, sammanstallningar } = await korProvkorningen({ drive });
 
   expect(rader.map(({ filId }) => filId)).toEqual(["natt"]);
-  expect(sammanstallningar).toEqual([{ flyttade: 1, vantar: 2, kvar: 0, utfall: "klar" }]);
+  expect(sammanstallningar).toEqual([
+    { flyttade: 1, manuell: [], vantar: 2, kvar: 0, utfall: "klar" },
+  ]);
+});
+
+test("filerna till Manuell hantering står i sammanställningen i ordning, med namnet i Osorterat", async () => {
+  const drive = driveMed(
+    ljudfilen("gammal", { namn: "a.mp3", foralder: mappId("Manuell hantering") }),
+    ljudfilen("b", { namn: "omslag.jpg", skapad: new Date("2027-01-09T09:00:00Z") }),
+    ljudfilen("a", { skapad: new Date("2027-01-09T08:00:00Z") }),
+    ljudfilen("natt"),
+  );
+
+  const { sammanstallningar } = await korProvkorningen({ drive, taggar: { a: null } });
+
+  expect(sammanstallningar).toEqual([
+    {
+      flyttade: 1,
+      manuell: [
+        { filId: "a", namn: "a.mp3", skal: { typ: "otolkbar", text: "går inte att tolka" } },
+        { filId: "b", namn: "omslag.jpg", skal: { typ: "inte-ljud", text: "inte ett ljudformat" } },
+      ],
+      vantar: 0,
+      kvar: 0,
+      utfall: "klar",
+    },
+  ]);
 });
 
 test("en körning utan filer i Osorterat är klar", async () => {
   const { slutkod, sammanstallningar, felposter } = await korProvkorningen({});
 
   expect(slutkod).toBe(0);
-  expect(sammanstallningar).toEqual([{ flyttade: 0, vantar: 0, kvar: 0, utfall: "klar" }]);
+  expect(sammanstallningar).toEqual([
+    { flyttade: 0, manuell: [], vantar: 0, kvar: 0, utfall: "klar" },
+  ]);
   expect(felposter).toEqual([]);
 });
 
@@ -259,7 +287,9 @@ test("efter tidsbudgeten tas inga nya filer, men filen som pågår avslutas", as
 
   expect(slutkod).toBe(0);
   expect(rader.map(({ filId }) => filId)).toEqual(["a", "b"]);
-  expect(sammanstallningar).toEqual([{ flyttade: 2, vantar: 0, kvar: 1, utfall: "klar" }]);
+  expect(sammanstallningar).toEqual([
+    { flyttade: 2, manuell: [], vantar: 0, kvar: 1, utfall: "klar" },
+  ]);
 });
 
 /** En Drive där genomgången tar så många minuter. */
@@ -285,7 +315,9 @@ test("genomgången räknas i tidsbudgeten", async () => {
 
   expect(slutkod).toBe(0);
   expect(rader).toEqual([]);
-  expect(sammanstallningar).toEqual([{ flyttade: 0, vantar: 0, kvar: 1, utfall: "klar" }]);
+  expect(sammanstallningar).toEqual([
+    { flyttade: 0, manuell: [], vantar: 0, kvar: 1, utfall: "klar" },
+  ]);
 });
 
 test.each(["Manuell hantering", "Dubbletter"])(

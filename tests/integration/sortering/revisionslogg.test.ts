@@ -64,18 +64,31 @@ test.each<Sammanstallningsfallet>([
   {
     fall: "en körning som är klar",
     severity: "INFO",
-    sammanstallningen: { flyttade: 3, vantar: 2, kvar: 4, utfall: "klar" },
+    sammanstallningen: {
+      flyttade: 3,
+      manuell: [
+        {
+          filId: "1AbC",
+          namn: "polka.mp3",
+          skal: { typ: "okand-genre", text: "okänd genre: Polka" },
+        },
+      ],
+      vantar: 2,
+      kvar: 4,
+      utfall: "klar",
+    },
   },
   {
     fall: "en körning som avstod för att en annan pågick",
     severity: "INFO",
-    sammanstallningen: { flyttade: 0, vantar: 0, kvar: 0, utfall: "upptagen" },
+    sammanstallningen: { flyttade: 0, manuell: [], vantar: 0, kvar: 0, utfall: "upptagen" },
   },
   {
     fall: "en avbruten körning med felet",
     severity: "ERROR",
     sammanstallningen: {
       flyttade: 1,
+      manuell: [],
       vantar: 0,
       kvar: 1,
       utfall: "avbruten",
@@ -99,7 +112,7 @@ test("varje post skrivs för sig som en rad med radslut", () => {
   const { logg, skrivet } = enRevisionslogg();
 
   logg.rad({ ...FLYTTEN, namnFore: "natt\n.mp3" });
-  logg.sammanstallning({ flyttade: 1, vantar: 0, kvar: 0, utfall: "klar" });
+  logg.sammanstallning({ flyttade: 1, manuell: [], vantar: 0, kvar: 0, utfall: "klar" });
 
   expect(skrivet).toEqual([
     expect.stringMatching(/^\{[^\n]*\}\n$/),
