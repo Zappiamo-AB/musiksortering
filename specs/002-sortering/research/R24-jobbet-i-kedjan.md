@@ -121,3 +121,8 @@ engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg ef
 **Konsekvens**: stoppar röktestet prod och nästa merge har samma innehåll, använder test den
 befintliga containern och prod en nybyggd. Källkod, basbild och paketversioner är desamma, men
 filerna är inte garanterat identiska bit för bit.
+
+Taggen `aktuell` flyttas före `tofu plan`. Misslyckas planen eller `tofu apply` pekar taggen på en
+version som inte är driftsatt, och den som jobbet kör skyddas bara av regeln om de 5 senaste. Den
+kan raderas först när fem nyare versioner har laddats upp och den är äldre än 7 dagar, utan att
+någon driftsättning har lyckats under tiden. Nästa lyckade driftsättning flyttar taggen rätt.
