@@ -3,7 +3,7 @@
 **Branch**: `002-sortering-plan` | **Date**: 2026-12-26 | **Spec**: [spec.md](./spec.md)
 
 **Input**: Specen i `specs/002-sortering/spec.md`, mergad i #68. Besluten R1, R10 och R13 i
-`specs/001-arbetssatt/research/`, och R14–R22 i [research.md](./research.md).
+`specs/001-arbetssatt/research/`, och R14–R22 och R24 i [research.md](./research.md).
 
 **Status**: Utkast. Väntar på ägarens godkännande innan `/speckit-tasks` (constitution I).
 
@@ -154,8 +154,8 @@ specs/002-sortering/
 ├── spec.md
 ├── benchmark.md
 ├── plan.md                  # den här filen
-├── research.md              # index över R14–R22
-├── research/R14–R22         # besluten
+├── research.md              # index över R14–R22 och R24
+├── research/R14–R22, R24    # besluten
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/

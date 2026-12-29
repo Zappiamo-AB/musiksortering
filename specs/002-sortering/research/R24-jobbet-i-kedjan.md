@@ -48,7 +48,9 @@ container när det skapas, och containern kräver ett register.
 8. **Röktestet** (steg 2 i R23 punkt 1) laddar upp filen, startar jobbet med `jobs.run`, väntar på
    just den körningen, läser driftposterna för den ur Cloud Logging och lägger filen i
    papperskorgen. Det väntar högst 60 sekunder på körningen och högst 20 sekunder på posterna,
-   inom de 120 sekunderna i R23 punkt 8. Anropen till Cloud Run och Cloud Logging får en egen
+   inom de 120 sekunderna i R23 punkt 8. Testets egen gräns är 110 sekunder, och väntan på körningen
+   och posterna avbryts senast 90 sekunder efter testets start, så att filen hinner läggas i
+   papperskorgen också när jobbet är långsamt. Anropen till Cloud Run och Cloud Logging får en egen
    token med scopet `cloud-platform` och 10 minuters livstid. Drive-token har fortfarande bara
    scopet för Drive. Bara steget `make rok` får dem. Beviset får jobbets utfall och om driftposterna
    fanns, utan körningens namn eller andra id (R23 punkt 7).

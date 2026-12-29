@@ -199,8 +199,9 @@ begrepp står i `docs/doman/ordlista.md`.
 - [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
 - [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
       `config/sortering/installningar.json` (`plan.md:135-142`), revisionsbucketen och sinken
-      (R19 punkt 1, FR-012) och tjänstekontots behörighet i `contracts/jobbet.md:43-49`. Proven
-      är röda innan T100
+      (R19 punkt 1, FR-012), och i `tests/infra/ci/` tjänstekontots behörighet i
+      `contracts/jobbet.md:43-49` och CI:s nya roller och API:er (R24 punkt 1 och 2). Proven är röda
+      innan T100
 - [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn på måttet i R19 punkt 4 till
       mejlkanalen för budgetlarmet, med etikettvärdet från T096. Provet är rött innan T101
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
@@ -260,8 +261,10 @@ begrepp står i `docs/doman/ordlista.md`.
       (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
-- [ ] T100 [US1] Schemat, revisionsbucketen, sinken och tjänstekontots behörighet i
-      `infra/sortering/` (R15 punkt 1, R19 punkt 1). Schemat är pausat i prod (huvudagenten)
+- [ ] T100 [US1] Schemat, revisionsbucketen och sinken i `infra/sortering/` (R15 punkt 1,
+      R19 punkt 1). Tjänstekontots behörighet, och rollerna och API:erna som CI behöver för schemat,
+      sinken och larmpolicyn (T101), i `infra/ci/`, som ägaren kör före mergen, eftersom CI inte får
+      ändra IAM (R24 punkt 1 och 2). Schemat är pausat i prod (huvudagenten)
 - [ ] T101 [US4] Larmpolicyn i `infra/sortering/` (R19 punkt 4) (huvudagenten)
 - [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
@@ -426,7 +429,8 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 ### Parallellt
 
 - Fas 1, PR A: T059, T060 och proven för T152 och T153 samtidigt, sedan T062, T063, T152 och
-  T153. T066 när som helst. PR B: T061 före T064, sedan T065 och T067.
+  T153. T066 när som helst. PR B, i ordning: T164 och T067, T061,
+  T064, T065, T165 och merge. Sedan T163 i en egen PR.
 - Fas 2, tester: T069–T083, T133 och T134 är olika filer och kan skrivas samtidigt.
 - Fas 2, kod: T084, T085 och T087 samtidigt, sedan T086 och T088. T090–T093 samtidigt när
   portarna i T089 finns.
