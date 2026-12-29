@@ -156,7 +156,7 @@ blir klara i PR D.
 
 ### Beroenden för fasen
 
-- [ ] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
+- [X] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
       1.0.1 i `package.json` och `package-lock.json` (`plan.md:24-26`, R17 *Nya beroenden*)
 
 ### Tester för fasen (skrivs först och ska fallera)
@@ -165,24 +165,24 @@ blir klara i PR D.
       ljudformaten i `spec.md`, avsnittet *Assumptions*, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
       minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
       vid ett valt anrop (R22 punkt 5)
-- [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
+- [X] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
       `data-model.md` `Taggar.genrer`, `Taggar.artister` och `Taggar.titel` (formatets egen tagg,
       R17 punkt 2; delningen på `;` prövas i fas 5), `Genre.namn` (R17 punkt 6),
       `Huvudartist.namn` (R17 punkt 5), `Filnamn.namn` och `Filnamn.andelse` (R17 punkt 7 och 8),
       `Sorteringsplats.genre`,
       `Sorteringsplats.artistmapp`, `Sorteringsplats.filnamn` och nyckeln, och `Skal.typ` och
       `Skal.text` (`contracts/revisionslogg.md:32-45`)
-- [ ] T071 [P] [US1] Enhetstester för `besluta` i `tests/unit/sortering/doman/`: besluten
+- [X] T071 [P] [US1] Enhetstester för `besluta` i `tests/unit/sortering/doman/`: besluten
       `Vanta`, `inte ett ljudformat`, `går inte att tolka`, `<fält> saknades`, `okänd genre`,
       `krock` och `Flytta` i ordningen i `data-model.md`, avsnittet *Beslut*, och att en zip-fil
       ger `Vanta` tills fas 4. `Dubblett` och övriga beslut om zip prövas i fas 3 och 4
-- [ ] T072 [P] [US1] Enhetstester för `data-model.md` `Index` (platser och upptagna namn),
+- [X] T072 [P] [US1] Enhetstester för `data-model.md` `Index` (platser och upptagna namn),
       ordningen efter `createdTime` och id med indexet uppdaterat efter varje beslut
       (R15 punkt 5) och löpnumret i `Manuell hantering` (FR-004a)
-- [ ] T073 [P] [US1] Enhetstester för konfigurationens kontroll (R20 punkt 3): fälten och
+- [X] T073 [P] [US1] Enhetstester för konfigurationens kontroll (R20 punkt 3): fälten och
       reglerna i `contracts/konfiguration.md:17-21` och `:63-68`, en regel som pekar på en genre
       utanför listan och ett okänt fält
-- [ ] T074 [P] [US1] Test märkt `// scenario: 002 us1_s12` för domänens funktion för nästa
+- [X] T074 [P] [US1] Test märkt `// scenario: 002 us1_s12` för domänens funktion för nästa
       körning ur `schema` i `config/sortering/installningar.json` (`plan.md:135-142`,
       R15 punkt 1), också över en övergång till och från sommartid
 - [ ] T075 [P] [US1] Enhetstester i `tests/unit/sortering/tillampning/` för körningen med falska
@@ -206,7 +206,7 @@ blir klara i PR D.
       undermapp till Osorterat som sorteras medan mappen ligger kvar (R15 punkt 6). Testet i T060
       tas bort, eftersom jobbet inte längre bara skriver driftposter. Varje test
       skriver sammanställningen och revisionsraderna som bevis (R22 punkt 6)
-- [ ] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
+- [X] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
       `contracts/jobbet.md:9-12`, inget anrop som ändrar Drive och bara rader med `paborjad` och
       `prov: true`
 - [ ] T133 [P] [US4] Acceptanstest us4_s4 i `tests/e2e/sortering/` för jobbets del av larmet:
@@ -225,28 +225,28 @@ blir klara i PR D.
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
       (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
-- [ ] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
+- [X] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
       `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
       (R20 punkt 3)
 
 ### Implementation för fasen
 
-- [ ] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
+- [X] T084 [P] [US1] `config/sortering/genrer.json` med de fem genrerna och utan regler och
       `config/sortering/installningar.json` enligt `contracts/konfiguration.md:6-68`, och
       Prettiers formatkontroll omfattar dem (plan.md, *Ändringar i verktygen*). `Dockerfile` kopierar
       `config/sortering/` till containern (R22 punkt 4), och en `.dockerignore` utesluter allt
       utom det som `Dockerfile` kopierar, med prov (agentgranskningen av #83).
       `scripts/containertagg.py` räknar med katalogen (R24 punkt 6)
-- [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
+- [X] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
       `Taggar.artister`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
       `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
       `Sorteringsplats.filnamn`, `Skal.typ` och `Skal.text`. Artistreglerna i
       `Sorteringsplats.artistmapp` kommer i fas 5
-- [ ] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
+- [X] T086 [US1] `besluta`, `data-model.md` `Index` och ordningen i `src/sortering/doman/`
       (`data-model.md`, avsnitten *Entiteter* och *Beslut*, R15 punkt 5, FR-004a) (beror på T085)
-- [ ] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
+- [X] T087 [P] [US1] Konfigurationens kontroll och funktionen för nästa körning i
       `src/sortering/doman/` (R20 punkt 3, R15 punkt 1)
-- [ ] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
+- [X] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
       `src/sortering/doman/` (`contracts/revisionslogg.md:53-68`)
 - [ ] T089 [US1] Portarna och körningen i `src/sortering/tillampning/` och den publicerade
       modulen `src/sortering/index.ts`, med `data-model.md` `Korning.id`, `Korning.start`,
@@ -256,8 +256,8 @@ blir klara i PR D.
       `data-model.md` `Musikfil.id`, `Musikfil.namn`, `Musikfil.mimeTyp`, `Musikfil.foralder`,
       `Musikfil.md5`, `Musikfil.storlek`, `Musikfil.skapad`, `Musikfil.andrad` och
       `Musikfil.markning` (R16 punkt 1, 3, 4, 6 och 7)
-- [ ] T091 [P] [US1] `src/sortering/adaptrar/taggar.ts` (R17 punkt 1–3 och 8)
-- [ ] T092 [P] [US1] `src/sortering/adaptrar/logg.ts` (utökar den från T063), `klocka.ts` och
+- [X] T091 [P] [US1] `src/sortering/adaptrar/taggar.ts` (R17 punkt 1–3 och 8)
+- [X] T092 [P] [US1] `src/sortering/adaptrar/logg.ts` (utökar den från T063), `klocka.ts` och
       `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
@@ -272,7 +272,7 @@ blir klara i PR D.
 - [X] T096 [US4] Kontrollerat i testmiljön och skrivet i R16 och R19: etikettvärdena för
       `result` (R19 *Inte kontrollerat*) och de tre punkterna i R16 *Inte kontrollerat*
       (huvudagenten)
-- [ ] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
+- [X] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
       (huvudagenten)
 - [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
