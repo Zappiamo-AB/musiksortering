@@ -1,8 +1,9 @@
-"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146, T154).
+"""Arbetsflödet för driftsättningen, `.github/workflows/driftsatt.yml` (T146, T154, T159).
 
 Arbetsflödet körs bara vid push till `main`, aldrig för en PR (R15 punkt 8, R7 punkt 5). Bara
-jobben `test` och `prod` får begära en token från GitHub (`id-token: write`), var och en i sin
-miljö, och `prod` kör efter `test` (R15 punkt 6 och 8). Körningarna ligger i en
+jobben `test`, `roktest` och `prod` får begära en token från GitHub (`id-token: write`), i sin
+miljö, och de kör i den ordningen (R15 punkt 6 och 8, R23 punkt 3). Det som bara gäller
+`roktest` prövas i `test_roktestet.py`. Körningarna ligger i en
 `concurrency`-grupp utan `cancel-in-progress`, varje jobb har `timeout-minutes`, alla actions
 är låsta till en commit, OpenTofu har samma version som i `ci.yml` och utcheckningen sparar inte
 jobbets token (R15 punkt 8).
@@ -28,16 +29,25 @@ import yaml
 REPOT = Path(__file__).resolve().parents[2]
 DRIFTSATT = REPOT / ".github/workflows/driftsatt.yml"
 CI = REPOT / ".github/workflows/ci.yml"
-MILJOJOBBEN = {"test": "test", "prod": "prod"}
+MILJOJOBBEN = {"test": "test", "roktest": "test", "prod": "prod"}
 SHA_LAST = re.compile(r"^[^@\s]+@[0-9a-f]{40}$")
 AUTH = "google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77"
 TOFU_VERSION = re.compile(r"^\s*tofu_version: (.+)$", re.MULTILINE)
 # Var jobbet använder varje identifierare, och uttrycket som ska stå där (R15 punkt 6).
-IDENTIFIERARNA = {
+INLOGGNINGENS = {
     "workload_identity_provider": "${{ secrets.GCP_WIF_PROVIDER }}",
     "service_account": "${{ secrets.GCP_CI_KONTO }}",
+}
+DRIFTSATTNINGENS = {
+    **INLOGGNINGENS,
     "PROJEKT": "${{ secrets.GCP_PROJEKT }}",
     "STATE_BUCKET": "${{ secrets.GCP_STATE_BUCKET }}",
+}
+# Röktestet kör inte OpenTofu och behöver varken projektets id eller state-bucketen.
+IDENTIFIERARNA = {
+    "test": DRIFTSATTNINGENS,
+    "roktest": INLOGGNINGENS,
+    "prod": DRIFTSATTNINGENS,
 }
 VARIABEL = re.compile(r"\bvars\s*[.\[)]")
 PROVIDERN = re.compile(r"^\$\{\{\s*secrets\.GCP_WIF_PROVIDER\s*\}\}$")
@@ -124,7 +134,7 @@ def _maskeringssteget(jobbet: str) -> dict[str, Any]:
 
 def _run_installningen(jobbet: str, namn: str) -> Any:
     """Stegets värde, annars jobbets och sist arbetsflödets förval, som GitHub väljer."""
-    nivaerna = [_jobben()[jobbet], _flodet()]
+    nivaerna = [_jobben().get(jobbet, {}), _flodet()]
     forvalen = [niva.get("defaults", {}).get("run", {}) for niva in nivaerna]
     kallorna = [_maskeringssteget(jobbet), *forvalen]
     return next((kalla[namn] for kalla in kallorna if namn in kalla), None)
@@ -171,11 +181,11 @@ def test_arbetsflodet_kors_inte_for_en_pr(utlosare: str) -> None:
 def test_arbetsflodet_ger_inte_id_token_till_alla_jobb() -> None:
     rattigheten = _rattigheten_id_token(_flodet().get("permissions", {}))
     assert rattigheten not in ("write", "write-all"), (
-        "id-token: write ska bara stå i jobben test och prod (R15 punkt 8)"
+        "id-token: write ska bara stå i jobben test, roktest och prod (R15 punkt 8)"
     )
 
 
-def test_bara_jobben_test_och_prod_har_id_token_write() -> None:
+def test_bara_jobben_test_roktest_och_prod_har_id_token_write() -> None:
     med_token = {
         namn
         for namn, jobb in _jobben().items()
@@ -185,12 +195,14 @@ def test_bara_jobben_test_och_prod_har_id_token_write() -> None:
 
 
 @pytest.mark.parametrize(("jobbet", "miljon"), MILJOJOBBEN.items())
-def test_jobben_test_och_prod_kor_i_sin_miljo(jobbet: str, miljon: str) -> None:
+def test_jobben_test_roktest_och_prod_kor_i_sin_miljo(jobbet: str, miljon: str) -> None:
     assert _miljon(_jobben().get(jobbet, {})) == miljon, f"jobbet {jobbet} (R15 punkt 6)"
 
 
-def test_prod_kor_efter_test() -> None:
-    assert "test" in _behoven(_jobben().get("prod", {})), "prod ska ha needs: test (R15 punkt 8)"
+@pytest.mark.parametrize(("jobbet", "fore"), [("roktest", "test"), ("prod", "roktest")])
+def test_roktestet_kor_efter_test_och_fore_prod(jobbet: str, fore: str) -> None:
+    behoven = _behoven(_jobben().get(jobbet, {}))
+    assert fore in behoven, f"{jobbet} ska ha needs: {fore} (R23 punkt 3)"
 
 
 def test_korningarna_ligger_i_en_concurrency_grupp_som_inte_avbryts() -> None:
@@ -225,7 +237,7 @@ def test_tofu_version_ar_samma_som_i_ci() -> None:
 
 
 @pytest.mark.parametrize("jobbet", MILJOJOBBEN)
-def test_jobben_test_och_prod_checkar_ut_koden(jobbet: str) -> None:
+def test_jobben_test_roktest_och_prod_checkar_ut_koden(jobbet: str) -> None:
     assert _utcheckningarna(_jobben().get(jobbet, {})), f"jobbet {jobbet} checkar inte ut koden"
 
 
@@ -246,9 +258,10 @@ def test_arbetsflodet_laser_inga_variabler() -> None:
 
 @pytest.mark.parametrize("jobbet", MILJOJOBBEN)
 def test_inloggningen_och_jobbets_env_laser_ratt_miljohemlighet(jobbet: str) -> None:
-    varden = {**_jobben()[jobbet].get("env", {}), **_inloggningen(jobbet)}
+    varden = {**_jobben().get(jobbet, {}).get("env", {}), **_inloggningen(jobbet)}
     # Bara namnen skrivs ut: ett värde i klartext ska inte hamna i den publika loggen från CI.
-    fel = [namn for namn, uttrycket in IDENTIFIERARNA.items() if varden.get(namn) != uttrycket]
+    ratt = IDENTIFIERARNA[jobbet]
+    fel = [namn for namn, uttrycket in ratt.items() if varden.get(namn) != uttrycket]
     assert not fel, f"jobbet {jobbet} läser inte {fel} ur rätt hemlighet (R15 punkt 6)"
 
 

@@ -41,8 +41,9 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
 6. **Filen** är en tyst WAV-fil som testet bygger i minnet, så ingen ljudfil finns i repot och
    inga filer behöver ligga kvar i testenheten. Namnet är `roktest-<körning>-<försök>.wav`. Testet
    lägger bara sin egen fil i papperskorgen, också när en kontroll fallerar, och Drive tömmer
-   papperskorgen efter 30 dagar. Testet raderar aldrig för gott. En körning som avbryts mitt i
-   kan lämna en fil i `Osorterat`, och ägaren tar då bort den för hand.
+   papperskorgen efter 30 dagar. Testet raderar aldrig för gott. En körning som avbryts mitt i,
+   eller en uppladdning där Drives svar uteblir, kan lämna en fil i `Osorterat`, och ägaren tar då
+   bort den för hand. Testet gör inga omförsök: vid ett tillfälligt fel körs jobbet om.
 7. **Det som syns publikt**: loggen och artefakten går att läsa av alla som är inloggade på
    GitHub, och maskeringen gäller bara loggen. Beviset (`roktest.json`, som artefakt) har bara
    filnamnet, mappens namn, om MD5 stämde, tiden och utfallet. Varken beviset eller ett fel från
