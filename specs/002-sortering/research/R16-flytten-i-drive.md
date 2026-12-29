@@ -42,7 +42,7 @@ i Drive och vad som händer när Drive slutar svara.
    dem finns avsikten i loggen, och filen ligger på ett av de två ställena (SC-003). Formatet
    står i [contracts/revisionslogg.md](../contracts/revisionslogg.md).
 6. **Fel från Drive**: anrop som får 429, 403 med `rateLimitExceeded` eller
-   `userRateLimitExceeded` eller 5xx görs om med exponentiell väntan (1, 2, 4, 8, 16 och 32
+   `userRateLimitExceeded` eller 5xx, eller inget svar alls, görs om med exponentiell väntan (1, 2, 4, 8, 16 och 32
    sekunder plus upp till en sekund slump), högst 6 gånger. Lyckas det ändå inte avslutas
    körningen med en felkod efter den fil den höll på med. Det som hann flyttas är klart, och
    resten tas av nästa körning. Fel som inte går att göra om (400, 404, 403 av andra skäl)

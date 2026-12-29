@@ -23,7 +23,7 @@ Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden
 | `filId` | sträng | Drives id | FR-009 |
 | `namnFore`, `namnEfter` | sträng | Filnamnet före och efter (med löpnummer, FR-004a) | FR-009 |
 | `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Ture Turbot` | FR-009 |
-| `taggar` | `{ genre, artist, titel }` | Taggarna som avgjorde, som de stod i filen | FR-009 |
+| `taggar` | `{ genre, artist, titel }` | Taggarna som avgjorde, som de stod i filen. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
 | `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
 | `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
 | `urZip` | `{ filId, namn }` | För `uppackad` | R18 |
@@ -52,11 +52,13 @@ Exempel (US1 scenario 1 och 2):
 
 ## Sammanställning (`logg: "sammanstallning"`)
 
-En post i slutet av varje körning (FR-023, FR-023a).
+En post i slutet av varje körning (FR-023, FR-023a), också när genomgången misslyckas. Den saknas
+bara när jobbet stannar innan körningen har börjat: ett okänt argument, en underkänd konfiguration
+eller en miljövariabel som saknas. `severity` är `ERROR` när `utfall` är `avbruten`, annars `INFO`.
 
 | Fält | Typ | Innehåll |
 |------|-----|----------|
-| `flyttade` | tal | Antal flyttade till Sorterat |
+| `flyttade` | tal | Antal flyttade till Sorterat. I en provkörning antalet som skulle ha flyttats |
 | `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl |
 | `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
 | `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), och zip-filer tills fas 4 är byggd |

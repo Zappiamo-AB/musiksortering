@@ -1,0 +1,226 @@
+// Provkörningens genomgång, ordning, revisionsrader och tidsbudget (T075, FR-022, R15 punkt 3, 5
+// och 6 och specs/002-sortering/contracts/revisionslogg.md).
+import { expect, test } from "vitest";
+
+import { DriveIMinnet, mappId, MAPPARNA } from "../../../hjalp/driveIMinnet.ts";
+import {
+  driveMed,
+  korProvkorningen,
+  ljudfilen,
+  OSORTERAT,
+  SORTERAT,
+  StalldKlocka,
+} from "../../../hjalp/provkorning.ts";
+import { taggarna } from "../../../hjalp/sortering.ts";
+
+const PLATSENS_NAMN = "Ture Turbot - Natt i Linköping.mp3";
+const TVA_MINUTER_SEDAN = new Date("2027-01-10T07:58:00Z");
+
+/** Egna titlar, så att filerna inte krockar med varandra. */
+const egnaTitlar = (...idn: readonly string[]) =>
+  Object.fromEntries(idn.map((id) => [id, taggarna({ titel: id })]));
+
+test("en fil som skulle flyttas får en rad med platsen och taggarna som de stod i filen", async () => {
+  const { slutkod, rader } = await korProvkorningen({
+    drive: driveMed(ljudfilen("natt")),
+    taggar: { natt: taggarna({ genrer: ["house "] }) },
+  });
+
+  expect(slutkod).toBe(0);
+  expect(rader).toEqual([
+    {
+      handelse: "flytt",
+      status: "paborjad",
+      filId: "natt",
+      namnFore: "natt.mp3",
+      namnEfter: PLATSENS_NAMN,
+      mappFore: "Osorterat",
+      mappEfter: "Sorterat/House/Ture Turbot",
+      taggar: { genre: "house ", artist: "Ture Turbot", titel: "Natt i Linköping" },
+    },
+  ]);
+});
+
+test("en fil som skulle till Manuell hantering får en rad med skälet och nästa lediga namn", async () => {
+  const drive = driveMed(
+    ljudfilen("gammal", { namn: "natt.mp3", foralder: mappId("Manuell hantering") }),
+    ljudfilen("natt"),
+  );
+
+  const { rader } = await korProvkorningen({ drive, taggar: { natt: null } });
+
+  expect(rader).toEqual([
+    expect.objectContaining({
+      handelse: "manuell",
+      status: "paborjad",
+      filId: "natt",
+      namnFore: "natt.mp3",
+      namnEfter: "natt (2).mp3",
+      mappFore: "Osorterat",
+      mappEfter: "Manuell hantering",
+      skal: { typ: "otolkbar", text: "går inte att tolka" },
+    }),
+  ]);
+});
+
+test("en fil i en undermapp räknas som en fil i Osorterat och mappen får ingen rad", async () => {
+  const drive = driveMed(ljudfilen("natt", { foralder: "inre" }))
+    .laggMapp("yttre", "Skivor", OSORTERAT)
+    .laggMapp("inre", "2014", "yttre");
+
+  const { rader } = await korProvkorningen({ drive });
+
+  expect(rader).toEqual([
+    expect.objectContaining({ filId: "natt", mappFore: "Osorterat/Skivor/2014" }),
+  ]);
+});
+
+test("bara filerna i Osorterat behandlas", async () => {
+  const drive = driveMed(
+    ljudfilen("sorterad", { foralder: SORTERAT }),
+    ljudfilen("manuell", { foralder: mappId("Manuell hantering") }),
+    ljudfilen("dubblett", { foralder: mappId("Dubbletter") }),
+    ljudfilen("i-roten", { foralder: mappId("Annat") }),
+    ljudfilen("i-fel-osorterat", { foralder: "osorterat-i-annat" }),
+  )
+    .laggMapp(mappId("Annat"), "Annat")
+    .laggMapp("osorterat-i-annat", "Osorterat", mappId("Annat"));
+
+  const { slutkod, rader, lasta } = await korProvkorningen({ drive });
+
+  expect(slutkod).toBe(0);
+  expect(rader).toEqual([]);
+  expect(lasta).toEqual([]);
+});
+
+test("en plats som är upptagen i Sorterat ger en krock", async () => {
+  const drive = driveMed(
+    ljudfilen("sorterad", { namn: PLATSENS_NAMN, foralder: "artisten" }),
+    ljudfilen("natt"),
+  )
+    .laggMapp("genren", "House", SORTERAT)
+    .laggMapp("artisten", "Ture Turbot", "genren");
+
+  const { rader } = await korProvkorningen({ drive });
+
+  expect(rader).toEqual([
+    expect.objectContaining({
+      handelse: "manuell",
+      filId: "natt",
+      skal: { typ: "krock", text: `krock med House/Ture Turbot/${PLATSENS_NAMN}` },
+    }),
+  ]);
+});
+
+test("filerna behandlas efter när de skapades och sedan id, och den första får platsen", async () => {
+  const TIDIGT = new Date("2027-01-09T08:00:00Z");
+  const drive = driveMed(
+    ljudfilen("a", { skapad: new Date("2027-01-09T09:00:00Z") }),
+    ljudfilen("c", { skapad: TIDIGT }),
+    ljudfilen("b", { skapad: TIDIGT }),
+  );
+
+  const { rader } = await korProvkorningen({ drive });
+
+  expect(rader.map(({ filId, handelse }) => [filId, handelse])).toEqual([
+    ["b", "flytt"],
+    ["c", "manuell"],
+    ["a", "manuell"],
+  ]);
+});
+
+test("taggarna läses bara för filer där de behövs för beslutet", async () => {
+  const drive = driveMed(
+    ljudfilen("natt"),
+    { id: "dokument", namn: "x.mp3", foralder: OSORTERAT },
+    ljudfilen("omslag", { namn: "omslag.jpg" }),
+    ljudfilen("paket", { namn: "paket.zip" }),
+    ljudfilen("ny", { skapad: TVA_MINUTER_SEDAN }),
+  );
+
+  const { lasta } = await korProvkorningen({ drive });
+
+  expect(lasta).toEqual(["natt"]);
+});
+
+test("en fil som väntar får ingen rad och räknas i sammanställningen", async () => {
+  const drive = driveMed(
+    ljudfilen("natt"),
+    ljudfilen("ny", { andrad: TVA_MINUTER_SEDAN }),
+    ljudfilen("paket", { namn: "paket.zip" }),
+  );
+
+  const { rader, sammanstallningar } = await korProvkorningen({ drive });
+
+  expect(rader.map(({ filId }) => filId)).toEqual(["natt"]);
+  expect(sammanstallningar).toEqual([{ flyttade: 1, vantar: 2, kvar: 0, utfall: "klar" }]);
+});
+
+test("en körning utan filer i Osorterat är klar", async () => {
+  const { slutkod, sammanstallningar, felposter } = await korProvkorningen({});
+
+  expect(slutkod).toBe(0);
+  expect(sammanstallningar).toEqual([{ flyttade: 0, vantar: 0, kvar: 0, utfall: "klar" }]);
+  expect(felposter).toEqual([]);
+});
+
+test("efter tidsbudgeten tas inga nya filer, men filen som pågår avslutas", async () => {
+  const klocka = new StalldKlocka();
+
+  const { slutkod, rader, sammanstallningar } = await korProvkorningen(
+    {
+      drive: driveMed(ljudfilen("a"), ljudfilen("b"), ljudfilen("c")),
+      taggar: egnaTitlar("a", "b", "c"),
+      vidLasning: () => {
+        klocka.framMinuter(5);
+      },
+    },
+    klocka,
+  );
+
+  expect(slutkod).toBe(0);
+  expect(rader.map(({ filId }) => filId)).toEqual(["a", "b"]);
+  expect(sammanstallningar).toEqual([{ flyttade: 2, vantar: 0, kvar: 1, utfall: "klar" }]);
+});
+
+/** En Drive där genomgången tar så många minuter. */
+class LangsamDrive extends DriveIMinnet {
+  readonly #klocka: StalldKlocka;
+
+  constructor(klocka: StalldKlocka) {
+    super();
+    this.#klocka = klocka;
+  }
+
+  override lista() {
+    this.#klocka.framMinuter(9);
+    return super.lista();
+  }
+}
+
+test("genomgången räknas i tidsbudgeten", async () => {
+  const klocka = new StalldKlocka();
+  const drive = new LangsamDrive(klocka).medMapparna().laggFil(ljudfilen("natt"));
+
+  const { slutkod, rader, sammanstallningar } = await korProvkorningen({ drive }, klocka);
+
+  expect(slutkod).toBe(0);
+  expect(rader).toEqual([]);
+  expect(sammanstallningar).toEqual([{ flyttade: 0, vantar: 0, kvar: 1, utfall: "klar" }]);
+});
+
+test.each(["Manuell hantering", "Dubbletter"])(
+  "en provkörning går klart utan mappen %s och skapar den inte",
+  async (saknad) => {
+    const drive = new DriveIMinnet()
+      .medMapparna(MAPPARNA.filter((namn) => namn !== saknad))
+      .laggFil(ljudfilen("natt"));
+    const fore = drive.ogonblicksbild();
+
+    const { slutkod, rader } = await korProvkorningen({ drive, taggar: { natt: null } });
+
+    expect(slutkod).toBe(0);
+    expect(rader).toEqual([expect.objectContaining({ mappEfter: "Manuell hantering" })]);
+    expect(drive.ogonblicksbild()).toEqual(fore);
+  },
+);

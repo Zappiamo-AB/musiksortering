@@ -1,5 +1,5 @@
 // Driftposterna i adaptern logg.ts, i formatet i specs/002-sortering/contracts/revisionslogg.md,
-// avsnitten Gemensamma fält och Driftposter (T060).
+// avsnitten Gemensamma fält och Driftposter (T060, omförsöken och felen i T077).
 import { expect, test } from "vitest";
 
 import { skapaDriftlogg } from "../../../src/sortering/adaptrar/logg.ts";
@@ -70,5 +70,39 @@ test("varje post skrivs för sig som en rad med radslut", () => {
   expect(skrivet).toEqual([
     expect.stringMatching(/^\{[^\n]*\}\n$/),
     expect.stringMatching(/^\{[^\n]*\}\n$/),
+  ]);
+});
+
+type Omforsoket = Parameters<ReturnType<typeof enDriftlogg>["logg"]["omforsok"]>[0];
+type Felet = Parameters<ReturnType<typeof enDriftlogg>["logg"]["fel"]>[0];
+
+const LOKALT = { korning: "lokal", prov: false };
+
+test.each<{ fall: string; omforsoket: Omforsoket }>([
+  { fall: "med HTTP-statusen", omforsoket: { anrop: "files.update", status: 503, forsok: 2 } },
+  { fall: "utan status när inget svar kom", omforsoket: { anrop: "files.list", forsok: 1 } },
+])("ett omförsök är en varning $fall", ({ omforsoket }) => {
+  const { logg, skrivet } = enDriftlogg();
+
+  logg.omforsok(omforsoket);
+
+  expect(posterna(skrivet.join(""))).toEqual([
+    driftpost(LOKALT, { severity: "WARNING", handelse: "omforsok", ...omforsoket }),
+  ]);
+});
+
+test.each<{ fall: string; felet: Felet }>([
+  {
+    fall: "med anropet som orsakade det",
+    felet: { fel: "Drive svarade inte", anrop: "files.list", status: 503 },
+  },
+  { fall: "utan anrop när inget anrop orsakade det", felet: { fel: "mappen Osorterat saknas" } },
+])("ett fel har nivån ERROR $fall", ({ felet }) => {
+  const { logg, skrivet } = enDriftlogg();
+
+  logg.fel(felet);
+
+  expect(posterna(skrivet.join(""))).toEqual([
+    driftpost(LOKALT, { severity: "ERROR", handelse: "fel", ...felet }),
   ]);
 });
