@@ -15,7 +15,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Taggar | `Taggar` | Genre, artist och titel ur filen. Övriga taggar läses inte |
 | Genrelista | `Genrelista` | Genrerna som får finnas i Sorterat, i `config/sortering/genrer.json` |
 | Mappningsregel | `Mappningsregel` | Data som översätter en genretagg eller en artist till en mapp |
-| Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft.". Ger artistmappen |
+| Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft." i taggens första artistvärde. Ger artistmappen |
 | Sorteringsplats | `Sorteringsplats` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` under Sorterat |
 | Beslut | `Beslut` | Vad tjänsten gör med en fil: flytta, manuell hantering, dubblett, vänta, packa upp |
 | Skäl | `Skal` | Varför en fil gick till Manuell hantering eller Dubbletter |

@@ -235,6 +235,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   (ägarens beslut 2026-12-29).
 - Q: Ska filens ändringsdatum, till exempel från 2014, vara kvar när filen har sorterats? → A: Ja
   (FR-005a, ägarens beslut 2026-12-29).
+- Q: Vilka artister får filnamnet när filen har flera artister som egna värden i taggen? → A: Alla,
+  med kommatecken emellan, och den första avgör mappen (FR-014, ägarens beslut 2026-12-30).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -314,7 +316,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
 - **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
   huvudartistens mapp och behålla hela artistfältet i filnamnet. "&" är inte en avgränsare: "Ture
-  & Stig" ger mappen `Ture & Stig`.
+  & Stig" ger mappen `Ture & Stig`. Har taggen flera artistvärden MUST filnamnet få alla, med
+  kommatecken emellan, och det första avgör mappen: "Ture Turbot" och "Stig Spigg" ger
+  `Ture Turbot/Ture Turbot, Stig Spigg - Natt.flac`.
 - **FR-015**: När en fil har flera genrer MUST den första avgöra mappen.
 - **FR-016**: Genrelistan och reglerna för genrer och artister MUST ligga som data i repot som
   ägaren kan ändra utan att ändra koden. En ändrad regel gäller nya filer och flyttar inte redan

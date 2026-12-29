@@ -23,7 +23,7 @@ Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden
 | `filId` | sträng | Drives id | FR-009 |
 | `namnFore`, `namnEfter` | sträng | Filnamnet före och efter (med löpnummer, FR-004a) | FR-009 |
 | `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Ture Turbot` | FR-009 |
-| `taggar` | `{ genre, artist, titel }` | Taggarna som avgjorde, som de stod i filen. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
+| `taggar` | `{ genre, artist, titel }` | Taggarna som avgjorde, som de stod i filen. Flera artistvärden skrivs med `, ` emellan. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
 | `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
 | `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
 | `urZip` | `{ filId, namn }` | För `uppackad` | R18 |

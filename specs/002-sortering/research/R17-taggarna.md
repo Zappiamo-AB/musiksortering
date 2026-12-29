@@ -28,6 +28,10 @@ godkända med planen):
 5. **Medverkande artister** (FR-014): huvudartisten är texten före den första förekomsten av
    ` feat. ` eller ` ft. `, oavsett skiftläge, med blanksteg borttagna. Inom parentes
    (`Ture Turbot (feat. Stig Spigg)`) räknas också. `featuring` och `&` delar inte.
+   Har taggen flera artistvärden är huvudartisten den i det första, och filnamnet får alla med
+   `, ` emellan (ägarens beslut 2026-12-30). Tomma värden och upprepningar av samma värde tas
+   bort. Ett kommatecken inne i ett värde delar inte. Flera värden förekommer i Vorbis-kommentarer,
+   ID3v2.4 och `ilst`.
 6. **Matchningen mot genrelistan** (FR-003e, FR-013): genretaggen jämförs efter att inledande
    och avslutande blanksteg har tagits bort och med Unicode-normalisering NFC och gemener.
    Mappen får genrens namn som i listan.
@@ -87,8 +91,7 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
   "går inte att tolka", liksom en tom fil.
 
 **Val i koden**: `.m4a` och `.aac` godtas för både MP4 och rå AAC, eftersom specen räknar dem som
-ett ljudformat. Har en tagg flera artist- eller titelvärden gäller det första. För artisten avgör
-ägaren före PR D om alla värden ska stå i filnamnet (FR-014).
+ett ljudformat. Har en tagg flera titelvärden gäller det första.
 
 **Inte kontrollerat**: ljudfiler från riktiga program. Provkörningen i prod visar hur många som
 inte går att tolka.

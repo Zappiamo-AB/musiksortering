@@ -166,7 +166,7 @@ blir klara i PR D.
       minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
       vid ett valt anrop (R22 punkt 5)
 - [ ] T070 [P] [US1] Enhetstester i `tests/unit/sortering/doman/` för värdeobjekten:
-      `data-model.md` `Taggar.genrer`, `Taggar.artist` och `Taggar.titel` (formatets egen tagg,
+      `data-model.md` `Taggar.genrer`, `Taggar.artister` och `Taggar.titel` (formatets egen tagg,
       R17 punkt 2; delningen på `;` prövas i fas 5), `Genre.namn` (R17 punkt 6),
       `Huvudartist.namn` (R17 punkt 5), `Filnamn.namn` och `Filnamn.andelse` (R17 punkt 7 och 8),
       `Sorteringsplats.genre`,
@@ -238,7 +238,7 @@ blir klara i PR D.
       utom det som `Dockerfile` kopierar, med prov (agentgranskningen av #83).
       `scripts/containertagg.py` räknar med katalogen (R24 punkt 6)
 - [ ] T085 [P] [US1] Värdeobjekten i `src/sortering/doman/`: `data-model.md` `Taggar.genrer`,
-      `Taggar.artist`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
+      `Taggar.artister`, `Taggar.titel`, `Genre.namn`, `Huvudartist.namn`, `Filnamn.namn`,
       `Filnamn.andelse`, `Sorteringsplats.genre`, `Sorteringsplats.artistmapp`,
       `Sorteringsplats.filnamn`, `Skal.typ` och `Skal.text`. Artistreglerna i
       `Sorteringsplats.artistmapp` kommer i fas 5
