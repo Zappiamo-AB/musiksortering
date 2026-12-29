@@ -69,10 +69,11 @@ ljudformaten är specens lista (MP3, FLAC, M4A/AAC, AIFF, WAV, Ogg).
 
 ## Miljövariabler på jobbet
 
-Sätts av OpenTofu från ignorerade filer, aldrig i repot (R13 punkt 6, R20 punkt 4).
+Sätts av OpenTofu. I CI kommer värdena från miljöhemligheter och lokalt från filer som git
+ignorerar, aldrig från repot (R15 punkt 6 i 001-arbetssatt, R20 punkt 4, R24 punkt 4).
 
 | Variabel | Innehåll |
 |----------|----------|
 | `DELAD_ENHET` | Den delade enhetens id |
-| `GCP_PROJEKT`, `GCP_REGION` | För kontrollen av pågående körningar (R15 punkt 4) |
+| `GCP_PROJEKT`, `GCP_REGION` | För kontrollen av pågående körningar (R15 punkt 4). Regionen är `europe-north2`, ingen hemlighet, och står i koden |
 | `CLOUD_RUN_JOB`, `CLOUD_RUN_EXECUTION` | Sätts av Cloud Run |

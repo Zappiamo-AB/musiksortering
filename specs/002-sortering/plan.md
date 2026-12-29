@@ -63,7 +63,7 @@ varav US3 är blockerad av R14
 | VI. Miljöer | local, test, prod. Kedjan provad med en tom ändring före riktig kod | R22 punkt 7–8. #15–#17 är förutsättningar för första skivan | Uppfyllt för del A av skiva 0: kedjan provades med en tom ändring 2026-12-28 (#16). #17 krävs före del B (ägarens beslut 2026-12-28) |
 | VII. IaC och kostnad | Allt i OpenTofu, `europe-north2`, 10 kr per månad, extern tjänst provad utifrån | `infra/sortering/` (R19 punkt 5). Körningarna ryms i gratisnivån (R15 *Kostnad*), larmet kostar cirka 4 kr per månad från tidigast september 2027 (R19). Larmet använder den provade mejlkanalen | Uppfyllt |
 | VIII. Förstör aldrig en fil | Flytt utan radering, avbrott, omkörning, MD5, provkörning, manuell hantering | R16 (ett anrop, kontroll före och efter, port utan raderande anrop), R15 (ordning, ingen överlappning), R18 (idempotent zip), provkörning i första skivan | Uppfyllt |
-| Säkerhet | Inga personuppgifter i repot, OIDC, ingen nyckelfil, minsta behörighet | Miljöns id i ignorerade filer. Tjänstekontot utan nyckel (#15). Ägaren läser sammanställningen, aldrig agenten | Uppfyllt |
+| Säkerhet | Inga personuppgifter i repot, OIDC, ingen nyckelfil, minsta behörighet | Miljöns id i ignorerade filer lokalt och i miljöhemligheter i CI. Tjänstekontot utan nyckel (#15). Ägaren läser sammanställningen, aldrig agenten | Uppfyllt |
 
 **Efter fas 1**: kontrollen är gjord om med datamodellen och kontrakten. Inga nya avvikelser.
 Del A av skiva 0 (#83, utan ändringar i `infra/`) mergas när #15 och #16 är klara. Del B, som

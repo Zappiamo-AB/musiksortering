@@ -17,7 +17,7 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    | PR B för #70 (T065) | Också jobbet: en körning med slutkod 0 och driftposterna för start och slut |
    | Skiva 1 (T082) | Också sorteringen: platsen i `Sorterat` och revisionsraden |
 
-   #17 stängs med det första steget. Raden "Röktest i testmiljön genom hela kedjan" i
+   Hur det andra steget görs står i R24 punkt 8 i spec 002. #17 stängs med det första steget. Raden "Röktest i testmiljön genom hela kedjan" i
    `docs/uppstartschecklista.md` bockas av när röktestet har kört jobbet, efter
    mergen av PR B (T163 i spec 002).
 2. **Identiteten**: röktestet är `sortering-ci` i test-projektet, som blir medlem i
@@ -39,7 +39,8 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    miljövariabler. Bara steget som kör röktestet får token. `id-token: write` gäller hela
    jobbet, så paketen installeras med `npm ci --ignore-scripts`, som inte kör paketens
    installationsskript. Vitest och dess beroenden körs ändå i jobbet. Det godtas, eftersom
-   versionerna är låsta och identiteten bara når test-projektet och testenheten.
+   versionerna är låsta och identiteten bara når test-projektet och testenheten. Från T065 hämtar
+   en andra inloggning en egen token för Cloud Run och Cloud Logging (R24 punkt 8 i spec 002).
 5. **Den delade enhetens id** är en ny miljöhemlighet i `test`, `DELAD_ENHET`, med samma namn som
    jobbets miljövariabel (`contracts/konfiguration.md` i spec 002). Ägaren lägger in den före
    mergen (R15 punkt 6).

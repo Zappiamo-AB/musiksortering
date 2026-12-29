@@ -1,0 +1,107 @@
+# R24. Jobbet, registret och containern i driftsättningskedjan (2026-12-29)
+
+Del av [research för 002-sortering](../research.md). Uppgifterna T061, T064, T065, T164 och T165,
+issue #70. Constitution VI och VII, R15 och R23 i 001-arbetssatt, och R15 och R22 i den här specen.
+
+**Bakgrund**: Kedjan finns (#16) och röktestet provar Drive (#17), men inget jobb är driftsatt.
+R15 punkt 7 i 001-arbetssatt lämnade rollerna för jobbet och registret till T064. Jobbet kräver en
+container när det skapas, och containern kräver ett register.
+
+**Beslut** (ägarens beslut 2026-12-29):
+
+1. **Registret** ligger i rotmodulen `infra/ci/`, ett per projekt, och inte i `infra/sortering/`.
+   Det heter `sortering`, har formatet Docker och ligger i `europe-north2`. Ägaren skapar det före
+   mergen, så att CI har någonstans att lägga containern första gången, och rollen för CI kan ges på
+   bara registret. Modulen slår också på `run.googleapis.com` och `artifactregistry.googleapis.com`,
+   utan att stänga av dem vid `tofu destroy`, eftersom CI inte får slå på API:er.
+2. **Rollerna** för `sortering-ci`, utöver dem i R15 punkt 7 i 001-arbetssatt, i `infra/ci/`:
+
+   | Roll | Ges på | Miljö | Varför |
+   |------|--------|-------|--------|
+   | `roles/run.developer` | projektet | test och prod | Skapa, ändra och starta jobbet och läsa körningen |
+   | `roles/artifactregistry.writer` | registret | test och prod | Lägga in och läsa containern, inte radera |
+   | `roles/iam.serviceAccountUser` | kontot `sortering-jobb` | test och prod | Låta jobbet köra som kontot |
+   | `roles/logging.viewer` | projektet | bara test | Röktestet läser driftposterna |
+
+3. **Jobbet** heter `sortering` och ligger i `infra/sortering/`, med resurserna och tidsgränsen i R15
+   punkt 2 och 3 och kontot `sortering-jobb`. `deletion_protection` är på, eftersom
+   `roles/run.developer` också får radera jobb. CI skapar jobbet, aldrig ägaren lokalt: Cloud Run
+   sparar adressen till den som skapade och senast ändrade jobbet, och `tofu plan` kan skriva ut den i
+   den publika loggen.
+4. **Miljövärdena** (`contracts/konfiguration.md`, *Miljövariabler på jobbet*) kommer i CI från
+   miljöhemligheter. Regionen är ingen identifierare och står i koden. `DELAD_ENHET` finns därför
+   också i `prod`, med id för *Musiksortering*. GitHub ger en tom sträng för en hemlighet som
+   saknas, så ett tomt värde underkänns av variabelns kontroll och stoppar `tofu plan`.
+5. **Containern byggs en gång** per körning, i ett eget jobb `bygg` utan miljö och utan
+   `id-token: write`, och samma container läggs i registret i test och, efter ett grönt röktest,
+   i prod. Installationen av paketen i bygget kan alltså inte begära en token. Containern förs
+   mellan jobben som en artefakt. Den har bara det som redan är publikt i repot och de låsta paketen.
+6. **Taggen är en kontrollsumma av innehållet**: `Dockerfile` (med basbildens digest),
+   `package.json`, `package-lock.json` och `src/`, och `config/sortering/` från T084. Allt som
+   `Dockerfile` kopierar ska ingå, och ett prov visar det. Finns taggen i miljöns register laddas
+   inget upp, och den befintliga containern används. OpenTofu får containern med dess digest, så
+   en merge som inte ändrar innehållet ger `No changes`.
+7. **Gallringen** i registret: de 5 senaste versionerna behålls, och övriga raderas när de är
+   äldre än 7 dagar. Registrets egen tjänst raderar, så CI behöver ingen roll för det.
+   Sårbarhetsskanningen är uttryckligen avstängd på registret, eftersom den kostar extra när dess
+   API är påslaget.
+8. **Röktestet** (steg 2 i R23 punkt 1) laddar upp filen, startar jobbet med `jobs.run`, väntar på
+   just den körningen, läser driftposterna för den ur Cloud Logging och lägger filen i
+   papperskorgen. Det väntar högst 60 sekunder på körningen och högst 20 sekunder på posterna,
+   inom de 120 sekunderna i R23 punkt 8. Anropen till Cloud Run och Cloud Logging får en egen
+   token med scopet `cloud-platform` och 10 minuters livstid. Drive-token har fortfarande bara
+   scopet för Drive. Bara steget `make rok` får dem. Beviset får jobbets utfall och om driftposterna
+   fanns, utan körningens namn eller andra id (R23 punkt 7).
+9. **Prod** har inget schema och inget röktest. Att jobbet avslutas med kod 0 där visas med en
+   manuell körning efter mergen och efter ägarens ja, loggad i PR:en för T163.
+10. **Ordningen** före mergen, efter ägarens ja: ägaren kör `infra/ci/` i test och sedan prod, och
+    lägger in `DELAD_ENHET` i `prod` (T165).
+
+**Kostnad** (10 kr per månad, constitution VII): väntat 0 kr. Lagringen är gratis upp till
+0,5 GiB per faktureringskonto. Basbilden är 77,5 MiB komprimerad och delas mellan versionerna i ett
+register. I värsta fall har alla 5 versionerna olika basbilder i båda registren, ungefär 0,8 GiB,
+och det kostar runt 0,30 kr. Röktestet debiteras minst en minut per merge, 60 vCPU-sekunder av
+gratisnivåns 240 000 (R15).
+
+Underlag, kontrollerat 2026-12-29:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Rollernas innehåll | `run.developer` har `run.jobs.create`, `update`, `delete`, `run` och `run.executions.get`, men inte `run.jobs.setIamPolicy`. `artifactregistry.writer` har inte `versions.delete`. `serviceUsageConsumer` har inte `services.enable` | `gcloud iam roles describe` |
+| Skapa jobb | Kräver Cloud Run Developer, Service Account User på jobbets konto och läsrätt i registret | docs.cloud.google.com/run/docs/create-jobs |
+| Lagringens pris | 0,5 GiB gratis, sedan 0,000136986 dollar per GiB och timme. "Pricing applies to billing accounts, not individual Google Cloud projects." Överföring inom regionen är gratis | cloud.google.com/artifact-registry/pricing |
+| Skanning | "If the Container Scanning API is enabled in either Artifact Registry or Container Registry, vulnerability scanning is turned on and billed for both products." | samma |
+| Gallring | "When an artifact matches the criteria for both a delete policy and a keep policy, the artifact is kept." Körs i bakgrunden, inom ungefär ett dygn | docs.cloud.google.com/artifact-registry/docs/repositories/cleanup-policy |
+| Starta jobbet | `POST https://run.googleapis.com/v2/{name}:run` med scopet `cloud-platform` ger en `Operation` | docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run |
+| Läsa loggen | `entries.list` kräver `logging.logEntries.list` och godtar scopet `cloud-platform` | docs.cloud.google.com/logging/docs/reference/v2/rest/v2/entries/list |
+| Jobbets resurser | "You must set a minimum of 1 CPU for a Cloud Run job", när jobbet har en container. Besvarar det som R15 inte hade kontrollerat | docs.cloud.google.com/run/docs/configuring/jobs/cpu |
+| Skydd mot borttagning | `deletion_protection` är `true` som förval | terraform-provider-google, `cloud_run_v2_job` |
+| Röktestets tid | `make rok` tog 14 sekunder i den första körningen | `driftsatt.yml` efter mergen av #92 |
+
+**Inte kontrollerat**:
+
+- Hur lång tid jobbet tar att starta och hur snabbt posterna syns i Cloud Logging. Den första
+  körningen visar det. Räcker inte tiden blir röktestet rött och prod driftsätts inte.
+- Att Cloud Runs tjänstagent får hämta containern i samma projekt utan en egen rollbindning. Rollen
+  `roles/run.serviceAgent` har rätten. Den första körningen visar det.
+
+**Motivering**: Registret i ägarens modul löser ordningen första gången utan ett särskilt
+engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg efter innehållet gör att
+`tofu plan` bara visar verkliga ändringar, och att de 5 sparade versionerna är 5 olika.
+
+**Alternativ som övervägdes**:
+
+- **Registret i `infra/sortering/`**: CI skulle behöva `artifactregistry.admin` på projektet, och
+  första körningen en delad `apply` (`-target`).
+- **Ett gemensamt register för test och prod**: ena miljöns konto skulle behöva en roll i den andras
+  projekt (R13 håller isär dem).
+- **En tagg per commit**: varje merge skulle ändra jobbet, också när bara dokument ändras
+  (ägarens fråga 2026-12-29).
+- **Hoppa över bygget när taggen finns**: kräver ett inloggat jobb före `bygg`. Bygget kostar bara
+  några sekunder.
+- **Taggar som inte går att ändra** (`immutable_tags`): hindrar också att taggar raderas, vilket kan
+  stoppa gallringen.
+
+**Konsekvens**: stoppar röktestet prod och nästa merge har samma innehåll, använder test den
+befintliga containern och prod en nybyggd. Källkod, basbild och paketversioner är desamma, men
+filerna är inte garanterat identiska bit för bit.

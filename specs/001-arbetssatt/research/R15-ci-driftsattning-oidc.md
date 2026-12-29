@@ -50,7 +50,8 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    träffar. Första steget i varje jobb tar därför ut numret ur providerns namn och maskerar det
    med `::add-mask::`, och stannar om numret inte går att läsa. En ny identifierare som
    arbetsflödet behöver, till exempel i T064, blir också en miljöhemlighet. Miljön `test` har
-   därför också `DELAD_ENHET`, som röktestet läser (R23 punkt 5).
+   därför också `DELAD_ENHET`, som röktestet läser (R23 punkt 5). Från T064 har även `prod` den,
+   eftersom jobbet får den som miljövariabel (R24 punkt 4 i spec 002).
 7. **Rollerna nu** är bara de som `infra/sortering/` behöver för en `apply` utan ändringar
    (ägarens beslut 2026-12-28): `roles/storage.objectAdmin` på miljöns state-bucket, för
    tillståndet och låset, med villkoret
@@ -58,7 +59,8 @@ Jobbet, registret och containern hör till T064–T065 i spec 002, och rökteste
    `roles/iam.serviceAccountViewer` och
    `roles/serviceusage.serviceUsageConsumer` på projektet, för att läsa kontot och API:erna och
    för `user_project_override` i providern. T064 lägger till rollerna för jobbet och registret,
-   bland dem `roles/iam.serviceAccountUser` på `sortering-jobb`.
+   bland dem `roles/iam.serviceAccountUser` på `sortering-jobb` (R24 punkt 1 och 2 i spec 002, som
+   också lägger registret i `infra/ci/`).
    Villkoret (ägarens beslut 2026-12-28, efter förgranskningen av #82): prods state-bucket har
    också tillståndet för `infra/fakturering/`, med budgeten och faktureringskontot, och båda
    bucketarna har tillståndet för `infra/ci/`. Villkoret låter CI läsa och skriva bara under
