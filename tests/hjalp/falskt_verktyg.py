@@ -8,12 +8,15 @@ som driftsättningen behöver för containern (R24 punkt 5 och 6 i specs/002-sor
 - `docker build` och `docker buildx build` med `--tag`, `save`, `load`, `tag`, `push`, `pull`,
   `inspect`, `manifest inspect`, `buildx imagetools inspect`, `login` och `logout`, också som
   `docker image <kommando>`
+- `docker buildx imagetools create` med `--tag`, `--prefer-index` och en källa, med tagg eller
+  digest
 - `gcloud auth configure-docker` och `gcloud auth print-access-token`
 - alla kommandon i `tofu`, som bara antecknas med sina variabler
 
 Allt annat fallerar. Registret kräver en inloggning, och en tagg som inte finns ger slutkod 1.
 Med `registerfel` i tillståndet fallerar varje läsning ur registret med den texten, före eller efter
-uppladdningen av bilden. `{bild}` och `{projekt}` i texten fylls i, som i felen från Google.
+uppladdningen av bilden (`fore`, `efter`), eller varje `imagetools create` (`flytt`). `{bild}` och
+`{projekt}` i texten fylls i, som i felen från Google.
 """
 
 from __future__ import annotations
@@ -92,6 +95,23 @@ def _lokal(tillstandet: Tillstand, bild: str) -> str:
     return tillstandet["lokala"].get(bild) or _fallera(f"No such image: {bild}")
 
 
+def _digesten(innehallet: str) -> str:
+    return f"sha256:{hashlib.sha256(innehallet.encode()).hexdigest()}"
+
+
+def _versionen(tillstandet: Tillstand, bild: str) -> dict[str, str] | None:
+    """Versionen i registret med taggen (`<namn>:<tagg>`) eller med digesten (`<namn>@sha256:…`)."""
+    namn, _, digest = bild.partition("@")
+    if not digest:
+        return tillstandet["registret"].get(bild)
+    traffar = [
+        versionen
+        for taggad, versionen in tillstandet["registret"].items()
+        if _utan_tagg(taggad) == namn and versionen["digest"] == digest
+    ]
+    return next(iter(traffar), None)
+
+
 def _i_registret(tillstandet: Tillstand, bild: str) -> dict[str, str]:
     if not tillstandet["inloggad"]:
         _fallera(f"{bild}: denied: Unauthenticated request")
@@ -99,7 +119,7 @@ def _i_registret(tillstandet: Tillstand, bild: str) -> dict[str, str]:
     felet = tillstandet["registerfel"].get(laget)
     if felet:
         _fallera(felet.format(bild=bild, projekt=bild.split("/")[1]))
-    return tillstandet["registret"].get(bild) or _fallera(f"{bild}: not found")
+    return _versionen(tillstandet, bild) or _fallera(f"{bild}: not found")
 
 
 def _spara(tillstandet: Tillstand, argumenten: Argumenten) -> None:
@@ -127,7 +147,7 @@ def _ladda_upp(tillstandet: Tillstand, argumenten: Argumenten) -> None:
     bygget = _lokal(tillstandet, bild)
     if not tillstandet["inloggad"]:
         _fallera(f"{bild}: denied: Unauthenticated request")
-    digest = f"sha256:{hashlib.sha256(f'{bild} {bygget}'.encode()).hexdigest()}"
+    digest = _digesten(f"{_utan_tagg(bild)} {bygget}")
     tillstandet["registret"][bild] = {"bygget": bygget, "digest": digest}
     tillstandet["uppladdade"].append(bild)
     tillstandet["digester"][_utan_tagg(bild)] = digest
@@ -172,6 +192,24 @@ def _granska_i_registret(tillstandet: Tillstand, argumenten: Argumenten) -> None
         print(digest)
 
 
+def _flytta_taggen(tillstandet: Tillstand, argumenten: Argumenten) -> None:
+    """Ger en version i registret en tagg till. Utan `--prefer-index=false` får den ett nytt index.
+
+    Docker lägger som förval en ensam bild i ett index, som har en annan digest än bilden.
+    """
+    okanda = {namn for namn, _ in argumenten.flaggor} - {"-t", "--tag", "--prefer-index"}
+    if okanda or len(argumenten.orden) != 1:
+        _fallera(f"det falska verktyget kan inte imagetools create med {sorted(okanda)}")
+    versionen = _i_registret(tillstandet, argumenten.bilden())
+    felet = tillstandet["registerfel"].get("flytt")
+    for malet in map(_med_tagg, argumenten.vardena("-t", "--tag")):
+        if felet:
+            _fallera(felet.format(bild=malet, projekt=malet.split("/")[1]))
+        behalls = argumenten.vardet("--prefer-index") == "false"
+        digest = versionen["digest"] if behalls else _digesten(f"index {versionen['digest']}")
+        tillstandet["registret"][malet] = {**versionen, "digest": digest}
+
+
 def _logga_in(tillstandet: Tillstand, argumenten: Argumenten) -> None:
     tillstandet["inloggad"] = True
 
@@ -205,6 +243,7 @@ def _anteckna_tofu(tillstandet: Tillstand, argument: list[str]) -> None:
 KOMMANDONA: dict[tuple[str, ...], Callable[[Tillstand, Argumenten], None]] = {
     ("docker", "build"): _bygg,
     ("docker", "buildx", "build"): _bygg,
+    ("docker", "buildx", "imagetools", "create"): _flytta_taggen,
     ("docker", "buildx", "imagetools", "inspect"): _granska_i_registret,
     ("docker", "manifest", "inspect"): _granska_manifestet,
     ("docker", "save"): _spara,

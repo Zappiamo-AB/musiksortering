@@ -7,7 +7,8 @@ filer det är läses ur repots `Dockerfile`, så att en ny `COPY` måste ingå i
 Jobben `bygg`, `test` och `prod` i `driftsatt.yml` körs på riktigt med de påhittade verktygen i
 `tests/hjalp/falskt_verktyg.py`, som säger vilka kommandon de kan. Containern byggs en gång, förs
 mellan jobben som en artefakt och laddas bara upp när taggen inte finns i miljöns register.
-OpenTofu får alltid containern med digesten från registret.
+OpenTofu får alltid containern med digesten från registret, och samma version får taggen `aktuell`
+före `tofu plan` (R24 punkt 7).
 """
 
 from __future__ import annotations
@@ -33,6 +34,8 @@ EN_TAGG = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
 UTANFOR = ["README.md", "Makefile", "docs/drift.md", "tests/e2e/jobb.test.ts", "infra/ci/main.tf"]
 SKRAPET = shutil.ignore_patterns("__pycache__", ".terraform")
 SKRIPTETS_GRANS = 30  # sekunder
+# Taggen på versionen som driftsätts, som gallringen aldrig raderar (R24 punkt 7).
+AKTUELL = ":aktuell"
 # Registrets svar när taggen inte finns, och andra fel. Alla har projektets id, som Googles egna.
 SAKNAS = "{bild}: not found"
 REGISTERFELEN = {
@@ -171,11 +174,28 @@ def _planens_variabler(tillstandet: dict[str, Any]) -> dict[str, str]:
     return planerna[0]
 
 
+def _containrarna(tillstandet: dict[str, Any]) -> dict[str, dict[str, str]]:
+    """Registrens innehåll med containrarnas egna taggar, alltså utan taggen `aktuell`."""
+    registret = tillstandet["registret"]
+    return {bild: v for bild, v in registret.items() if not bild.endswith(AKTUELL)}
+
+
+def _aktuell(tillstandet: dict[str, Any], miljon: str) -> str:
+    """Containern som taggen `aktuell` i miljöns register pekar på, med digest."""
+    traffar = [
+        f"{bild.removesuffix(AKTUELL)}@{version['digest']}"
+        for bild, version in tillstandet["registret"].items()
+        if bild.endswith(AKTUELL) and bild.split("/")[1] == f"pahittat-projekt-{miljon}"
+    ]
+    assert len(traffar) == 1, f"{len(traffar)} versioner i {miljon} har taggen aktuell"
+    return traffar[0]
+
+
 def test_containern_byggs_en_gang_och_samma_laggs_i_bada_miljoernas_register(
     tmp_path: Path,
 ) -> None:
     tillstandet = _driftsatt(_arbetsflodet(tmp_path), "test", "prod")
-    projekten = [bild.split("/")[1] for bild in tillstandet["registret"]]
+    projekten = [bild.split("/")[1] for bild in _containrarna(tillstandet)]
     byggena = {i_registret["bygget"] for i_registret in tillstandet["registret"].values()}
     assert tillstandet["byggen"] == 1
     assert projekten == ["pahittat-projekt-test", "pahittat-projekt-prod"]
@@ -195,7 +215,7 @@ def test_containern_laggs_i_miljons_register_med_taggen(miljon: str, tmp_path: P
 def test_opentofu_far_containern_med_digest_och_miljons_varden(miljon: str, tmp_path: Path) -> None:
     tillstandet = _driftsatt(_arbetsflodet(tmp_path), miljon)
     variablerna = _planens_variabler(tillstandet)
-    ((bilden, i_registret),) = tillstandet["registret"].items()
+    ((bilden, i_registret),) = _containrarna(tillstandet).items()
     utan_tagg = bilden.rsplit(":", 1)[0]
     med_digest = {f"{namn}@{i_registret['digest']}" for namn in (bilden, utan_tagg)}
     assert variablerna.get("projekt") == f"pahittat-projekt-{miljon}"
@@ -222,8 +242,33 @@ def test_ett_andrat_innehall_laddas_upp_med_en_ny_tagg(tmp_path: Path) -> None:
     _lagg_till(flodet.repot / "src/ingangar/jobb.ts", "\n")
     tillstandet = _driftsatt(flodet, "test")
     assert len(tillstandet["uppladdade"]) == 1
-    assert len(tillstandet["registret"]) == 2
+    assert len(_containrarna(tillstandet)) == 2
     assert _planens_variabler(tillstandet)["container"] != forsta
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_versionen_som_driftsatts_har_taggen_aktuell(miljon: str, tmp_path: Path) -> None:
+    tillstandet = _driftsatt(_arbetsflodet(tmp_path), miljon)
+    assert _aktuell(tillstandet, miljon) == _planens_variabler(tillstandet)["container"]
+
+
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_aktuell_flyttas_till_det_nya_innehallet_och_tillbaka_vid_en_aterstallning(
+    miljon: str, tmp_path: Path
+) -> None:
+    flodet = _arbetsflodet(tmp_path)
+    jobbet = flodet.repot / "src/ingangar/jobb.ts"
+    ursprunget = jobbet.read_bytes()
+    forsta = _aktuell(_driftsatt(flodet, miljon), miljon)
+
+    _lagg_till(jobbet, "\n")
+    andrat = _driftsatt(flodet, miljon)
+    jobbet.write_bytes(ursprunget)
+    aterstallt = _driftsatt(flodet, miljon)
+
+    assert _aktuell(andrat, miljon) == _planens_variabler(andrat)["container"] != forsta
+    assert _aktuell(aterstallt, miljon) == _planens_variabler(aterstallt)["container"] == forsta
+    assert aterstallt["uppladdade"] == []
 
 
 def _driftsatt_med_registerfel(
@@ -269,9 +314,19 @@ def test_en_digest_som_inte_gar_att_lasa_efter_uppladdningen_stoppar_jobbet(
     assert _avslojade(utskriften, miljon) == []
 
 
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+@pytest.mark.parametrize("felet", REGISTERFELEN.values(), ids=REGISTERFELEN.keys())
+def test_taggen_aktuell_som_inte_gar_att_flytta_stoppar_jobbet(
+    felet: str, miljon: str, tmp_path: Path
+) -> None:
+    tillstandet, utskriften = _driftsatt_med_registerfel(tmp_path, miljon, {"flytt": felet})
+    assert _planer_och_apply(tillstandet) == []
+    assert _avslojade(utskriften, miljon) == []
+
+
 def test_prod_hittar_containern_efter_en_omkorning_av_roktestet(tmp_path: Path) -> None:
     # Bara de röda jobben körs om, så bygg har kvar försök 1 när prod kör i försök 2 (R23 punkt 3).
     flodet = _arbetsflodet(tmp_path)
     _driftsatt(flodet, "test")
     flodet.kor_jobbet("prod", _hemligheterna("prod"), forsok=2)
-    assert len(flodet.tillstandet()["registret"]) == 2
+    assert len(_containrarna(flodet.tillstandet())) == 2

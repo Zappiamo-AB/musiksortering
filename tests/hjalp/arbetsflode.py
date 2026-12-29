@@ -27,7 +27,7 @@ KALLORNA = {"secrets", "steps", "needs", "env", "github", "runner"}
 JAMFORELSEN = re.compile(r"^(\S+)\s*(==|!=)\s*'([^']*)'$")
 ALLTID = {"", "always()", "success()", "!cancelled()"}
 STEGETS_GRANS = 30  # sekunder
-# registerfel: texten när registret fallerar "fore" och "efter" en uppladdning av bilden.
+# registerfel: texten när registret fallerar "fore" eller "efter" en uppladdning, eller vid "flytt".
 TOMT = {"byggen": 0, "registret": {}, "uppladdade": [], "tofu": [], "registerfel": {}}
 # Det som finns lokalt i en körare och försvinner med den.
 KORARENS = {"lokala": {}, "digester": {}, "inloggad": False}
