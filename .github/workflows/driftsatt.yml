@@ -92,7 +92,8 @@ jobs:
         run: tofu apply -input=false driftsatt.tfplan
 
   # Röktestet i testmiljön efter apply. Är det rött körs inte prod, och jobbet går att köra om
-  # utan en ny apply (R23 punkt 3).
+  # utan en ny apply. Kör bara om den senaste körningen på main: en omkörning använder sin egen
+  # commit, och prod driftsätts då med den (R23 punkt 3).
   roktest:
     name: Röktest i test
     needs: test

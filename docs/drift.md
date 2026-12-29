@@ -67,6 +67,10 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
       påslagna, och kontrollen `CodeScene Code Health Review (main)` krävs i rulesetet `main`
       (2026-12-25, R12)
 
+Ett rött röktest stoppar prod. Vid ett tillfälligt fel körs jobbet `Röktest i test` om, men bara i
+den senaste körningen på `main`: en omkörning använder sin egen commit, och blir röktestet grönt
+driftsätts prod med den. Är en äldre körning röd räcker det att den senaste är grön (R23 punkt 3).
+
 ## 4. Larm
 
 - [x] Budgetlarm: 10 kr per månad för test och prod tillsammans, larm vid 50 % och 100 % till
