@@ -18,7 +18,9 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 VERKTYGEN = Path(__file__).resolve().parent / "falskt_verktyg.py"
@@ -82,6 +84,26 @@ def _kopiera(kallan: Path, malet: Path) -> None:
         shutil.copy(kallan, malet)
 
 
+@cache
+def _verktygskatalogen() -> TemporaryDirectory[str]:
+    """Katalogen med de påhittade verktygen, gemensam för alla prov i processen.
+
+    macOS granskar varje ny körbar fil första gången den körs, så nya skript per prov är långsamma.
+    Provets eget tillstånd ges därför i miljövariabeln FALSKT_TILLSTAND. Katalogen tas bort när
+    processen avslutas.
+    """
+    katalogen = TemporaryDirectory(prefix="falska-verktyg-")
+    falskt = f'"{sys.executable}" "{VERKTYGEN}" "$FALSKT_TILLSTAND"'
+    kommandona = {namn: f"{falskt} {namn}" for namn in ("docker", "gcloud", "tofu")}
+    # curl får aldrig nå nätet. python3 är samma version som kör provet (R9 punkt 9).
+    kommandona |= {"curl": "false", "python3": f'"{sys.executable}"'}
+    for namn, kommandot in kommandona.items():
+        fil = Path(katalogen.name) / namn
+        fil.write_text(f'#!/bin/sh\nexec {kommandot} "$@"\n', encoding="utf-8")
+        fil.chmod(0o755)
+    return katalogen
+
+
 class Arbetsflodet:
     """Arbetsflödets jobb, med ett register och artefakter som är gemensamma för jobben."""
 
@@ -95,7 +117,6 @@ class Arbetsflodet:
         self._antalet = 0
         self._tillstandsfilen = rot / "tillstandet.json"
         self._spara_tillstandet({**TOMT, **KORARENS})
-        self._lagg_verktygen_i_path()
 
     # --- Tillståndet i de påhittade verktygen ---
 
@@ -107,17 +128,6 @@ class Arbetsflodet:
 
     def _spara_tillstandet(self, tillstandet: dict[str, Any]) -> None:
         self._tillstandsfilen.write_text(json.dumps(tillstandet), encoding="utf-8")
-
-    def _lagg_verktygen_i_path(self) -> None:
-        falskt = f'"{sys.executable}" "{VERKTYGEN}" "{self._tillstandsfilen}"'
-        kommandona = {namn: f"{falskt} {namn}" for namn in ("docker", "gcloud", "tofu")}
-        # curl får aldrig nå nätet. python3 är samma version som kör provet (R9 punkt 9).
-        kommandona |= {"curl": "false", "python3": f'"{sys.executable}"'}
-        (self.rot / "bin").mkdir()
-        for namn, kommandot in kommandona.items():
-            fil = self.rot / "bin" / namn
-            fil.write_text(f'#!/bin/sh\nexec {kommandot} "$@"\n', encoding="utf-8")
-            fil.chmod(0o755)
 
     # --- Jobben ---
 
@@ -173,7 +183,8 @@ class Arbetsflodet:
             ["bash", "-eo", "pipefail", "-c", jobbet.fyll_i(steget["run"])],
             cwd=jobbet.arbetsytan / katalogen,
             env={
-                "PATH": f"{self.rot / 'bin'}:/usr/bin:/bin",
+                "PATH": f"{_verktygskatalogen().name}:/usr/bin:/bin",
+                "FALSKT_TILLSTAND": str(self._tillstandsfilen),
                 "HOME": jobbet.las("runner.temp"),
                 "RUNNER_TEMP": jobbet.las("runner.temp"),
                 "GITHUB_WORKSPACE": str(jobbet.arbetsytan),
