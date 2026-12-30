@@ -113,6 +113,8 @@ gratisnivåns 240 000 (R15).
     CI får ingen roll för att läsa mejlkanalen, eftersom den då kan läsa gruppadressen. Googles
     dokumentation säger inte om rollen behövs. Behövs den stannar driftsättningen i test, före prod,
     och ägaren lägger till `roles/monitoring.notificationChannelViewer`.
+    **Kontrollerat 2026-12-30**: rollen behövs inte. Driftsättningen efter mergen av #101 (4969075)
+    skapade larmpolicyn i test och prod utan den.
 
 Underlag, kontrollerat 2026-12-30:
 
