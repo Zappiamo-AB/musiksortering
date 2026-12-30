@@ -148,7 +148,7 @@ sortera riktiga filer i prod:
 | B. Provkörningen (US4 s1) | T068, T070–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
 | B2. Farten och genrereglerna | T167–T170 | `--prov` går igenom hela Osorterat och använder genrereglerna. Fortfarande inget anrop som ändrar Drive |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
-| D. Sorteringen | T069, T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
+| D. Sorteringen | T069, T075–T078, T082, T089, T090, T093–T095, T102, T133, T134, T171 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -305,6 +305,9 @@ blir klara i PR D.
 - [ ] T169 [US1] Läsningen och genrereglerna i `src/sortering/` (beror på T167 och T168)
 - [ ] T170 [US2] Ägarens genrer och regler i `config/sortering/genrer.json` (beror på T169). De
       kompletteras i T118 efter nästa provkörning i prod
+- [ ] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
+      håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
+      Tester först
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 

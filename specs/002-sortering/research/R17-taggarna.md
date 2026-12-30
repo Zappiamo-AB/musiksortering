@@ -95,6 +95,9 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 
 - Taggläsaren begär aldrig byte efter filens slut, prövat för alla format med små och stora filer
   och med ID3v1 sist.
+- En FLAC som har ID3v2 först, saknar Vorbis-kommentarer och har ID3v1 sist får inga taggar, eftersom
+  biblioteket då hoppar över ID3v1. Filen går till `Manuell hantering` med "genre saknades". Det är
+  ett undantag från punkt 2 och godtas tills en provkörning visar sådana filer.
 - En M4A med ID3v1 sist går inte att tolka, eftersom biblioteket läser de sista byten som en
   trasig atom. Filen går till `Manuell hantering`. Det godtas tills provkörningen visar om sådana
   filer förekommer.
