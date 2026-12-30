@@ -12,6 +12,8 @@ PATH:
 - `npm`, `npx` och `uv` skriver sina argument i en logg och gör inget mer. Så syns det om
   målet gick vidare efter kontrollen, utan att något hämtas.
 
+`ARBETARE=0` gör att kopian inte startar egna arbetare (R9 punkt 10).
+
 `ruff.toml` lintar för samma version: `target-version = "py312"`.
 """
 
@@ -127,7 +129,7 @@ def _make(projektet: Projektet, mal: str) -> subprocess.CompletedProcess[str]:
         "FALSK_LOGG": str(projektet.logg),
     }
     return subprocess.run(
-        ["make", mal],
+        ["make", mal, "ARBETARE=0"],
         cwd=projektet.rot,
         env=miljo,
         stdin=subprocess.DEVNULL,

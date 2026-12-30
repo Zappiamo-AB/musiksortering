@@ -199,3 +199,5 @@ kopierar dem inte.
   men ett kort har tidigare blivit kvar.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->
+- `make check-dok` räcker före push när ändringen bara rör `specs/`, `docs/` och `CLAUDE.md`
+  (R9 punkt 10). Rör den något annat körs hela `make check`.

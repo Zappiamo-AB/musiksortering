@@ -7,7 +7,7 @@ Proven kör `make check` i en tillfällig kopia av projektet. Kopian har repots 
 `tests/`, `src/` och täckningens baslinje, som hör ihop med `src/`, en symbolisk länk till
 repots `node_modules` (inga paket hämtas under provet) och ett enda fel. I `tests/unit/` finns
 bara felet och ett tomt Python-prov, så att hookarnas Python-prov i `make check` inte kör de
-här proven en gång till.
+här proven en gång till. `ARBETARE=0` gör att kopian inte startar egna arbetare (R9 punkt 10).
 
 Proven förutsätter:
 
@@ -104,7 +104,7 @@ def _projekt_med(kopia: Path, fel: Fel) -> None:
 
 def _make(kopia: Path, mal: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["make", mal],
+        ["make", mal, "ARBETARE=0"],
         cwd=kopia,
         stdin=subprocess.DEVNULL,
         capture_output=True,
@@ -188,6 +188,64 @@ def test_make_e2e_skriver_tackningen_ocksa_nar_e2e_ar_tom(tmp_path: Path) -> Non
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode == 0, utskrift
     assert (tmp_path / ".tackning/e2e.lcov").is_file(), utskrift
+
+
+# --- Vitests cache ligger i projektet, inte i de delade paketen (T174, R9 punkt 10) --------
+
+GRONT_TEST = (
+    'import { expect, test } from "vitest";\n\n'
+    'test("ett och ett", () => {\n  expect(1 + 1).toBe(2);\n});\n'
+)
+# Vitest skriver resultaten i den ena cachen och de omvandlade modulerna i den andra.
+CACHENS_FILER = ("results.json", "_metadata.json")
+CACHERNA_I_PAKETEN = {".vite", ".vite-temp", ".vitest-cache"}
+
+
+def _egen_katalog_med_paketen(kopia: Path) -> None:
+    """Byter länken till `node_modules` mot en katalog med en länk per paket och utan cacher.
+    Det som Vitest skriver i `node_modules` syns då i kopian, vad andra prov än skriver i repots."""
+    paketen = kopia / "node_modules"
+    paketen.unlink()
+    paketen.mkdir()
+    for paket in (REPOT / "node_modules").iterdir():
+        if paket.name not in CACHERNA_I_PAKETEN:
+            (paketen / paket.name).symlink_to(paket)
+
+
+def _cachens_filer(kopia: Path) -> dict[str, list[str]]:
+    """Var i kopian Vitest skrev varje fil i sina cacher. Länkarna till paketen följs inte."""
+    return {
+        namn: [str(fil.relative_to(kopia)) for fil in kopia.rglob(namn)] for namn in CACHENS_FILER
+    }
+
+
+def _ignoreras_av_git(sokvag: str) -> bool:
+    svar = subprocess.run(["git", "check-ignore", "-q", sokvag], cwd=REPOT, check=False)
+    return svar.returncode == 0
+
+
+@pytest.fixture
+def cachens_filer(tmp_path: Path) -> dict[str, list[str]]:
+    """Cachens filer efter `make test` med ett grönt test i kopian."""
+    _forutsattningarna()
+    _kopiera(tmp_path)
+    _egen_katalog_med_paketen(tmp_path)
+    skriv(tmp_path, "tests/unit/gront.test.ts", GRONT_TEST)
+    svar = _make(tmp_path, "test")
+    assert svar.returncode == 0, svar.stdout + svar.stderr
+    filerna = _cachens_filer(tmp_path)
+    assert all(filerna.values()), f"Vitest skrev ingen cache: {filerna}"
+    return filerna
+
+
+def test_vitests_cache_ligger_i_projektet_och_ignoreras_av_git(
+    cachens_filer: dict[str, list[str]],
+) -> None:
+    alla = [fil for filer in cachens_filer.values() for fil in filer]
+    i_paketen = [fil for fil in alla if fil.startswith("node_modules/")]
+    assert not i_paketen, f"Vitest skriver i de delade paketen: {i_paketen}"
+    inte_ignorerade = [fil for fil in alla if not _ignoreras_av_git(fil)]
+    assert not inte_ignorerade, f".gitignore saknar cachen: {inte_ignorerade}"
 
 
 # --- Täckningen och kravmatrisen i `make check` (T048, R9 punkt 7) ---------------------

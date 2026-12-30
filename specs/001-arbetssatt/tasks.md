@@ -475,3 +475,27 @@ inga id, och #17 stängs med den här PR:en (R23).
       testmiljö*, och miljöhemligheten `DELAD_ENHET` i `test` (R23 punkt 2, 5 och 9) (#17)
 - [X] T162 Raden om den tomma ändringens körning från #16 i loggen i `docs/drift.md`, och raden
       "Testmiljö planerad" i `docs/uppstartschecklista.md` avbockad med datum (huvudagenten) (#17)
+
+---
+
+## Phase 10: Uppstart, snabbare tester (#100)
+
+**Mål**: hookarnas Python-prov körs parallellt lokalt och i CI, och en ändring som bara rör
+dokument har ett eget, snabbt mål (R9 punkt 10).
+
+**Klart när**: `make check` är grön flera gånger i rad, också under last, lika många prov körs
+som förut, täckningen och kravmatrisen är inte sämre än baslinjen, och tiderna efter ändringen
+står i R9 punkt 10.
+
+- [ ] T173 Beslutet i R9 punkt 10 och uppgifterna, raden om `make check-dok` i `CLAUDE.md`, och
+      tiderna efter ändringen med provet i agentens sandlåda (huvudagenten) (#100)
+- [ ] T174 Prov i `tests/unit/`: `make pythonprov` kör proven med `pytest-xdist` i den låsta
+      versionen, med halva antalet kärnor och minst 2 arbetare, `ARBETARE` ändrar antalet, och
+      tidsgränsen på 180 s är kvar; `Makefile` och `ci.yml` låser samma versioner av pytest,
+      pyyaml och pytest-xdist, och steget i `ci.yml` har `-n auto`; Vitests cache i en kopia av
+      projektet hamnar i kopian och inte i de delade `node_modules`; `make check-dok` kör
+      kravmatrisens grind och fallerar vid ett dubbelt uppgifts-id. Proven som kör `make check` i
+      en kopia sätter `ARBETARE=0`. De nya proven är röda innan T175 och T176 (R9 punkt 10) (#100)
+- [ ] T175 `pytest-xdist` och `ARBETARE` i `Makefile`, `-n auto` i jobbet *verktyg* i `ci.yml`, och
+      Vitests cache i projektets katalog med raden i `.gitignore` (R9 punkt 10) (#100)
+- [ ] T176 `make check-dok` i `Makefile` (R9 punkt 10) (#100)

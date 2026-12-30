@@ -11,7 +11,11 @@
 #
 # Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
-# `make check PYTHONPROV=nej`.
+# `make check PYTHONPROV=nej`. Proven körs parallellt med pytest-xdist, och `ARBETARE` ändrar antalet
+# arbetare: `make pythonprov ARBETARE=4`, eller 0 för att köra dem i följd (R9 punkt 10).
+#
+# `make check-dok` är för en ändring som bara rör specs/, docs/ och CLAUDE.md: kravmatrisens grind
+# och provet att uppgifts-id:na är unika. CI kör fortfarande allt (R9 punkt 10).
 #
 # `make rok` kör röktestet mot testmiljöns delade enhet i Drive och jobbet i Cloud Run, i jobbet
 # roktest i driftsatt.yml. Det ingår inte i `make check`, och utan DRIVE_TOKEN, DELAD_ENHET,
@@ -24,7 +28,8 @@
 
 NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
-PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 python -m pytest
+PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 --with pytest-xdist==3.9.0 \
+  python -m pytest
 RUFF := uv run --no-project --with ruff==0.17.8 ruff
 # Filerna som Prettier formaterar och kontrollerar.
 PRETTIERFILER := "**/*.{ts,js}" "config/sortering/**/*.json" package.json tsconfig.json \
@@ -54,9 +59,12 @@ TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
 # Nivåerna som `make test` kör, med täckningen som LCOV i .tackning/<niva>.lcov (R8).
 NIVAER := unit integration
 PYTHONPROV ?= ja
+# Arbetarna i `make pythonprov`: halva antalet kärnor och minst 2, så att parallella sessioner får
+# plats (R9 punkt 10).
+ARBETARE ?= $(shell python3 -c 'import os; print(max(2, (os.cpu_count() or 1) // 2))')
 
 .PHONY: pythonversion tofuversion install format formatkontroll konfigurationskontroll typkontroll \
-	lint arkitektur test e2e rok infrakontroll pythonlint pythonprov check \
+	lint arkitektur test e2e rok infrakontroll pythonlint pythonprov check check-dok \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -136,7 +144,7 @@ pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 	$(RUFF) format --check .
 
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
-	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider tests/unit
+	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -n $(ARBETARE) -q -p no:cacheprovider tests/unit
 
 # Formateringen först, så att en felformaterad fil fäller målet innan något initieras. Proven för
 # alla rotmoduler har en gemensam total gräns (R13 punkt 7, R9 punkt 5).
@@ -148,6 +156,11 @@ infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, proven h
 # infrakontroll kontrollerar OpenTofus version först (tofuversion).
 check: pythonversion formatkontroll konfigurationskontroll typkontroll lint arkitektur test \
 	tackningsgrind kravmatrisgrind arkitekturgrind infrakontroll $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+
+# Provet körs ensamt och därför utan arbetare.
+check-dok: pythonversion kravmatrisgrind  ## För ändringar som bara rör specs/, docs/ och CLAUDE.md
+	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -q -p no:cacheprovider \
+	  tests/unit/test_uppgifter.py::test_uppgifts_id_ar_unika_i_alla_specar
 
 # Grindarna (docs/grindar.md), alla i check (R8 punkt 8, R9 punkt 7). Täckningsgrinden räknar
 # aldrig en tom täckning som 100 %, så utan src/ hoppar den över, som arkitekturkontrollen.

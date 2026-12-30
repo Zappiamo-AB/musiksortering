@@ -53,7 +53,8 @@ motivering (III). Issue #9.
    macOS saknar GNU `timeout`, så den totala gränsen sätts av `scripts/tidsgrans.py` med bara
    standardbiblioteket. Den avbryter hela processgruppen, som `scripts/agentstopp.py`.
 6. **Hookarnas Python-prov** körs av `make check` lokalt, med samma låsta versioner som CI
-   (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`). I CI kör jobbet
+   (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`, sedan 2026-12-30 också med
+   `pytest-xdist`, se punkt 10). I CI kör jobbet
    *verktyg* dem redan, så *Projektets kontroller* hoppar över dem. Ingen `pyproject.toml`.
    Proven för verktygskedjan (T001) kör `make check` och behöver Node, så jobbet *verktyg* får
    också Node från `.nvmrc` och `npm ci`.
@@ -120,6 +121,60 @@ motivering (III). Issue #9.
      användaren, inte av systemet, så skyddet bygger på att sandlådan inte ger sessionen
      skrivrätt där.
    - Projektmallen får samma ändring genom en issue i Zappiamo-AB/projektmall.
+
+10. **Parallella Python-prov och `make check-dok`** (ägarens beslut 2026-12-30, #100: "Ja." till
+    rekommendationerna i dialogen). Förlagan är Zappiamo-AB/dj-piggvar#161.
+    - **Nytt beroende**: `pytest-xdist` 3.9.0 (MIT, publicerad 2026-12-11), låst som pytest med
+      `--with pytest-xdist==3.9.0` i `Makefile` och `ci.yml`. Det drar in `execnet`. Skäl: proven
+      i följd tog 137 s av gränsen på 180 s, och 167 s när datorn hade annan last.
+    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, avrundat nedåt
+      och minst 2, så att parallella sessioner får plats. Variabeln `ARBETARE` i `Makefile`
+      ändrar det. I CI används `-n auto`, eftersom maskinen bara kör det jobbet.
+    - **Nästlade körningar**: ett prov som kör `make check` i en kopia av projektet sätter
+      `ARBETARE=0`, så att kopian inte startar egna arbetare.
+    - **Vitests cache** ligger i projektets egen katalog och inte i `node_modules`, som kopiorna
+      delar genom en symbolisk länk. Undantag: `.vite-temp/`, där Vite skriver den inlästa
+      konfigurationen, har en fast sökväg. Filnamnen är unika och filerna tas bort direkt.
+    - **`make check-dok`** är för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md`. Det
+      kör `kravmatrisgrind` och provet att uppgifts-id:na är unika i alla specar. CI kör
+      fortfarande allt.
+    - Tidsgränserna i punkt 5 är oförändrade.
+    - **TypeScript-testerna ändras inte**: de tar 2,6 s, och nivåerna samtidigt skulle spara 0,5 s.
+    - **Senare, i egna PR:er**: rotmodulerna i `make infrakontroll` samtidigt och en delad cache för
+      providers (efter PR C för #71), och genomgången av proven (steg 2 i #100).
+
+    Mätt 2026-12-30 på ägarens dator (28 kärnor), före ändringen:
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make pythonprov` i följd (2 395 prov) | 137 s |
+    | 14 arbetare | 29 s |
+    | 28 arbetare (`-n auto`) | 35 s |
+    | Två körningar samtidigt, 12 arbetare var | 71 s |
+    | `make infrakontroll`, första gången i en worktree och därefter | 53 s och 11 s |
+    | `make test` (median av tre) | 2,6 s |
+    | CI, steget *Proven för hookarna och skripten* | 109 s |
+
+    Resultatet 2026-12-30, samma dator, med 14 arbetare och 15 nya prov (2 410):
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make pythonprov` | 28–29 s |
+    | Två körningar av `make pythonprov` samtidigt | 73 s, båda gröna |
+    | Hela `make check` | 51–52 s |
+    | Två körningar av hela `make check` samtidigt, i worktreen och i en klon | 77 s var, båda gröna |
+    | `make check-dok` | 0,6 s |
+    | CI, steget *Proven för hookarna och skripten* | 42 s |
+
+    Hela `make check` kördes fem gånger efter ändringen, varav två samtidigt, och alla var gröna.
+    Täckningen (93,0 %) och kravmatrisen är som baslinjen.
+
+    **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
+    inloggningarna): xdist startar sina arbetare och 2 337 av 2 410 prov går igenom på 27 s. De 73
+    som faller är `test_overkataloger_i_sandladan.py`, som startar nono i nono. De faller också
+    utan xdist. Körningen använde en kopia av Node 24 i sessionens katalog, eftersom profilen nekar
+    Node under `~/.local/share/nvm`. Utan kopian faller 130 prov. Båda hindren fanns före
+    ändringen och gör att `make check` inte blir grön i en autonom session på ägarens dator (#21).
 
 Underlag, kontrollerat 2026-12-22:
 
