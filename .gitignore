@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 .tackning/
 node_modules/
+# Vitests cacher (vitest.config.ts, R9 punkt 10).
+.vitest/
 
 # Röktestets bevis, som make rok skriver (R23 punkt 7).
 roktest.json

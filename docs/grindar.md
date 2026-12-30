@@ -156,6 +156,10 @@ grinden aldrig räknar en tom täckning som 100 % hoppar `make tackningsgrind` �
 meddelande så länge `src/` saknas, som `make arkitektur`. Den första PR:en med kod i `src/` skriver
 `config/tackning-baslinje.json` (R9 punkt 7).
 
+För en ändring som bara rör `specs/`, `docs/` och `CLAUDE.md` räcker `make check-dok` lokalt. Det kör
+kravmatrisens grind och provet att uppgifts-id:na är unika i alla specar. CI kör fortfarande allt
+(R9 punkt 10).
+
 Arkitekturgrindens historik behöver hela gitloggen och `origin/main`. Jobbet *Projektets
 kontroller* i `.github/workflows/ci.yml` hämtar därför med `fetch-depth: 0`. Grenens commits
 räknas som en commit, som de blir efter squash-mergen, och avbockningarna (`chore(tasks)`)

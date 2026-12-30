@@ -57,10 +57,12 @@ jobs:
         run: |
           uv run --no-project --with ruff==0.17.8 ruff check .
           uv run --no-project --with ruff==0.17.8 ruff format --check .
+      # Samma låsta versioner som i Makefile, men en arbetare per kärna, eftersom maskinen bara kör
+      # det här jobbet (beslut R9 punkt 10).
       - name: Proven för hookarna och skripten
         run: >-
-          uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4
-          python -m pytest -q -p no:cacheprovider tests/unit
+          uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 --with pytest-xdist==3.9.0
+          python -m pytest -n auto -q -p no:cacheprovider tests/unit
 
   projekt:
     name: Projektets kontroller
