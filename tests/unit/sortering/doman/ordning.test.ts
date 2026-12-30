@@ -22,6 +22,7 @@ const beslutenFor = (filer: readonly Musikfil[]): (readonly [string, Beslut["typ
   return iOrdning(filer).map((fil) => {
     const beslut = besluta({
       fil,
+      undermappar: [],
       taggar: taggarna(),
       index,
       konfiguration: KONFIGURATION,

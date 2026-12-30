@@ -21,6 +21,7 @@ type Underlag = Parameters<typeof besluta>[0];
 const beslutet = (andrat: Partial<Underlag> = {}) =>
   besluta({
     fil: enFil(),
+    undermappar: [],
     taggar: taggarna(),
     index: TOMT,
     konfiguration: KONFIGURATION,
