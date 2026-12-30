@@ -373,12 +373,15 @@ def _alla_moduler_kor(projektet: Infraprojekt) -> bool:
     return borjade and providern.exists() and bool(providern.read_text(encoding="utf-8"))
 
 
-def _vanta_tills_alla_moduler_kor(projektet: Infraprojekt) -> None:
+def _utskriften(projektet: Infraprojekt) -> str:
+    return (projektet.bas / "utskriften").read_text(encoding="utf-8")
+
+
+def _vanta_tills(projektet: Infraprojekt, villkoret: Callable[[Infraprojekt], bool]) -> None:
     slut = time.monotonic() + MALETS_GRANS
-    while not _alla_moduler_kor(projektet) and time.monotonic() < slut:
+    while not villkoret(projektet) and time.monotonic() < slut:
         time.sleep(0.02)
-    utskriften = (projektet.bas / "utskriften").read_text(encoding="utf-8")
-    assert _alla_moduler_kor(projektet), utskriften
+    assert villkoret(projektet), _utskriften(projektet)
 
 
 def _modulernas_processer(projektet: Infraprojekt) -> list[int]:
@@ -388,17 +391,21 @@ def _modulernas_processer(projektet: Infraprojekt) -> list[int]:
     return [*(int(fil.stem.split("-")[1]) for fil in initieringarna), projektet.providerns_pid()]
 
 
-@pytest.mark.parametrize("signalen", [signal.SIGINT, signal.SIGTERM], ids=["ctrl-c", "sigterm"])
-@pytest.mark.parametrize(
-    ("kommandot", "skicka"),
+VANTAR_PA_BETA = ["beta init klart"]
+SKRIPTET_MED_MODULERNA = (*SKRIPTET, *(f"infra/{modul}" for modul in MODULERNA))
+AVBROTTEN = pytest.mark.parametrize(
+    ("kommandot", "skicka", "signalen"),
     [
         # Terminalen skickar Ctrl-C till hela gruppen: make och skriptet, men inte tofu.
-        pytest.param(("make", "infrakontroll"), os.killpg, id="malet"),
-        pytest.param(
-            (*SKRIPTET, *(f"infra/{modul}" for modul in MODULERNA)), os.kill, id="skriptet"
-        ),
+        pytest.param(("make", "infrakontroll"), os.killpg, signal.SIGINT, id="malet-ctrl-c"),
+        pytest.param(("make", "infrakontroll"), os.killpg, signal.SIGTERM, id="malet-sigterm"),
+        pytest.param(SKRIPTET_MED_MODULERNA, os.kill, signal.SIGINT, id="skriptet-ctrl-c"),
+        pytest.param(SKRIPTET_MED_MODULERNA, os.kill, signal.SIGTERM, id="skriptet-sigterm"),
     ],
 )
+
+
+@AVBROTTEN
 def test_ett_avbrott_lamnar_varken_tofu_eller_providern_kvar(
     projektet: Infraprojekt,
     kommandot: tuple[str, ...],
@@ -406,12 +413,11 @@ def test_ett_avbrott_lamnar_varken_tofu_eller_providern_kvar(
     signalen: signal.Signals,
 ) -> None:
     """Signalen skickas när alla moduler är mitt i `init` och en av dem har startat providern."""
-    vantar_pa_beta = ["beta init klart"]
     projektet.planera(
-        hanger="beta init", vantar={"alfa init": vantar_pa_beta, "gamma init": vantar_pa_beta}
+        hanger="beta init", vantar={"alfa init": VANTAR_PA_BETA, "gamma init": VANTAR_PA_BETA}
     )
     with _startat(projektet, *kommandot) as process:
-        _vanta_tills_alla_moduler_kor(projektet)
+        _vanta_tills(projektet, _alla_moduler_kor)
         processerna = _modulernas_processer(projektet)
         skicka(process.pid, signalen)
         slutkoden = process.wait(timeout=AVBROTTETS_GRANS)
@@ -421,11 +427,53 @@ def test_ett_avbrott_lamnar_varken_tofu_eller_providern_kvar(
     assert not kvar, "tofu eller providern lever kvar efter avbrottet"
 
 
+def _modulerna_visas_en_gang(projektet: Infraprojekt, stegen: list[str]) -> None:
+    """Stegens rader finns en gång var, samlade per modul i modulernas ordning."""
+    utskriften = _utskriften(projektet)
+    raderna = _falska_rader(utskriften)
+    vantade = [f"{steg} {strom}" for steg in stegen for strom in ("stdout", "stderr")]
+    assert sorted(raderna) == sorted(vantade), utskriften
+    assert _modulernas_foljd(raderna) == list(MODULERNA), utskriften
+
+
+@AVBROTTEN
+def test_ett_avbrott_visar_det_som_varje_modul_har_hunnit_skriva(
+    projektet: Infraprojekt,
+    kommandot: tuple[str, ...],
+    skicka: Callable[[int, int], None],
+    signalen: signal.Signals,
+) -> None:
+    """Ingen modul är redovisad när signalen kommer, och `beta` är den som hänger."""
+    projektet.planera(
+        hanger="beta init", vantar={"alfa init": VANTAR_PA_BETA, "gamma init": VANTAR_PA_BETA}
+    )
+    with _startat(projektet, *kommandot) as process:
+        _vanta_tills(projektet, _alla_moduler_kor)
+        skicka(process.pid, signalen)
+        process.wait(timeout=AVBROTTETS_GRANS)
+    _modulerna_visas_en_gang(projektet, [f"{modul} init" for modul in MODULERNA])
+
+
+def _alfa_ar_redovisad(projektet: Infraprojekt) -> bool:
+    return "alfa test stderr" in _utskriften(projektet) and _alla_moduler_kor(projektet)
+
+
+def test_ett_avbrott_visar_inte_en_redovisad_modul_igen(projektet: Infraprojekt) -> None:
+    """`alfa` är klar och redovisad när signalen kommer, men inte de andra."""
+    projektet.planera(hanger="beta init", vantar={"gamma init": VANTAR_PA_BETA})
+    with _startat(projektet, *SKRIPTET_MED_MODULERNA) as process:
+        _vanta_tills(projektet, _alfa_ar_redovisad)
+        process.send_signal(signal.SIGINT)
+        process.wait(timeout=AVBROTTETS_GRANS)
+    alfas_steg = [f"alfa {steg}" for steg in STEGEN]
+    _modulerna_visas_en_gang(projektet, [*alfas_steg, "beta init", "gamma init"])
+
+
 def test_skriptet_svarar_0_utan_rotmoduler(tmp_path: Path) -> None:
     projektet = tomt_projekt(tmp_path)
     with _startat(projektet, *SKRIPTET) as process:
         slutkoden = process.wait(timeout=AVBROTTETS_GRANS)
-    assert slutkoden == 0, (projektet.bas / "utskriften").read_text(encoding="utf-8")
+    assert slutkoden == 0, _utskriften(projektet)
     assert projektet.anropen() == []
 
 
