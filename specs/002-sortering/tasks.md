@@ -157,6 +157,8 @@ konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
 blir klara i PR D1 och D2. Porten `Drive` ur T089 skrivs i D1, eftersom T090 uppfyller den, utan metoden
 som laddar upp: den kommer i fas 4.
 
+T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läget i prod är oförändrat.
+
 ### Beroenden för fasen
 
 - [X] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
