@@ -130,7 +130,8 @@ för en körning utan dialog. Modellen är Claude Codes förval. Välj en annan 
 
 `node` i terminalen ska ha samma huvudversion som `.nvmrc`. I fish: `nvm use 24` före starten.
 Sessionen får läsa just den installationen och inga andra. Med fel version, eller en Node som
-inte ligger i en egen versionskatalog, startar ingen session (R9 punkt 11).
+inte ligger i en egen katalog med namn som `v24.24.0`, startar ingen session. Det gäller till
+exempel Node från Homebrew (R9 punkt 11).
 
 Från Orca, så att sessionen syns som en terminal i worktreen:
 
@@ -376,6 +377,9 @@ gjort och fråga. Huvudagenten eller ägaren ombaserar utanför sandlådan.
 
 ## Kända begränsningar
 
+- **Projektets namn och hemkatalogens sökväg får inte vara för långa.** macOS begränsar en
+  sockets sökväg, så sessionens katalog får vara högst 85 byte. Namnet ingår två gånger i den.
+  Starten säger till när den är för lång (R9 punkt 11).
 - **End-to-end-tester i en webbläsare går inte i sandlådan.** En session kör `make check`
   och läser resultatet av end-to-end från CI.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`.

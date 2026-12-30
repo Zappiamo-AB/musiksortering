@@ -598,3 +598,32 @@ def test_en_for_lang_sessionskatalog_avvisas(hem: str) -> None:
     assert _socketens_langd(hem) == HOGST_I_EN_SOCKETS_SOKVAG + 1
     with pytest.raises(skript.Profilfel):
         skript.profil(dataclasses.replace(_session(), hem=hem))
+
+
+@pytest.mark.parametrize(
+    "node_rot",
+    [
+        "/Users/agare/.local",
+        "/Users/agare/.local/share/nvm",
+        "/Users/agare/.local/share/nvm/v24",
+        "/Users/agare/.local/share/nvm/kopia-av-v24.24.0",
+        "/Users/agare/.local/share/nvm/v24.24.0 kopia",
+    ],
+)
+def test_en_node_rot_som_inte_heter_som_en_hel_version_avvisas(node_rot: str) -> None:
+    """Profilen kontrollerar det själv, så att läsrätten inte vilar på att starten har gjort det."""
+    with pytest.raises(skript.Profilfel):
+        skript.profil(_med_node_och_cache(node_rot=node_rot))
+
+
+@pytest.mark.parametrize("faltet", ["node_rot", "providercache"])
+@pytest.mark.parametrize(
+    "katalogen",
+    ["agare/nvm", '/Users/agare/n"vm', "/Users/agare/n\\vm"],
+    ids=["relativ", "citattecken", "bakstreck"],
+)
+def test_en_osaker_sokvag_till_node_eller_cachen_avvisas(katalogen: str, faltet: str) -> None:
+    """Sökvägen slutar som en hel version, så att bara kontrollen av sökvägen kan avvisa den."""
+    session = dataclasses.replace(_med_node_och_cache(), **{faltet: f"{katalogen}/v24.24.0"})
+    with pytest.raises(skript.Profilfel):
+        skript.profil(session)

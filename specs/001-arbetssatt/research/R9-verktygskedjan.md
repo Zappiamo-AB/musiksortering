@@ -188,7 +188,7 @@ motivering (III). Issue #9.
       parallella sessioner kan dela den.
     - **Node i sandlådan**: starten tar den Node som är först i PATH, följer länkarna till
       installationens rot och ger läsrätt bara till den. Rotens katalog ska heta som en version,
-      till exempel `v24.24.0`. Annars, eller när huvudversionen inte är den i klonens `.nvmrc` eller
+      till exempel `v24.24.0`, som i nvm. Annars, eller när huvudversionen inte är den i klonens `.nvmrc` eller
       Node saknas i PATH, startar ingen session. Rotens `bin/` läggs först i sessionens PATH. Saknar klonen `.nvmrc`
       behöver projektet inte Node, och ingen läsrätt ges.
     - **Providern i sandlådan**: OpenTofu startar providern som en egen process och pratar med den
@@ -221,6 +221,19 @@ motivering (III). Issue #9.
     | Tom cache | 53 s | 40 s |
     | Första gången i en ny worktree, fylld cache | 53 s | ej mätt som helhet, `init` tar 0,1 s per modul |
     | I sandlådan | röd | 14 s i följd, grön |
+
+    Resultatet 2026-12-30, samma dator:
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make infrakontroll`, varm | 6,7 s |
+    | Tom cache | 21 s |
+    | Första gången i en ny worktree, fylld cache | 6,6 s |
+    | Hela `make check` i agentens sandlåda | 96 s, grön |
+
+    **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
+    inloggningarna, en egen klon med worktree): 2 416 prov går igenom, och de 93 som startar nono
+    hoppas över. Utanför sandlådan körs alla. En riktig autonom session är inte startad.
 
 Underlag, kontrollerat 2026-12-22:
 

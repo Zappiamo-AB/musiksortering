@@ -572,6 +572,26 @@ def test_versionen_i_worktreens_nvmrc_stoppar_inte_klonens_version(starten: Star
     assert str(roten) in _lasbart(starten)
 
 
+@pytest.mark.parametrize("i_nvmrc", ["v24", "v24.24.0"])
+def test_nvmrc_far_ha_v_och_en_hel_version(i_nvmrc: str, starten: Starten) -> None:
+    """Bara huvudversionen jämförs, så en annan version av Node 24 godtas."""
+    _skriv_nvmrc(_klonen(starten.hem), i_nvmrc)
+    roten = _installera_node(starten, "v24.11.0", "v24.11.0")
+
+    _startade(starten, _starta(starten))
+
+    assert str(roten) in _lasbart(starten)
+
+
+@pytest.mark.parametrize("aliaset", ["lts/*", "node"])
+def test_ett_alias_i_nvmrc_stoppar_starten(aliaset: str, starten: Starten) -> None:
+    """Ett alias säger inte vilken huvudversion projektet behöver."""
+    _skriv_nvmrc(_klonen(starten.hem), aliaset)
+    _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _stoppades_for_node(starten, _starta(starten))
+
+
 def test_utan_nvmrc_i_klonen_far_sessionen_ingen_node(starten: Starten) -> None:
     """Projektet behöver då inte Node. En `.nvmrc` i worktreen ändrar inte det."""
     _skriv_nvmrc(starten.worktree, "24")
