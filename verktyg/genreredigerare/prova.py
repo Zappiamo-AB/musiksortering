@@ -1,0 +1,88 @@
+import asyncio, hashlib, subprocess, sys, tempfile
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import genreredigerare as g
+from mutagen.id3 import ID3, GEOB, TPE1, TIT2, TCON, TDRC, TXXX, APIC
+from mutagen.mp4 import MP4, MP4FreeForm
+from mutagen.flac import FLAC, Picture
+
+d = Path(tempfile.mkdtemp()); g.LOGGEN = d / "logg" / "l.jsonl"
+m = d / "musik"; (m / "under").mkdir(parents=True)
+def ff(namn, *a):
+    subprocess.run(["ffmpeg","-v","error","-f","lavfi","-i","sine=duration=2",*a,str(m/namn)],check=True)
+def ljudet(f):
+    return subprocess.run(["ffmpeg","-v","error","-i",str(f),"-map","0:a","-f","md5","-"],capture_output=True,text=True,check=True).stdout
+cue = GEOB(encoding=0,mime="application/octet-stream",filename="",desc="Serato Markers2",data=bytes(range(256))*20)
+def id3(f, ver):
+    a = g.MED_ID3[f.suffix](f)
+    if a.tags is None: a.add_tags()
+    t=a.tags; t.clear()
+    for r in (cue,TPE1(encoding=1,text=["Ture Turbot","Stig Spigg"]),TIT2(encoding=1,text=["Åska"]),TCON(encoding=1,text=["[House]"]),TDRC(encoding=0,text=["2014-05-06"]),APIC(encoding=0,mime="image/png",type=3,desc="",data=b"x"*500)): t.add(r)
+    if ver==3: t.update_to_v23()
+    a.save(v2_version=ver, v23_sep=None)
+ff("v23.mp3"); id3(m/"v23.mp3",3)
+ff("under/v24.mp3"); id3(m/"under/v24.mp3",4)
+ff("a.aiff"); id3(m/"a.aiff",3)
+ff("w.wav"); id3(m/"w.wav",3)
+ff("tom.mp3","-map_metadata","-1","-id3v2_version","0","-write_xing","0")
+ff("tom.wav","-fflags","+bitexact")
+ff("f.flac"); f=FLAC(m/"f.flac"); f["genre"]=["Pop","Disco"]; f["title"]="Natt"; f["serato_markers_v2"]="abc"
+p=Picture(); p.data=b"y"*99; f.add_picture(p); f.save()
+ff("o.ogg","-ac","2","-c:a","vorbis","-strict","-2"); f=g.mutagen.File(m/"o.ogg"); f["genre"]=["Rock"]; f["title"]="Dag"; f.save()
+ff("m.m4a"); f=MP4(m/"m.m4a"); f["\xa9gen"]=["Pop"]; f["----:com.serato.dj:markersv2"]=[MP4FreeForm(b"cue\x00")]; f.save()
+(m/"trasig.mp3").write_bytes(b"inte ljud"*50); (m/"._v23.mp3").write_bytes(b"x")
+
+filer=[f for f in g.hitta(m) if f.name!="trasig.mp3"]
+for f in filer:
+    a0,b0,ino=ljudet(f),f.read_bytes(),f.stat().st_ino
+    o0=g.ovriga_taggar(g.oppna(f)); v0=getattr(g.oppna(f).tags,"version",None)
+    fore=g.andra_genre(f,["2 RADIO 80s & Åäö"])
+    ny=g.oppna(f)
+    assert g.las_genre(ny)==["2 RADIO 80s & Åäö"],f
+    assert ljudet(f)==a0,f; assert f.stat().st_ino==ino
+    assert o0==g.ovriga_taggar(ny),f
+    if v0: assert ny.tags.version==v0,(f,v0,ny.tags.version)
+    if f.name=="v23.mp3": assert ny.tags["GEOB:Serato Markers2"].data==cue.data and "TYER" in ny.tags and ny.tags["TPE1"].text==["Ture Turbot","Stig Spigg"], dict(ny.tags).keys()
+    g.andra_genre(f,fore); assert g.las_genre(g.oppna(f))==fore
+    print("ok",f.name,fore,v0,"identisk efter ångra" if f.read_bytes()==b0 else "")
+# en kontroll som fallerar lämnar filen orörd
+f=m/"v23.mp3"; b=f.read_bytes(); riktig=g.satt_genre
+def elak(fil,v):
+    riktig(fil,v); t=ID3(fil); t.delall("GEOB"); t.save(v2_version=3)
+g.satt_genre=elak
+try: g.andra_genre(f,["X"]); raise SystemExit("FEL: släpptes igenom")
+except g.Taggfel as e: print("ok nekad:",e)
+assert f.read_bytes()==b; g.satt_genre=riktig
+
+async def appen():
+    app=g.Genreredigerare(m)
+    async def vanta(p):
+        for _ in range(200):
+            await p.pause(0.05)
+            if not app.upptagen: return
+        raise SystemExit("hängde sig")
+    async with app.run_test(size=(150,40)) as p:
+        await vanta(p); print("genrer",app.genreval, "filer",len(app.latar))
+        assert "[House]" in app.genreval
+        # sök, markera alla, ny genre
+        await p.press("slash",*"ture"); await p.press("enter"); await p.pause()
+        assert app.query_one(g.DataTable).row_count==4
+        await p.press("a","g"); await p.pause(); await p.press(*"nytt"); await p.pause()
+        app.save_screenshot(str(Path(__file__).parent/"val.svg"))
+        await p.press("enter"); await vanta(p)
+        assert app.antal()["nytt"]==4,app.antal()
+        # ångra
+        await p.press("u"); await vanta(p); assert app.antal()["[House]"]==4,app.antal()
+        # en låt, befintlig genre med piltangent
+        await p.press("g"); await p.pause(); await p.press(*"pop"); await p.pause(); await p.press("enter"); await vanta(p)
+        assert app.antal()["Pop"]==2,app.antal()
+        # esc avbryter
+        await p.press("g"); await p.pause(); await p.press("escape"); await p.pause(); assert len(app.screen_stack)==1
+        # sidolistan
+        await p.press("slash"); app.query_one("#sok").value=""; await p.pause()
+        app.query_one("#genrer").focus(); app.query_one("#genrer").highlighted=app.genreval.index("[House]"); await p.press("enter"); await p.pause()
+        assert app.query_one(g.DataTable).row_count==3
+        await p.press("space"); assert len(app.markerade)==1
+        app.save_screenshot(str(Path(__file__).parent/"app.svg"))
+        await p.press("q")
+asyncio.run(appen()); print("loggrader",len(g.LOGGEN.read_text().splitlines())); print("ALLT OK")
