@@ -3,7 +3,8 @@ listan (T083, R20 punkt 3 i 002-sortering, FR-013).
 
 Provet kör `make check` i en tillfällig kopia av hela projektet, med en symbolisk länk till repots
 `node_modules`, så att inga paket hämtas. Bara regeln skiljer kopian från repot. Hookarnas
-Python-prov är avstängda i kopian (`PYTHONPROV=nej`), så att provet inte kör sig självt.
+Python-prov är avstängda i kopian (`PYTHONPROV=nej`), så att provet inte kör sig självt, och
+`ARBETARE=0` gör att kopian aldrig startar egna arbetare (R9 punkt 10).
 
 Provet förutsätter att kontrollen skriver ut genren som regeln pekar på.
 """
@@ -65,7 +66,7 @@ def test_make_check_blir_rod_nar_en_regel_pekar_pa_en_genre_utanfor_listan(
     _formatera(tmp_path, GENRERNA)
 
     svar = subprocess.run(
-        ["make", "check", "PYTHONPROV=nej"],
+        ["make", "check", "PYTHONPROV=nej", "ARBETARE=0"],
         cwd=tmp_path,
         stdin=subprocess.DEVNULL,
         capture_output=True,

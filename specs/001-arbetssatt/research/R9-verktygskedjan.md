@@ -126,13 +126,14 @@ motivering (III). Issue #9.
     - **Nytt beroende**: `pytest-xdist` 3.9.0 (MIT, publicerad 2026-12-11), låst som pytest med
       `--with pytest-xdist==3.9.0` i `Makefile` och `ci.yml`. Det drar in `execnet`. Skäl: proven
       i följd tog 137 s av gränsen på 180 s, och 167 s när datorn hade annan last.
-    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, minst 2, så att parallella
-      sessioner får plats. Variabeln `ARBETARE` i `Makefile` ändrar det. I CI används `-n auto`,
+    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, avrundat
+      nedåt och minst 2, så att parallella sessioner får plats. Variabeln `ARBETARE` i `Makefile` ändrar det. I CI används `-n auto`,
       eftersom maskinen bara kör det jobbet.
     - **Nästlade körningar**: ett prov som kör `make check` i en kopia av projektet sätter
       `ARBETARE=0`, så att kopian inte startar egna arbetare.
     - **Vitests cache** ligger i projektets egen katalog och inte i `node_modules`, som kopiorna
-      delar genom en symbolisk länk.
+      delar genom en symbolisk länk. Undantag: `.vite-temp/`, där Vite skriver den inlästa
+      konfigurationen, har en fast sökväg. Filnamnen är unika och filerna tas bort direkt.
     - **`make check-dok`** är för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md`. Det
       kör `kravmatrisgrind` och provet att uppgifts-id:na är unika i alla specar. CI kör
       fortfarande allt.
