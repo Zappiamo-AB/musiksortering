@@ -3,3 +3,5 @@
 projekt     = "exempel-test"
 delad_enhet = "exempel-enhet"
 container   = "europe-north2-docker.pkg.dev/exempel-test/sortering/jobb@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+miljo       = "test"
+larmkanal   = "projects/exempel-test/notificationChannels/0000000000"

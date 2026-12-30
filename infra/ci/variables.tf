@@ -30,3 +30,15 @@ variable "state_bucket" {
   description = "Miljöns state-bucket för OpenTofu (R13 punkt 2, R15 punkt 7)."
   type        = string
 }
+
+variable "larmadress" {
+  description = "Gruppadressen som får larmet från testmiljön. Används inte i prod (R24 punkt 13)."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition     = var.miljo != "test" || var.larmadress != ""
+    error_message = "larmadress är tom. I test ska den vara driftgruppens adress."
+  }
+}

@@ -26,6 +26,9 @@ Skriv aldrig hemligheter här.
       prod (2026-12-29, R24 punkt 1, 2, 7 och 10 i spec 002, #70)
 - [x] Jobbet `sortering` driftsatt av CI i test och prod, utan schema, och kört med slutkod 0 i
       båda (2026-12-29, R24 punkt 3, 8 och 9 i spec 002, #70)
+- [ ] Rollerna, API:erna, testmiljöns mejlkanal, schemats konto, revisionsbucketen och sinken i
+      `infra/ci/`, körda av ägaren i test och sedan prod före mergen av PR C (R24 punkt 11 och 13 i
+      spec 002, #71)
 
 Identiteten för CI ändras bara av ägaren, lokalt, i `infra/ci/` (R15 punkt 2). Värdena står i
 de lokala filerna `<miljö>.tfvars` och `<miljö>.backend.hcl`, som skapas ur exempelfilerna och
@@ -64,6 +67,8 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
       jobbet läser (2026-12-29, R23 punkt 5 i spec 001 och R24 punkt 4 i spec 002, #17 och #70)
 - [x] Miljöhemligheten `DELAD_ENHET` i `prod`, id för den delade enheten *Musiksortering*, som
       jobbet läser (2026-12-29, R24 punkt 4 och 10 i spec 002, #70)
+- [ ] Miljöhemligheten `LARMKANAL` i `test` och `prod`, mejlkanalens fullständiga namn, före mergen
+      av PR C (R24 punkt 11 och 13 i spec 002, #71). Kommandona står i avsnitt 4
 - [x] Den nya loggen från `driftsatt.yml` kontrollerad, och därefter de fyra variablerna och
       loggarna från körningarna före #85 borttagna (2026-12-29, R15 punkt 6, #85)
 - [x] Provet av det förbjudna för CI-driftsättningen: en annan gren än `main` nekas av villkoret i
@@ -97,7 +102,14 @@ rm infra/fakturering/fakturering.tfplan
 ```
 
 Larmet när en körning misslyckas går till samma grupp (R19 punkt 4 i spec 002). Mejlkanalen i test
-ligger i `infra/ci/`, och den i prod är budgetlarmets.
+ligger i `infra/ci/`, och den i prod är budgetlarmets. Kanalens namn läggs in i miljöhemligheten
+`LARMKANAL` utan att visas, efter `tofu apply` för `infra/ci/` i test. `tofu output` läser den miljö
+som initierades sist, så kör raden för test innan `infra/ci/` initieras för prod:
+
+```fish
+tofu -chdir=infra/ci output -raw larmkanal | gh secret set LARMKANAL --env test
+tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[] | select(.address == "google_monitoring_notification_channel.larm") | .values.name' | gh secret set LARMKANAL --env prod
+```
 
 ### Schemat i prod
 
@@ -128,6 +140,8 @@ i spec 002). Pausen hindrar bara de schemalagda körningarna:
       den delade testenheten (2026-12-29, R14 punkt 2, T163 i spec 002, #70)
 - [x] README med texten i `docs/information-till-djs.md` i roten av den delade enheten
       *Musiksortering* (2026-12-28, R10 punkt 9)
+- [x] Mapparna `Osorterat` och `Sorterat` i *Musiksortering*: provkörningen i prod hade avslutats med
+      ett fel om någon av dem saknades (2026-12-30, `quickstart.md` avsnitt 3 i spec 002, #71)
 - [ ] En påminnelse till DJ:arna om att läsa README. Skriv datumet i loggen (R10 punkt 9, #79)
 
 ## Logg

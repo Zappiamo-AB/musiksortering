@@ -29,6 +29,8 @@
 # - GCP_STATE_BUCKET: miljöns state-bucket.
 # - DELAD_ENHET: id för miljöns delade enhet i Drive. Jobbet i Cloud Run får den som miljövariabel
 #   (R24 punkt 4), och i test läser också röktestet den (R23 punkt 5).
+# - LARMKANAL: mejlkanalens fullständiga namn i Cloud Monitoring, för larmet när en körning
+#   misslyckas (R24 punkt 11 och 13).
 # De är identifierare och ger ingen åtkomst, men loggen är publik och GitHub maskerar bara
 # hemligheter. Projektets nummer finns bara inne i providerns namn, så första steget i varje jobb
 # med en miljö maskerar det för sig. Inga värden står i repot (R7 punkt 3).
@@ -195,9 +197,11 @@ jobs:
         env:
           CONTAINER: ${{ steps.registret.outputs.container }}
           DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+          LARMKANAL: ${{ secrets.LARMKANAL }}
         run: >-
           tofu plan -input=false -var="projekt=$PROJEKT" -var="delad_enhet=$DELAD_ENHET"
-          -var="container=$CONTAINER" -out=driftsatt.tfplan
+          -var="container=$CONTAINER" -var="miljo=test" -var="larmkanal=$LARMKANAL"
+          -out=driftsatt.tfplan
       - name: tofu apply
         run: tofu apply -input=false driftsatt.tfplan
 
@@ -329,8 +333,10 @@ jobs:
         env:
           CONTAINER: ${{ steps.registret.outputs.container }}
           DELAD_ENHET: ${{ secrets.DELAD_ENHET }}
+          LARMKANAL: ${{ secrets.LARMKANAL }}
         run: >-
           tofu plan -input=false -var="projekt=$PROJEKT" -var="delad_enhet=$DELAD_ENHET"
-          -var="container=$CONTAINER" -out=driftsatt.tfplan
+          -var="container=$CONTAINER" -var="miljo=prod" -var="larmkanal=$LARMKANAL"
+          -out=driftsatt.tfplan
       - name: tofu apply
         run: tofu apply -input=false driftsatt.tfplan
