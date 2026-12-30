@@ -92,6 +92,17 @@ gratisnivåns 240 000 (R15).
     En ny fil kan saknas i Drives listning i någon minut (R16). Ligger filen kvar i Osorterat efter en
     lyckad körning startar röktestet därför jobbet igen, och `make rok` får ta 300 sekunder i stället
     för 120 (ägarens beslut 2026-12-30). Väntan per körning och på posterna i punkt 8 är oförändrad.
+    Detaljerna (ägarens beslut 2026-12-30):
+
+    | Vad | Värde |
+    |-----|-------|
+    | Artisten | Samma påhittade artist varje gång, så att test bara får en artistmapp |
+    | Kontrollerna | Filens plats i Sorterat, MD5, ändringsdatumet och revisionsraden med `klar` |
+    | Antal körningar | Högst 3, med 30 sekunder emellan. En ny startas bara när körningen lyckades, filen ligger kvar i Osorterat och minst 80 sekunder återstår av väntan |
+    | En misslyckad körning | Röktestet blir rött direkt |
+    | Posterna | Läses för den sista körningen |
+    | All väntan | Avbryts senast 270 sekunder efter starten, i stället för 90 |
+    | Testets egen gräns | 290 sekunder, i stället för 110 |
 13. **Utförandet av punkt 11** (ägarens beslut 2026-12-30):
 
     | Resurs i OpenTofu | Rotmodul | Miljö | Innehåll |

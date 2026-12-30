@@ -23,8 +23,9 @@ godkända med planen):
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
    på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
-   och tas av nästa körning. Med 5 000 filer och ungefär en sekund per fil blir det första
-   beståndet sorterat på ungefär 11 körningar, under två timmar (SC-004). Filerna i Osorterat
+   och tas av nästa körning. Kontrollen före flytten och flytten är två anrop, ungefär två
+   sekunder per fil (rättat 2026-12-30, tidigare räknat med en). Med 5 000 filer blir det första
+   beståndet sorterat på drygt 20 körningar, ungefär fyra timmar utöver nattpausen (SC-004). T135 mäter det. Filerna i Osorterat
    behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
    kvar. Körtiden är alltså genomgången, filerna i Osorterat och kontrollen i Sorterat.
    **Farten** (2026-12-30): den första provkörningen i prod tog 4,6 sekunder per fil. Ett anrop till

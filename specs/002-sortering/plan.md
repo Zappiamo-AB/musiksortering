@@ -38,7 +38,7 @@ dependency-cruiser, täckning och kravmatris i `make check`
 
 **Performance Goals**: En ny fil sorterad inom 15 minuter för 95 % av filerna utanför pausen
 03:00–07:00 (SC-001, se *Ändring i specen*). 5 000
-filer inom ett dygn (SC-004), beräknat till under två timmar (R15 punkt 3)
+filer inom ett dygn (SC-004), beräknat till ungefär fyra timmar, utöver nattpausen (R15 punkt 3)
 
 **Constraints**: Inget raderas, skrivs över eller finns på två ställen (princip VIII). Högst
 10 kr per månad (SC-007, R15 *Kostnad*). Bara tre taggar och de Drive-fält som behövs läses

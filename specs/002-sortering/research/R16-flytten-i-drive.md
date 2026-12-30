@@ -19,7 +19,10 @@ i Drive och vad som händer när Drive slutar svara.
    läsningen precis före, eftersom ett nytt namn eller en ny märkning annars byter det mot
    tiden för flytten (FR-005a).
 2. **Kontrollen före och efter**: innan flytten läses filen igen (`files.get`) och flytten görs
-   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. En fil i
+   bara om den fortfarande ligger i samma mapp under Osorterat, med samma namn och samma MD5 som i
+   genomgången. Annars
+   hoppar körningen över filen och går vidare: ingen revisionsrad skrivs, filen räknas i `vantar`, och
+   nästa körning bedömer den på nytt om den ligger kvar (ägarens beslut 2026-12-30). En fil i
    papperskorgen har kvar sin förälder i Drive men räknas inte som kvar i Osorterat. Efter flytten
    kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
    oförändrat (FR-005), och `modifiedTime` är oförändrad (FR-005a). Ett Google-dokument har ingen
@@ -29,7 +32,7 @@ i Drive och vad som händer när Drive slutar svara.
    filer med samma namn i en mapp, så krocken kontrolleras mot indexet i minnet (R15 punkt 5)
    innan flytten. I `Manuell hantering` och `Dubbletter` får filen nästa lediga löpnummer
    (`natt (2).mp3`, FR-004a). Adaptern för Drive har bara de anrop som behövs (lista, läsa,
-   läsa ett byteintervall, skapa mapp, ladda upp en ny fil, flytta), så ett anrop som raderar
+   läsa ett byteintervall, hämta ett id, skapa mapp, ladda upp en ny fil, flytta), så ett anrop som raderar
    finns inte att ta till. Ett test visar att porten saknar sådana metoder.
 4. **Märkningen**: en fil som tjänsten lägger i Sorterat får `appProperties` med nyckeln
    `plats` och ett hashvärde av platsen (genre, artist och filnamn, 32 tecken). Egenskaperna är
@@ -48,6 +51,18 @@ i Drive och vad som händer när Drive slutar svara.
    körningen med en felkod efter den fil den höll på med. Det som hann flyttas är klart, och
    resten tas av nästa körning. Fel som inte går att göra om (400, 404, 403 av andra skäl)
    avslutar körningen direkt. Larmet går per e-post (R19).
+   **Omförsök av en ändring** (ägarens beslut 2026-12-30): Drive kan ha gjort ändringen fast svaret
+   uteblev eller var 5xx. Före varje omförsök efter ett sådant svar, och när ett omförsök därefter ger
+   403 `teamDrivesParentLimit`, läses därför filen:
+
+   | Filen | Följd |
+   |-------|-------|
+   | Ligger i målmappen med det nya namnet | Flytten är gjord, och uppgifterna från läsningen är svaret |
+   | Ligger kvar i mappen den flyttas från | Flytten görs om, som ett omförsök i ordningen ovan |
+   | Ligger någon annanstans eller i papperskorgen | Fel som avslutar körningen |
+
+   En ny mapp får ett id som hämtas först med `files.generateIds`. Omförsöken använder samma id, och
+   409 `fileIdInUse` på ett omförsök betyder att mappen redan är skapad.
 7. **Fälten som läses** (FR-007, R10 punkt 5): `id`, `name`, `mimeType`, `parents`,
    `md5Checksum`, `size`, `createdTime`, `modifiedTime`, `trashed` och `appProperties`. Inte
    `lastModifyingUser`, `owners` eller andra fält med personer.
@@ -105,10 +120,16 @@ i T082 måste räkna med det.
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
 väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
 
-**Öppet inför D2** (2026-12-30): genomför Drive en ändring utan att svaret kommer fram gör punkt 6 om
-anropet. En mapp kan då skapas två gånger. För en flytt väntas omförsöket ge 403, eftersom filen redan
-har lämnat mappen, och körningen avbryts utan raden `klar` fast filen ligger rätt. Ägaren avgör hur
-körningen gör innan den kopplas in (T089).
+**Förhämtat id för en mapp** (T185, 2026-12-30), provat i testmiljöns delade enhet som jobbets konto:
+
+| Vad | Utfall |
+|-----|--------|
+| `files.generateIds` och `files.create` med id:t, i enhetens rot och i en ny mapp | 200, och mappen har id:t |
+| Samma `files.create` en gång till | 409 `fileIdInUse`, i båda fallen |
+| `files.list` på namnet direkt efteråt | Mappen fanns inte med. Att leta efter den i listningen räcker alltså inte |
+
+Google beskriver id:n för mappar och svaret 409, men nämner inte delade enheter
+(developers.google.com/workspace/drive/api/guides/create-file, kontrollerat 2026-12-30).
 
 En fil som en DJ hinner flytta mellan kontrollen och flytten ger alltså ett fel som inte görs om
 (punkt 6), och filen är orörd. En fil som flyttas till Osorterat inom enheten får ingen ny tid och

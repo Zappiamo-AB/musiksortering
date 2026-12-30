@@ -63,7 +63,7 @@ går då ändå. `severity` är `ERROR` när `utfall` är `avbruten`, annars `IN
 | `flyttade` | tal | Antal flyttade till Sorterat. I en provkörning antalet som skulle ha flyttats |
 | `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl, i ordningen de avgjordes, och en tom lista när det inte finns några. `namn` är namnet i Osorterat och `skal` har samma form som i revisionsraden. I en provkörning filerna som skulle ha gått dit |
 | `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
-| `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), och zip-filer tills fas 4 är byggd |
+| `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), filer som ändrades, flyttades eller togs bort under körningen (R16 punkt 2), och zip-filer tills fas 4 är byggd |
 | `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3) |
 | `andradeTaggar` | tal | Ändrade taggar (US3) |
 | `sorterat` | `{ block: { nummer, antal }, felplacerade: [{ filId, sokvag, borde }], saknarTaggar: [{ filId, sokvag, saknas }], okandGenre: [{ filId, sokvag, genre }] }` | Filer i Sorterat i blocket som kontrollerades (R21 punkt 1). Utelämnas när tidsbudgeten inte räckte |

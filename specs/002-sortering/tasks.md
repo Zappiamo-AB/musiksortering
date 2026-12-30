@@ -149,7 +149,7 @@ sortera riktiga filer i prod:
 | B2. Farten och genrereglerna | T167–T170 | `--prov` går igenom hela Osorterat och använder genrereglerna. Fortfarande inget anrop som ändrar Drive |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101, T172 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
-| D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134 | Koden kan sortera, men spärren är av och schemat är pausat |
+| D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -267,9 +267,12 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [X] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
+- [ ] T185 [US1] Omförsöken av ändringar i `src/sortering/adaptrar/drive.ts`: filen läses innan en
+      flytt görs om, och en ny mapp får ett förhämtat id (R16 punkt 6). Tester i
+      `tests/integration/sortering/` först
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
-      (`contracts/jobbet.md:5-25`) (beror på T089–T093). CI-steget som kör containern (T152) får en
-      körning som går att göra utan Drive
+      (`contracts/jobbet.md:5-25`) (beror på T089–T093 och T185). CI-steget som kör containern (T152) får
+      körningarna i R22 punkt 4, som går att göra utan Drive
 - [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
       artefakt (R22 punkt 6, plan.md, *Ändringar i verktygen*)

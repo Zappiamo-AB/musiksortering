@@ -20,6 +20,10 @@ Del av [research för 002-sortering](../research.md). Constitution II, IV och VI
 4. **Containern**: `node:24-slim` låst med digest, `npm ci --omit=dev`, `src/` och
    `config/sortering/`, och kommandot `node src/ingangar/jobb.ts`. Byggs i CI och läggs i
    Artifact Registry i `europe-north2`. Bygget, taggen och gallringen står i R24.
+   **CI-steget utan Drive** (T094, ägarens beslut 2026-12-30) kör containern två gånger:
+   konfigurationens kontroll (`src/ingangar/konfigurationskontroll.ts`) ska ge slutkod 0, och jobbet med
+   `SORTERING=pa` men utan `DELAD_ENHET` ska ge slutkod 1 och felposten om `DELAD_ENHET`. Båda
+   kontrolleras, eftersom en krasch vid starten också ger slutkod 1.
 5. **Testnivåerna**, i `tests/` som `*.test.ts` (R9 punkt 4):
 
    | Nivå | Katalog | Vad | Körs med |
