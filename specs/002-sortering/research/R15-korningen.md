@@ -66,8 +66,9 @@ godkända med planen):
     jobbet driftposterna för start, fel och slut och avslutas med kod 1, utan att skapa någon klient
     för Drive. Det ger också larmet. Provkörningen påverkas inte. OpenTofu sätter `pa` i test och
     `av` i prod. I prod styr ett enda värde i koden, `local.sorteringen_startad`, både spärren och
-    pausen i punkt 9, så PR:en för T104 ändrar bara det. Spärren kan kringgås av den som medvetet
-    ändrar variabeln för en körning. Alternativet att sänka prod-kontot till läsrätt i Drive valdes bort av ägaren.
+    pausen i punkt 9, så PR:en för T104 ändrar bara det och proven som låser läget före starten.
+    Spärren kan kringgås av den som medvetet ändrar variabeln för en körning. Alternativet att sänka
+    prod-kontot till läsrätt i Drive valdes bort av ägaren.
 
 **Kostnad** (SC-007, 10 kr per månad): ett jobb debiteras för hela instansens livstid, minst
 1 minut per körning. Gratisnivån för jobb är 240 000 vCPU-sekunder och 450 000 GiB-sekunder per

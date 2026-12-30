@@ -1,4 +1,4 @@
-"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153, T084).
+"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153, T084, T177).
 
 `Dockerfile` prövas som text mot R22 punkt 4 och kommandot i
 `specs/002-sortering/contracts/jobbet.md`. Ägaren startar en provkörning med `--args=--prov`, och
@@ -263,6 +263,12 @@ def test_ci_bygger_containern_och_kor_den(tmp_path: Path) -> None:
     slutkoden, anropen = _kor_steget(tmp_path, slutkod=0)
     assert slutkoden == 0
     assert [anropet.split()[0] for anropet in anropen] == ["build", "run"]
+
+
+def test_ci_kor_containern_med_sorteringen_tillaten(tmp_path: Path) -> None:
+    """Utan `SORTERING=pa` stannar jobbet på spärren med kod 1 (R15 punkt 10)."""
+    _, anropen = _kor_steget(tmp_path, slutkod=0)
+    assert re.search(r" (?:-e|--env)[ =]SORTERING=pa .*\bsortering$", anropen[-1]), anropen[-1]
 
 
 @pytest.mark.parametrize("slutkod", [1, 137])

@@ -1,6 +1,6 @@
 # Jobbet, dess tjänstekonto, API:erna, schemat och larmpolicyn i rotmodulen infra/sortering/ (T139,
-# T061, T080 och T081, R14 punkt 1 och R13 punkt 7 i 001-arbetssatt, R15 punkt 1–4, 7 och 9, R19
-# punkt 4 och R24 punkt 3, 4, 11 och 13 i 002-sortering).
+# T061, T080, T081 och T177, R14 punkt 1 och R13 punkt 7 i 001-arbetssatt, R15 punkt 1–4, 7, 9 och
+# 10, R19 punkt 4 och R24 punkt 3, 4, 11 och 13 i 002-sortering).
 #
 # Körs från repots rot med
 #   tofu -chdir=infra/sortering test -test-directory=../../tests/infra/sortering
@@ -10,6 +10,7 @@
 # beroendena inte syns i en körning med mockad provider. Att modulen inte har något annat schema, och
 # att cron-uttrycket byggs ur config/sortering/installningar.json, prövas i
 # tests/unit/test_infra_jobbet.py, eftersom ett prov här bara ser de resurser och värden det nämner.
+# Där prövas också att samma värde i koden styr spärren och pausen.
 
 mock_provider "google" {
   mock_resource "google_service_account" {
@@ -167,8 +168,29 @@ run "jobbet_har_miljovariablerna_i_kontraktet" {
       DELAD_ENHET = "exempel-enhet"
       GCP_PROJEKT = "exempel-test"
       GCP_REGION  = "europe-north2"
+      SORTERING   = "pa"
     }
-    error_message = "Jobbet ska ha DELAD_ENHET och GCP_PROJEKT från variablerna och GCP_REGION europe-north2, och bara dem (contracts/konfiguration.md, Miljövariabler på jobbet)."
+    error_message = "Jobbet i test ska ha DELAD_ENHET och GCP_PROJEKT från variablerna, GCP_REGION europe-north2 och SORTERING pa, och bara dem (contracts/konfiguration.md, Miljövariabler på jobbet)."
+  }
+}
+
+# Spärren stoppar också en körning för hand, som pausen i schemat inte gör. Den släpper med T104.
+run "sorteringen_ar_avstangd_i_prod" {
+  variables {
+    projekt = "exempel-prod"
+    miljo   = "prod"
+  }
+
+  assert {
+    condition = {
+      for variabel in google_cloud_run_v2_job.sortering.template[0].template[0].containers[0].env : variabel.name => variabel.value
+      } == {
+      DELAD_ENHET = "exempel-enhet"
+      GCP_PROJEKT = "exempel-prod"
+      GCP_REGION  = "europe-north2"
+      SORTERING   = "av"
+    }
+    error_message = "Jobbet i prod ska ha SORTERING av tills T104, och i övrigt samma variabler som i test (R15 punkt 10)."
   }
 }
 

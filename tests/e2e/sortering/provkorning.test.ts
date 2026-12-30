@@ -37,12 +37,16 @@ const tvaFiler = (): DriveIMinnet =>
     });
 
 /** Kör jobbet mot en Drive i minnet och svarar med slutkoden, posterna och enheterna som lästes. */
-const korMot = async (drive: DriveIMinnet, argument: readonly string[]) => {
+const korMot = async (
+  drive: DriveIMinnet,
+  argument: readonly string[],
+  miljon: Readonly<Record<string, string>> = {},
+) => {
   const skrivet: string[] = [];
   const enheter: string[] = [];
   const slutkod = await korJobbet({
     argument,
-    miljo: { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: PROVKORNINGEN.korning },
+    miljo: { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: PROVKORNINGEN.korning, ...miljon },
     klocka: { nu: () => NU },
     skriv: (text) => {
       skrivet.push(text);
@@ -121,11 +125,12 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
   });
 });
 
-// Gäller tills sorteringen är byggd (PR D), och tas bort tillsammans med testet i T060.
+// Gäller tills sorteringen är byggd (PR D2), och tas bort tillsammans med testet i T060. Körningen
+// är tillåten, så att det inte är spärren (sparren.test.ts) som stoppar den.
 test("utan --prov rör jobbet inte Drive, också när den delade enheten är angiven", async () => {
   const drive = tvaFiler();
 
-  const { slutkod, enheter, posterna: skrivna } = await korMot(drive, []);
+  const { slutkod, enheter, posterna: skrivna } = await korMot(drive, [], { SORTERING: "pa" });
 
   expect({ slutkod, enheter, anropen: drive.anropen }).toEqual({
     slutkod: 0,
