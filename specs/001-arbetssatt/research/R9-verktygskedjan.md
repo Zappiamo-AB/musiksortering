@@ -174,12 +174,13 @@ motivering (III). Issue #9.
     som faller är `test_overkataloger_i_sandladan.py`, som startar nono i nono. De faller också
     utan xdist. Körningen använde en kopia av Node 24 i sessionens katalog, eftersom profilen nekar
     Node under `~/.local/share/nvm`. Utan kopian faller 130 prov. Båda hindren fanns före
-    ändringen och gör att `make check` inte blir grön i en autonom session på ägarens dator (#21).
+    ändringen och gjorde att `make check` inte blev grön i en autonom session på ägarens dator
+    (#21). De är lösta i punkt 11 (#104).
 11. **Snabbare `make infrakontroll`, och `make check` i agentens sandlåda** (ägarens beslut
     2026-12-30, #100 och #104: "Ja." till förslagen i dialogen). Inget nytt beroende.
     - **Rotmodulerna samtidigt**: `scripts/infrakontroll.py` kör `tofu init`, `tofu validate` och
       `tofu test` i följd för varje rotmodul, och modulerna samtidigt. Utskriften kommer samlad
-      per modul, i modulernas ordning. Målet är rött när någon modul faller, och de andra
+      per modul, i modulernas ordning, och vid ett avbrott visas det som modulerna har hunnit skriva. Målet är rött när någon modul faller, och de andra
       modulerna körs ändå klart. Gränserna på 120 s för `init` med `validate` och 120 s för
       `test` gäller per modul. Skriptet är skyddat i en autonom session, som de andra grindarna,
       och det är också `scripts/tidsgrans.py`, som grindarna körs genom.
@@ -205,8 +206,10 @@ motivering (III). Issue #9.
       sandlådan fyller den.
     - **`~/.terraform.d`** kan ha inloggningar och är fortfarande stängd. `TF_CLI_CONFIG_FILE`
       pekar på en tom fil i sessionens katalog, så att OpenTofu inte läser den.
-    - **nono i nono**: proven i `test_overkataloger_i_sandladan.py` hoppas över bara när både
-      `NONO_CAP_FILE` är satt och kärnan (`sandbox_check`) säger att processen är i en sandlåda.
+    - **nono i nono**: proven som startar nono (`test_overkataloger_i_sandladan.py`,
+      `test_node_och_sockets_i_sandladan.py` och två i `test_nono_i_nono.py`) hoppas över bara
+      när både `NONO_CAP_FILE` är satt och kärnan (`sandbox_check`) säger att processen är i en
+      sandlåda.
       En satt variabel räcker alltså inte för att hoppa över dem.
     - **Alternativ som valdes bort**: läsrätt till hela nvm (släpper in alla versioner och paket
       som är installerade globalt), en kopia av Node per session (100 MB och kopiering vid varje

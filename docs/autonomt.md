@@ -114,7 +114,8 @@ lägger på dem utanför sandlådan.
 
 5. Cachen för OpenTofus providers: kör `make infrakontroll` en gång i en vanlig terminal, och
    igen när en provider har fått en ny version. Den fyller `~/.cache/opentofu-providers`, som en
-   session bara får läsa. Är cachen tom eller gammal blir `make check` röd i sandlådan (R9
+   session bara får läsa. `TF_PLUGIN_CACHE_DIR` ska inte vara satt i terminalen, för då fylls
+   den katalogen i stället. Är cachen tom eller gammal blir `make check` röd i sandlådan (R9
    punkt 11).
 
 ## Starta en session
@@ -250,8 +251,10 @@ för `cp` och `ln`. Med en flagga som tar ett värde (`-t`, `-S`) prövas alla a
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
 vanlig PR. De gäller när ägaren har mergat. Katalogerna ovanför det skyddade har sina tester i
 `tests/unit/test_overkataloger.py` och, i en riktig sandlåda, i
-`tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono, för CI
-hoppar över den. Stop-hooken har sina tester i
+`tests/unit/test_overkataloger_i_sandladan.py`. Node, cachen och sockets prövas i
+`tests/unit/test_node_och_sockets_i_sandladan.py`, och villkoret som hoppar över proven i nono i
+`tests/unit/test_nono_i_nono.py`. Kör de tre lokalt på en Mac med nono efter en ändring av
+profilen, för CI hoppar över dem. Stop-hooken har sina tester i
 `tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
 
 ## Så slutar en session
