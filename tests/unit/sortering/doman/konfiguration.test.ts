@@ -99,6 +99,16 @@ test.each(["House/Vals", "house/Vals"])(
   },
 );
 
+test("en yttre mapp som skrivs med ett annat skiftläge än i de andra genrerna ger ett enda fel", () => {
+  expect(felenMed("folkligt/Vals")).toEqual([expect.stringMatching(/folkligt/i)]);
+});
+
+test("samma yttre mapp i NFC och NFD godkänns, eftersom mappen skrivs i NFC", () => {
+  const genrer = ["Övrigt/Polka".normalize("NFC"), "Övrigt/Vals".normalize("NFD")];
+
+  expect(medGenrer({ genrer, regler: [] })).toMatchObject({ giltig: true });
+});
+
 test("en tom genrelista underkänns", () => {
   expect(medGenrer({ genrer: [], regler: [] })).toEqual(ettFelOm("genrer"));
 });
