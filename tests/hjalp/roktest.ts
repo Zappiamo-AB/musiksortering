@@ -94,9 +94,6 @@ interface Utfallet {
   readonly filen: FilenIDrive | undefined;
 }
 
-/** En WAV-fil med tystnad och utan taggar, för proven av läsningen av taggar. */
-export const tystWav = (): Buffer => ljudfil("wav");
-
 const somRoktestfel = (fel: unknown): Roktestfel =>
   fel instanceof Roktestfel ? fel : new Roktestfel("okänt", "ett oväntat fel i röktestet");
 
