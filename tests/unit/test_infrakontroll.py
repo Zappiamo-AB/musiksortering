@@ -17,13 +17,18 @@ Gränssnittet som proven förutsätter:
   `validate` och för `test`, per rotmodul. De går att sänka på kommandoraden.
 - Modulen står i `tofu -chdir=<modul>`, eller är katalogen där `tofu` körs, och provens katalog i
   `-test-directory=<katalog>`.
-- Proven läser aldrig skriptet, bara målets utskrift, slutkod och anrop av `tofu`.
+- Skriptet körs från projektets rot med `--grans-init`, `--grans-test` och rotmodulerna.
+- Proven läser aldrig skriptet, bara utskriften, slutkoden och anropen av `tofu`.
 """
 
 import os
 import shutil
+import signal
 import subprocess
+import sys
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -41,6 +46,16 @@ MODULERNA = ("alfa", "beta", "gamma")
 ALLA_STEG = {f"{modul} {steg}" for modul in MODULERNA for steg in STEGEN}
 # Sekunder. Räcker för den påhittade tofu också när datorn är belastad.
 SANKT_GRANS = 5
+# Sekunder. Kortare än den påhittade tofus väntan, så att ett avbrott som inte biter syns.
+AVBROTTETS_GRANS = 20
+SKRIPTET = (
+    sys.executable,
+    "scripts/infrakontroll.py",
+    "--grans-init",
+    "120",
+    "--grans-test",
+    "120",
+)
 CACHEN = ".cache/opentofu-providers"
 
 
@@ -324,6 +339,94 @@ def test_init_och_validate_har_en_gemensam_grans(projektet: Infraprojekt) -> Non
 def test_gransen_ar_120_sekunder(grans: str) -> None:
     raderna = (REPOT / "Makefile").read_text(encoding="utf-8").splitlines()
     assert f"{grans} := 120" in raderna
+
+
+# --- Avbrottet, och ett projekt utan rotmoduler (R9 punkt 11) ---------------------------------
+
+
+@contextmanager
+def _startat(projektet: Infraprojekt, *kommando: str) -> Iterator[subprocess.Popen[bytes]]:
+    """Kommandot i en egen processgrupp, som i en terminal. Gruppen är borta efter provet."""
+    with (projektet.bas / "utskriften").open("wb") as utskriften:
+        process = subprocess.Popen(
+            kommando,
+            cwd=projektet.rot,
+            env={"PATH": f"{projektet.bas / 'bin'}:/usr/bin:/bin", "HOME": str(projektet.hem)},
+            stdin=subprocess.DEVNULL,
+            stdout=utskriften,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    try:
+        yield process
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.wait()
+
+
+def _alla_moduler_kor(projektet: Infraprojekt) -> bool:
+    """Om varje modul har börjat med `init` och providern har skrivit sitt processnummer."""
+    handelserna = projektet.bas / "handelserna"
+    providern = handelserna / "providern"
+    borjade = all((handelserna / f"{modul} init borjat").exists() for modul in MODULERNA)
+    return borjade and providern.exists() and bool(providern.read_text(encoding="utf-8"))
+
+
+def _vanta_tills_alla_moduler_kor(projektet: Infraprojekt) -> None:
+    slut = time.monotonic() + MALETS_GRANS
+    while not _alla_moduler_kor(projektet) and time.monotonic() < slut:
+        time.sleep(0.02)
+    utskriften = (projektet.bas / "utskriften").read_text(encoding="utf-8")
+    assert _alla_moduler_kor(projektet), utskriften
+
+
+def _modulernas_processer(projektet: Infraprojekt) -> list[int]:
+    """Processnumren för `tofu init` i varje modul, ur anropens filnamn, och för providern."""
+    filerna = (projektet.bas / "anropen").glob("*.json")
+    initieringarna = [fil for fil in filerna if '"kommando": "init"' in fil.read_text("utf-8")]
+    return [*(int(fil.stem.split("-")[1]) for fil in initieringarna), projektet.providerns_pid()]
+
+
+@pytest.mark.parametrize("signalen", [signal.SIGINT, signal.SIGTERM], ids=["ctrl-c", "sigterm"])
+@pytest.mark.parametrize(
+    ("kommandot", "skicka"),
+    [
+        # Terminalen skickar Ctrl-C till hela gruppen: make och skriptet, men inte tofu.
+        pytest.param(("make", "infrakontroll"), os.killpg, id="malet"),
+        pytest.param(
+            (*SKRIPTET, *(f"infra/{modul}" for modul in MODULERNA)), os.kill, id="skriptet"
+        ),
+    ],
+)
+def test_ett_avbrott_lamnar_varken_tofu_eller_providern_kvar(
+    projektet: Infraprojekt,
+    kommandot: tuple[str, ...],
+    skicka: Callable[[int, int], None],
+    signalen: signal.Signals,
+) -> None:
+    """Signalen skickas när alla moduler är mitt i `init` och en av dem har startat providern."""
+    vantar_pa_beta = ["beta init klart"]
+    projektet.planera(
+        hanger="beta init", vantar={"alfa init": vantar_pa_beta, "gamma init": vantar_pa_beta}
+    )
+    with _startat(projektet, *kommandot) as process:
+        _vanta_tills_alla_moduler_kor(projektet)
+        processerna = _modulernas_processer(projektet)
+        skicka(process.pid, signalen)
+        slutkoden = process.wait(timeout=AVBROTTETS_GRANS)
+    assert slutkoden != 0
+    assert len(processerna) == len(MODULERNA) + 1
+    kvar = [pid for pid in processerna if not _avslutad_inom(pid, 5)]
+    assert not kvar, "tofu eller providern lever kvar efter avbrottet"
+
+
+def test_skriptet_svarar_0_utan_rotmoduler(tmp_path: Path) -> None:
+    projektet = tomt_projekt(tmp_path)
+    with _startat(projektet, *SKRIPTET) as process:
+        slutkoden = process.wait(timeout=AVBROTTETS_GRANS)
+    assert slutkoden == 0, (projektet.bas / "utskriften").read_text(encoding="utf-8")
+    assert projektet.anropen() == []
 
 
 # --- Cachen för providers (R9 punkt 11) --------------------------------------------------------

@@ -1154,6 +1154,7 @@ def test_en_katalog_som_inte_ar_ett_git_repo_ger_ett_fel_och_ingen_fil(
         "scripts/kravmatrisgrind.py",
         "scripts/grindinstallning.py",
         "scripts/infrakontroll.py",
+        "scripts/tidsgrans.py",
         "scripts/adaptrar/python_tester.py",
         "scripts/matt.py",
         "scripts/matt_insamling.py",
