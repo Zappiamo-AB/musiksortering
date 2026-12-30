@@ -78,5 +78,6 @@ kan dröja ytterligare drygt 5 minuter (docs.cloud.google.com/monitoring/alerts/
 i T102.
 
 **Kontrollerat i testmiljön 2026-12-30** (T102): mejlet kom ungefär 3,5 minuter efter en misslyckad
-körning, och ett nytt fel 6,5 minuter efter det första gav inget nytt mejl. Att larmet stängs och
-därefter ger ett nytt mejl är inte kontrollerat än. Utfallet skrivs i `docs/drift.md`.
+körning, och ett nytt fel 6,5 minuter efter det första gav inget nytt mejl. En tredje
+körning som misslyckades 57 minuter efter den andra gav ett nytt mejl inom 4 minuter, så larmet stängs
+och kan larma igen. Körningarna står i `docs/drift.md`.
