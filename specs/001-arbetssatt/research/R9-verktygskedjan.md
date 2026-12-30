@@ -140,7 +140,7 @@ motivering (III). Issue #9.
       fortfarande allt.
     - Tidsgränserna i punkt 5 är oförändrade.
     - **TypeScript-testerna ändras inte**: de tar 2,6 s, och nivåerna samtidigt skulle spara 0,5 s.
-    - **Senare, i en egen PR**: genomgången av proven (steg 2 i #100). Rotmodulerna i
+    - **Senare**: genomgången av proven (steg 2 i #100) är punkt 12. Rotmodulerna i
       `make infrakontroll` samtidigt och den delade cachen för providers är punkt 11.
 
     Mätt 2026-12-30 på ägarens dator (28 kärnor), före ändringen:
@@ -238,6 +238,36 @@ motivering (III). Issue #9.
     **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
     inloggningarna, en egen klon med worktree): 2 416 prov går igenom, och de 93 som startar nono
     hoppas över. Utanför sandlådan körs alla. En riktig autonom session är inte startad.
+12. **Genomgången av proven** (ägarens beslut 2026-12-30, #100: hela listan godkänd). Inget nytt
+    beroende, och ingen produktionskod ändras.
+    - **Svaga prov stärks**: ett prov är svagt när det är grönt trots ett avsiktligt fel i det som
+      det ska pröva. Det gäller proven för skydden, taggarna, konfigurationen, OpenTofus version
+      och arkitekturkontrollen. Varje stärkt eller sammanslaget prov provas mot ett avsiktligt fel
+      i en kopia och ska falla.
+    - **Tid och formuleringar**: ett prov väntar på en händelse i stället för en kort tid, och
+      stegen i ett arbetsflöde läses som YAML i stället för som textbitar.
+    - **Dyra prov**: prov som kan dela en kopia eller en sandlåda gör det, och kopieringen av
+      projektet finns på ett ställe i `tests/hjalp/`. Inga fall försvinner.
+    - **Väntan före omförsök i Drive** stod på listan, men proven från #105 fångar redan felet.
+    - Hittar ett starkare prov ett fel i koden avgör ägaren innan det rättas.
+
+    Resultatet 2026-12-30 på ägarens dator, med 14 arbetare. Före och efter kördes växelvis i två
+    kloner. Tiderna per fil är medianen av tre körningar, och datorn hade annan last:
+
+    | Körning | Före | Efter |
+    |---------|------|-------|
+    | `test_overkataloger_i_sandladan.py`, klocktid och processortid | 13,5 s och 52 s | 4,5 s och 28 s |
+    | `test_containertaggen.py`, klocktid och processortid | 20 s och 60 s | 15 s och 43 s |
+    | `test_uppgifter.py`, klocktid och processortid | 4,0 s och 17 s | 4,3 s och 17 s |
+    | Hela `make pythonprov`, två körningar | 90 s och 54 s | 60 s och 55 s |
+    | Antal prov | 2 536 | 2 550 |
+
+    Hela körningen varierar mer med datorns last än med ändringen, så någon kortare tid för den är
+    inte visad. Tabellen i `test_uppgifter.py` prövas en gång per rad i stället för två, vilket ger 13 färre
+    prov med samma kontroller. Alla fyra hela körningarna var gröna. Proven hittade inget nytt fel i koden.
+    Agentgranskningen påpekade att cron-uttrycket inte klarar en paus som börjar 00:00. Det är
+    känt sedan tidigare och avgörs i #102, så inget prov godkänner det klockslaget.
+    Täckningen är 93,1 % (baslinjen 93,0 %), och kravmatrisen är som baslinjen.
 
 Underlag, kontrollerat 2026-12-22:
 

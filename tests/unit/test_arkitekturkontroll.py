@@ -24,7 +24,7 @@ Proven förutsätter:
 
 from __future__ import annotations
 
-import shutil
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -35,8 +35,10 @@ from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOT / "scripts"))
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
 
 import agentskydd
+from projektkopia import kopiera_projektet, lanka_paketen
 
 # Sekunder. dependency-cruiser på några få filer tar en bråkdel av det.
 KONTROLLENS_GRANS = 120
@@ -325,32 +327,12 @@ TILLAMPNING_UTANFOR_SRC = "src/bibliotek/tillampning/las.ts"
 ADAPTRAR_UTANFOR_SRC = "src/bibliotek/adaptrar/las.ts"
 
 
-def _forutsattningarna() -> None:
-    assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T008)"
-
-
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom proven, src och paketen."""
-    filer = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(("tests/", "src/", "node_modules/"))]
-
-
 def _kopiera(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
-    (kopia / "node_modules").symlink_to(REPOT / "node_modules", target_is_directory=True)
+    kopiera_projektet(kopia, utom=("tests/", "src/", "node_modules/"))
+    lanka_paketen(kopia)
 
 
 def _projekt_utan_brott(kopia: Path) -> None:
-    _forutsattningarna()
     _kopiera(kopia)
     for fil, text in UTAN_BROTT.items():
         skriv(kopia, fil, text)
@@ -374,22 +356,49 @@ def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _brutna_regler(utskrift: str) -> set[str]:
+    """Reglernas namn i raderna `error <regel>: <fil>` från dependency-cruiser."""
+    return set(re.findall(r"^\s*error ([^\s:]+):", utskrift, re.MULTILINE))
+
+
 @pytest.mark.parametrize(
-    "brott",
+    ("brott", "regel"),
     [
-        pytest.param(DOMAN_IMPORTERAR_TILLAMPNING, id="doman importerar tillampning"),
-        pytest.param(DOMAN_IMPORTERAR_ADAPTRAR, id="doman importerar adaptrar"),
-        pytest.param(TILLAMPNING_IMPORTERAR_ADAPTRAR, id="tillampning importerar adaptrar"),
-        pytest.param(INRE_LAGER_I_EN_ANNAN_KONTEXT, id="inre lager i en annan kontext"),
-        pytest.param(DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT, id="doman importerar en annan kontext"),
-        pytest.param(CYKEL, id="cykel"),
+        pytest.param(
+            DOMAN_IMPORTERAR_TILLAMPNING,
+            "doman-beror-bara-pa-egen-doman-och-gemensamt",
+            id="doman importerar tillampning",
+        ),
+        pytest.param(
+            DOMAN_IMPORTERAR_ADAPTRAR,
+            "doman-beror-bara-pa-egen-doman-och-gemensamt",
+            id="doman importerar adaptrar",
+        ),
+        pytest.param(
+            TILLAMPNING_IMPORTERAR_ADAPTRAR,
+            "tillampning-beror-inte-pa-adaptrar",
+            id="tillampning importerar adaptrar",
+        ),
+        pytest.param(
+            INRE_LAGER_I_EN_ANNAN_KONTEXT,
+            "bara-publicerade-moduler",
+            id="inre lager i en annan kontext",
+        ),
+        pytest.param(
+            DOMAN_IMPORTERAR_EN_ANNAN_KONTEXT,
+            "doman-beror-bara-pa-egen-doman-och-gemensamt",
+            id="doman importerar en annan kontext",
+        ),
+        pytest.param(CYKEL, "inga-cykler", id="cykel"),
     ],
 )
-def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott) -> None:
+def test_make_arkitektur_blir_rod_vid_brottet(tmp_path: Path, brott: Brott, regel: str) -> None:
+    """Regeln för brottet, och ingen annan, fäller filen."""
     _projekt_med(tmp_path, brott)
     svar = _make(tmp_path, "arkitektur")
     utskrift = svar.stdout + svar.stderr
     assert svar.returncode != 0, utskrift
+    assert _brutna_regler(utskrift) == {regel}, utskrift
     assert brott.fil in utskrift, utskrift
 
 
@@ -545,7 +554,6 @@ def test_make_arkitektur_blir_rod_nar_en_kontext_importerar_kompositionsroten(
 
 
 def test_make_arkitektur_ar_gron_nar_src_saknas(tmp_path: Path) -> None:
-    _forutsattningarna()
     _kopiera(tmp_path)
     svar = _make(tmp_path, "arkitektur")
     assert svar.returncode == 0, svar.stdout + svar.stderr
@@ -560,7 +568,6 @@ def _reglerna_med_ett_formatfel(kopia: Path) -> None:
 
 
 def test_make_formatkontroll_omfattar_reglerna(tmp_path: Path) -> None:
-    _forutsattningarna()
     _kopiera(tmp_path)
     _reglerna_med_ett_formatfel(tmp_path)
     svar = _make(tmp_path, "formatkontroll")

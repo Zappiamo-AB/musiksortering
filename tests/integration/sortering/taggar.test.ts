@@ -214,6 +214,20 @@ test.each([
   },
 );
 
+test("genre, artist och titel läses ur ID3v2.2", async () => {
+  const innehall = ljudfil("mp3", { id3version: 2, egen: TAGGARNA });
+
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(LASTA);
+});
+
+// House är nummer 35 i ID3v1, och atomen `gnre` räknar från ett.
+test("genren i M4A läses också när den är ett nummer i atomen gnre", async () => {
+  const { artist, titel } = TAGGARNA;
+  const innehall = ljudfil("m4a", { egen: { artist, titel }, genrenummer: 36 });
+
+  expect(await lasTaggarna("natt.m4a", innehall)).toEqual(LASTA);
+});
+
 test("en ljudfil utan taggar går att tolka och saknar alla tre fälten", async () => {
   expect(await lasTaggarna("tyst.wav", ljudfil("wav"))).toEqual(INGA);
 });
@@ -238,6 +252,17 @@ test.each(LJUDFORMATEN)("varje läsning av %s får signalen som avbryter den", a
 
 test("ändelsen med versaler är samma ljudformat", async () => {
   expect(await lasTaggarna("NATT.MP3", ljudfil("mp3", { egen: TAGGARNA }))).toEqual(LASTA);
+});
+
+// Specen räknar M4A och AAC som ett ljudformat (R17, Val i koden), och AIFF har två ändelser.
+test.each([
+  { format: "m4a", andelse: "aac" },
+  { format: "aac", andelse: "m4a" },
+  { format: "aiff", andelse: "aif" },
+] as const)("$format med ändelsen .$andelse går att läsa", async ({ format, andelse }) => {
+  const innehall = ljudfil(format, { egen: TAGGARNA });
+
+  expect(await lasTaggarna(`natt.${andelse}`, innehall)).toEqual(LASTA);
 });
 
 // M4A och AAC är ett ljudformat i specen, så de paras inte ihop med varandra här.

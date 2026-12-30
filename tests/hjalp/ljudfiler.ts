@@ -27,6 +27,8 @@ export interface Ljudfilen {
   readonly egen?: Taggfalten;
   /** Versionen av ID3v2 i MP3. Utelämnad är den 2.3. */
   readonly id3version?: Id3version;
+  /** Genren som ett nummer i atomen `gnre` i M4A: numret i ID3v1 plus ett. */
+  readonly genrenummer?: number;
   /** Ungefär hur många byte omslagsbilden i ID3v2 tar i MP3. Utelämnad är den liten. */
   readonly omslagsbyte?: number;
   /** ID3v1 sist i filen. */
@@ -276,7 +278,7 @@ const LJUDSPARET = atom(
 );
 
 /** Taggarna ligger i `moov`, efter ljudet i `mdat`. */
-const m4a: Byggaren = ({ egen }, ljudbyte) =>
+const m4a: Byggaren = ({ egen, genrenummer }, ljudbyte) =>
   Buffer.concat([
     atom("ftyp", Buffer.from("M4A \0\0\0\0M4A isom", "latin1")),
     atom("mdat", Buffer.alloc(ljudbyte)),
@@ -285,7 +287,7 @@ const m4a: Byggaren = ({ egen }, ljudbyte) =>
       atom("mvhd", EN_SEKUND, Buffer.alloc(80)),
       LJUDSPARET,
       omDenFinns(egen, (falten) =>
-        atom("udta", atom("meta", Buffer.alloc(4), hanteraren("mdir"), ilst(falten))),
+        atom("udta", atom("meta", Buffer.alloc(4), hanteraren("mdir"), ilst(falten, genrenummer))),
       ),
     ),
   ]);

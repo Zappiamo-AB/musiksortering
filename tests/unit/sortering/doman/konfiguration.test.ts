@@ -179,10 +179,27 @@ test.each([
   { falt: "intervallMinuter", varde: 0 },
   { falt: "pausFran", varde: "03:30" },
   { falt: "pausTill", varde: "07:10" },
+  { falt: "pausFran", varde: "24:00" },
+  { falt: "pausTill", varde: "24:00" },
 ])("schemat med $falt $varde underkänns", ({ falt, varde }) => {
   expect(medGruppen("schema", { [falt]: varde })).toEqual(ettFelOm(falt));
 });
 
 test.each([5, 15, 60])("intervallet %i minuter delar 60 och godkänns", (intervallMinuter) => {
   expect(medGruppen("schema", { intervallMinuter })).toMatchObject({ giltig: true });
+});
+
+test.each(["09:00", "10:00", "19:00", "20:00", "23:00"])(
+  "pausen får börja och sluta %s, som är en hel timme",
+  (klockslaget) => {
+    const svaret = medGruppen("schema", { pausFran: klockslaget, pausTill: klockslaget });
+
+    expect(svaret).toMatchObject({ giltig: true });
+  },
+);
+
+test("väntetiden 0 minuter godkänns, eftersom den inte är negativ", () => {
+  const svaret = medInstallningar({ ...INSTALLNINGAR, vantetidMinuter: 0 });
+
+  expect(svaret).toMatchObject({ giltig: true });
 });

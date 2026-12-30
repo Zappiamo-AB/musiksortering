@@ -652,31 +652,24 @@ TABELLEN = [
 
 
 @pytest.mark.parametrize(("rad", "bockas_av", "varning"), TABELLEN)
-def test_bocka_av_bockar_av_enligt_tabellen_for_raden_klara_uppgifter(
+def test_bocka_av_bockar_av_och_varnar_enligt_tabellen_for_raden_klara_uppgifter(
     tmp_path: Path, rad: str, bockas_av: bool, varning: bool
 ) -> None:
-    """T016: raden `**Klara uppgifter**: T…` bockar av, övriga rader som tabellen säger (#33)."""
+    """T016 och T017: T1 bockas av för raderna med "ja" under Bockas av, och en rad `::warning::`
+    skrivs för raderna med "ja" under Varning. Annars inget av dem, och alltid slutkod 0 (#33)."""
     _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
 
     svar = _bocka_av_med(tmp_path, _pr_text_med(rad))
 
+    utfallet = {
+        "avbockade": _avbockade((tmp_path / SPEC_002).read_text()),
+        "antal varningar": len(_varningar(svar)),
+    }
     assert svar.returncode == 0, svar.stderr
-    assert _avbockade((tmp_path / SPEC_002).read_text()) == (["T1"] if bockas_av else []), (
-        svar.stdout
-    )
-
-
-@pytest.mark.parametrize(("rad", "bockas_av", "varning"), TABELLEN)
-def test_bocka_av_varnar_enligt_tabellen_for_raden_klara_uppgifter(
-    tmp_path: Path, rad: str, bockas_av: bool, varning: bool
-) -> None:
-    """T017: en rad `::warning::` för raderna med "ja" under Varning, ingen annars, slutkod 0."""
-    _skriv(tmp_path, SPEC_002, TASKS_MED_T1)
-
-    svar = _bocka_av_med(tmp_path, _pr_text_med(rad))
-
-    assert svar.returncode == 0, svar.stderr
-    assert len(_varningar(svar)) == (1 if varning else 0), svar.stdout + svar.stderr
+    assert utfallet == {
+        "avbockade": ["T1"] if bockas_av else [],
+        "antal varningar": 1 if varning else 0,
+    }, svar.stdout + svar.stderr
 
 
 def test_bocka_av_varnar_en_gang_for_varje_rad_som_inte_kanns_igen(tmp_path: Path) -> None:

@@ -16,6 +16,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 import pytest
 
@@ -45,11 +46,14 @@ class Sandlada:
     hem: Path
     profil: Path
 
-    def kor(self, *kommando: str) -> subprocess.CompletedProcess[str]:
+    def _i_nono(self, *kommando: str) -> tuple[str, ...]:
         assert NONO is not None
         nono = (NONO, "run", "-s", "--profile", str(self.profil), "--allow-cwd", "--")
+        return (*nono, *kommando)
+
+    def kor(self, *kommando: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            (*nono, *kommando),
+            self._i_nono(*kommando),
             cwd=self.worktree,
             capture_output=True,
             text=True,
@@ -59,6 +63,17 @@ class Sandlada:
 
     def kor_python(self, kod: str, *argument: str) -> subprocess.CompletedProcess[str]:
         return self.kor(TOLKEN, "-E", "-s", "-c", kod, *argument)
+
+    def starta_python(self, kod: str, felen: IO[str]) -> subprocess.Popen[str]:
+        """En tolk som lever kvar i sandlådan och tar emot rader på standard in."""
+        return subprocess.Popen(
+            self._i_nono(TOLKEN, "-E", "-s", "-c", kod),
+            cwd=self.worktree,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=felen,
+            text=True,
+        )
 
 
 @contextmanager
@@ -85,6 +100,22 @@ def skapa_worktree(rot: Path) -> Path:
     _git(repo, "commit", "-q", "-m", "prov")
     _git(repo, "worktree", "add", "-q", "-b", "gren", str(rot / "worktree"))
     return rot / "worktree"
+
+
+def tom_katalogen(katalog: Path, utom: str = "") -> None:
+    for sokvag in katalog.iterdir():
+        if sokvag.name == utom:
+            continue
+        if sokvag.is_dir() and not sokvag.is_symlink():
+            shutil.rmtree(sokvag)
+        else:
+            sokvag.unlink()
+
+
+def aterstall_worktree(worktree: Path) -> None:
+    """Worktreen som `skapa_worktree` lämnade den, utan att katalogen själv byts ut."""
+    tom_katalogen(worktree, utom=".git")
+    _git(worktree, "reset", "-q", "--hard", "main")
 
 
 def sessionen(rot: Path, worktree: Path, hem: Path) -> skript.Session:

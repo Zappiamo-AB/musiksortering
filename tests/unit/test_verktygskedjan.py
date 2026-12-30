@@ -19,8 +19,8 @@ Proven förutsätter:
 """
 
 import json
-import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,6 +28,10 @@ import pytest
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet, lanka_paketen
+
 # Sekunder. Marginal över de totala gränserna för testkommandona som `make check` (test och
 # pythonprov) och `make e2e` kör (R9 punkt 5). Formateringen, typkontrollen och lint saknar gräns.
 KONTROLLENS_GRANS = 600
@@ -60,27 +64,11 @@ TYPFEL = Fel("tests/unit/typfel.ts", 'export const tal: number = "tre";\n', "TS2
 
 def _forutsattningarna() -> None:
     assert (REPOT / "Makefile").is_file(), "Makefile saknas (T004)"
-    assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install (T002)"
-
-
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom UTANFOR_KOPIAN."""
-    filer = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(UTANFOR_KOPIAN)]
 
 
 def _kopiera(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
-    (kopia / "node_modules").symlink_to(REPOT / "node_modules", target_is_directory=True)
+    kopiera_projektet(kopia, utom=UTANFOR_KOPIAN)
+    lanka_paketen(kopia)
     skriv(kopia, "tests/unit/test_tomt.py", "def test_tomt() -> None:\n    pass\n")
 
 

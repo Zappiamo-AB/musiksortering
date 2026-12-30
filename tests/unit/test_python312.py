@@ -17,7 +17,6 @@ PATH:
 `ruff.toml` lintar för samma version: `target-version = "py312"`.
 """
 
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -28,6 +27,10 @@ import pytest
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet
+
 # Sekunder. Målen stannar vid kontrollen eller kör bara de påhittade verktygen.
 MALETS_GRANS = 120
 
@@ -85,25 +88,6 @@ class Projektet:
     logg: Path
 
 
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom proven och paketen."""
-    filer = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(("tests/", "node_modules/"))]
-
-
-def _kopiera(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
-
-
 def _skriv_programmet(katalog: Path, namn: str, text: str) -> None:
     skriv(katalog, namn, text).chmod(0o755)
 
@@ -117,7 +101,7 @@ def _falska_programmen(katalog: Path, version: str) -> None:
 
 def _projekt_med_python(tmp_path: Path, version: str) -> Projektet:
     projektet = Projektet(rot=tmp_path / "projekt", bin=tmp_path / "bin", logg=tmp_path / "logg")
-    _kopiera(projektet.rot)
+    kopiera_projektet(projektet.rot, utom=("tests/", "node_modules/"))
     _falska_programmen(projektet.bin, version)
     return projektet
 

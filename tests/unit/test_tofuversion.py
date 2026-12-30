@@ -6,8 +6,8 @@ en `tofu` som är äldre än 1.13.13 och med en versionsrad som inte är OpenTof
 misslyckas med ett fel som nämner 1.13.13. Med 1.13.13 eller nyare ska målet lyckas.
 
 Den lägsta versionen står på tre ställen som höjs samtidigt: `TOFUVERSION` i `Makefile`,
-`required_version` i rotmodulens `versions.tf` (som `>= 1.13.13`) och `tofu_version` i
-`ci.yml`. Ett prov läser filerna och kontrollerar att alla har samma version.
+`required_version` i varje rotmoduls `versions.tf` (som `>= 1.13.13`) och `tofu_version` i
+`ci.yml`. Proven läser filerna och kontrollerar att alla har samma version.
 
 Proven kör målet i en tillfällig katalog med en kopia av `Makefile` och PATH satt till en
 katalog med en påhittad `tofu` (eller ingen alls), följd av `/usr/bin:/bin`. Den påhittade
@@ -24,6 +24,8 @@ from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
 VERSIONEN = "1.13.13"
+# Katalogerna direkt under infra/ som har .tf-filer, som INFRAMODULER i Makefile.
+ROTMODULERNA = sorted({fil.parent.name for fil in REPOT.glob("infra/*/*.tf")})
 # Sekunder. Målet kör bara den påhittade tofu.
 MALETS_GRANS = 30
 
@@ -103,17 +105,31 @@ def test_make_tofuversion_lyckas_med_opentofu_1_13_13_eller_nyare(tmp_path: Path
     assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
-@pytest.mark.parametrize(
-    ("fil", "monster", "forvantat"),
-    [
-        ("Makefile", r"^TOFUVERSION := (.+)$", VERSIONEN),
-        ("infra/fakturering/versions.tf", r"^\s*required_version\s*=\s*(.+)$", f'">= {VERSIONEN}"'),
-        (".github/workflows/ci.yml", r"^\s*tofu_version: (.+)$", VERSIONEN),
-    ],
-)
-def test_samma_lagsta_tofuversion_star_i_makefile_versions_tf_och_ci(
-    fil: str, monster: str, forvantat: str
-) -> None:
+def _versionerna(fil: str, monster: str) -> set[str]:
+    """Värdena på raderna för OpenTofus version i filen."""
+    assert (REPOT / fil).is_file(), f"{fil} saknas"
     varden = re.findall(monster, (REPOT / fil).read_text(encoding="utf-8"), re.MULTILINE)
     assert varden, f"{fil} saknar raden för OpenTofus version"
-    assert set(varden) == {forvantat}, f"{fil}: {varden}"
+    return set(varden)
+
+
+@pytest.mark.parametrize(
+    ("fil", "monster"),
+    [
+        ("Makefile", r"^TOFUVERSION := (.+)$"),
+        (".github/workflows/ci.yml", r"^\s*tofu_version: (.+)$"),
+    ],
+)
+def test_samma_lagsta_tofuversion_star_i_makefile_och_ci(fil: str, monster: str) -> None:
+    assert _versionerna(fil, monster) == {VERSIONEN}
+
+
+def test_infra_har_rotmoduler() -> None:
+    """Utan rotmoduler skulle provet nedan vara grönt utan att läsa någon fil."""
+    assert ROTMODULERNA
+
+
+@pytest.mark.parametrize("modul", ROTMODULERNA)
+def test_varje_rotmodul_kraver_samma_lagsta_tofuversion(modul: str) -> None:
+    versionerna = _versionerna(f"infra/{modul}/versions.tf", r"^\s*required_version\s*=\s*(.+)$")
+    assert versionerna == {f'">= {VERSIONEN}"'}
