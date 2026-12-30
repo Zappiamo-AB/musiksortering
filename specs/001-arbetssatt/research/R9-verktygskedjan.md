@@ -251,6 +251,22 @@ motivering (III). Issue #9.
     - **Väntan före omförsök i Drive** stod på listan, men proven från #105 fångar redan felet.
     - Hittar ett starkare prov ett fel i koden avgör ägaren innan det rättas.
 
+    Resultatet 2026-12-30 på ägarens dator, med 14 arbetare. Före och efter kördes växelvis i två
+    kloner. Tiderna per fil är medianen av tre körningar, och datorn hade annan last:
+
+    | Körning | Före | Efter |
+    |---------|------|-------|
+    | `test_overkataloger_i_sandladan.py`, klocktid och processortid | 13,5 s och 52 s | 4,5 s och 28 s |
+    | `test_containertaggen.py`, klocktid och processortid | 20 s och 60 s | 15 s och 43 s |
+    | `test_uppgifter.py`, klocktid och processortid | 4,0 s och 17 s | 4,3 s och 17 s |
+    | Hela `make pythonprov`, två körningar | 90 s och 54 s | 60 s och 55 s |
+    | Antal prov | 2 536 | 2 550 |
+
+    Hela körningen varierar mer med datorns last än med ändringen, så någon kortare tid för den är
+    inte visad. Tabellen i `test_uppgifter.py` prövas en gång per rad i stället för två, vilket ger 13 färre
+    prov med samma kontroller. Alla fyra hela körningarna var gröna. Proven hittade inget fel i koden.
+    Täckningen är 93,1 % (baslinjen 93,0 %), och kravmatrisen är som baslinjen.
+
 Underlag, kontrollerat 2026-12-22:
 
 | Vad | Iakttagelse | Källa |
