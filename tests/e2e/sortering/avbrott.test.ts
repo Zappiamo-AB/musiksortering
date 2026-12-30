@@ -12,7 +12,7 @@ import { FalsktDriveApi, ingetSvar, type Storning } from "../../hjalp/falsktDriv
 import { korIngangen, korMotMinnet } from "../../hjalp/jobbkorning.ts";
 
 const KORNINGEN = { korning: "sortering-abc12", prov: false };
-const PLATSEN = "Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
+const PLATSEN = "Sorterat/House/Ture Turbot - Natt i Linköping.mp3";
 
 const driveSvararInte = (): never => {
   throw new Drivefel({ anrop: "files.update" });

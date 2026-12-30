@@ -6,7 +6,7 @@ import { expect } from "vitest";
 
 import {
   ANNAN_FIL_ID,
-  ARTISTMAPPEN_ID,
+  GENREMAPPEN_ID,
   ENHET,
   NY_FIL_ID,
   SVARSTEXT,
@@ -18,10 +18,10 @@ import { korRoktestet, type Resultatet } from "./roktest.ts";
 
 export const FILNAMN = "roktest-123-1.wav";
 export const NAMNET_I_SORTERAT = "Ture Turbot - roktest-123-1.wav";
-export const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "roktest-123-1" };
+export const TAGGARNA = { genre: "1 HOUSE ELECTRO", artist: "Ture Turbot", titel: "roktest-123-1" };
 export const GODKANT = {
   filnamn: FILNAMN,
-  mapp: "Sorterat/House/Ture Turbot",
+  mapp: "Sorterat/House/Electro",
   md5Stammer: true,
   andringsdatumStammer: true,
   jobb: "lyckad",
@@ -40,7 +40,7 @@ const HEMLIGT = new RegExp(
 export interface Sorteringen {
   /** Så många körningar missar filen, eftersom den saknas i Drives listning (R16). */
   readonly missar?: number;
-  /** Mappen som filen hamnar i, i stället för artistmappen. */
+  /** Mappen som filen hamnar i, i stället för genremappen. */
   readonly mappId?: string;
   readonly namn?: string;
   /** Fält som revisionsraden med `klar` har i stället för de rätta. */
@@ -65,7 +65,7 @@ const revisionsraderna = (raden: object): object[] => {
     namnFore: FILNAMN,
     namnEfter: NAMNET_I_SORTERAT,
     mappFore: "Osorterat",
-    mappEfter: "Sorterat/House/Ture Turbot",
+    mappEfter: "Sorterat/House/Electro",
     taggar: TAGGARNA,
   };
   const klar = { ...paborjad, status: "klar" };
@@ -75,7 +75,7 @@ const revisionsraderna = (raden: object): object[] => {
 const jobbetsArbete =
   (drive: FalskDrive, sorteringen: Sorteringen) =>
   (nummer: number): object[] => {
-    const { missar = 0, mappId = ARTISTMAPPEN_ID, namn = NAMNET_I_SORTERAT } = sorteringen;
+    const { missar = 0, mappId = GENREMAPPEN_ID, namn = NAMNET_I_SORTERAT } = sorteringen;
     if (nummer <= missar) {
       return [];
     }

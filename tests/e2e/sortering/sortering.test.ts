@@ -1,5 +1,5 @@
-// Sorteringen genom ingången, med en Drive i minnet, påhittade ljudfiler och konfigurationen i
-// config/sortering/ (T078 och T134, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
+// Sorteringen genom ingången, med en Drive i minnet, påhittade ljudfiler och en egen
+// genrelista (T078, T134 och T201, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
 // avbrott.test.ts.
 import { expect, test } from "vitest";
 
@@ -11,7 +11,7 @@ import { korMotMinnet } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
 
 const KORNINGEN = { korning: "sortering-abc12", prov: false };
-const PLATSEN = "Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
+const PLATSEN = "Sorterat/House/Ture Turbot - Natt i Linköping.mp3";
 
 /** Samma taggar som natt.mp3 men annat innehåll. */
 const ANNAN_INSPELNING = ljudfil("mp3", { egen: TAGGARNA, ljudbyte: 8_000 });
@@ -34,7 +34,7 @@ const manuellaRader = (namn: string, skal: object): unknown[] =>
   );
 
 // scenario: 002 us1_s1
-test("us1_s1: en ny fil hamnar under sin genre och artist och finns inte kvar i Osorterat", async () => {
+test("us1_s1: en ny fil hamnar under sin genre och finns inte kvar i Osorterat", async () => {
   const drive = enhetMed(natten());
   const [fore] = drive.filerna();
 
@@ -64,7 +64,7 @@ test("us1_s2: revisionsloggen har flytten med id, namnen, mapparna och taggarna"
     namnFore: "natt.mp3",
     namnEfter: "Ture Turbot - Natt i Linköping.mp3",
     mappFore: "Osorterat",
-    mappEfter: "Sorterat/House/Ture Turbot",
+    mappEfter: "Sorterat/House",
     taggar: TAGGARNA,
   };
   expect(korningen.revisionsrader).toEqual([
@@ -119,12 +119,10 @@ test("us1_s6: en ny fil vars plats är upptagen går till Manuell hantering, och
     natten(),
     mp3("sorterad", TAGGARNA, {
       namn: "Ture Turbot - Natt i Linköping.mp3",
-      foralder: "artisten",
+      foralder: "genren",
       innehall: ANNAN_INSPELNING,
     }),
-  )
-    .laggMapp("genren", "House", mappId("Sorterat"))
-    .laggMapp("artisten", "Ture Turbot", "genren");
+  ).laggMapp("genren", "House", mappId("Sorterat"));
   const md5 = new Map(drive.filerna().map((filen) => [filen.sokvag, filen.md5]));
 
   const korningen = await korMotMinnet(drive);
@@ -183,7 +181,7 @@ test("us1_s11: två körningar utan nya filer flyttar inget och ger inga nya fly
 });
 
 // scenario: 002 us2_s2
-test("us2_s2: en låt med medverkande artist hamnar hos huvudartisten med hela artistfältet i namnet", async () => {
+test("us2_s2: en låt med medverkande artist hamnar direkt i genremappen med hela artistfältet i namnet", async () => {
   const drive = enhetMed(
     mp3("kvall.mp3", { genre: "House", artist: "Ture Turbot feat. Stig Spigg", titel: "Kväll" }),
   );
@@ -191,10 +189,25 @@ test("us2_s2: en låt med medverkande artist hamnar hos huvudartisten med hela a
   const korningen = await korMotMinnet(drive);
 
   expect(korningen.slutkod).toBe(0);
-  expect(sokvagarna(drive)).toEqual([
-    "Sorterat/House/Ture Turbot/Ture Turbot feat. Stig Spigg - Kväll.mp3",
-  ]);
+  expect(sokvagarna(drive)).toEqual(["Sorterat/House/Ture Turbot feat. Stig Spigg - Kväll.mp3"]);
   await sparaBevis("us2_s2", beviset(korningen));
+});
+
+// scenario: 002 us2_s8
+test("us2_s8: en låt i Dance hamnar bredvid undermappen Techno, som har en låt av samma artist", async () => {
+  const drive = enhetMed(
+    mp3("natt.mp3", { genre: "Dance", artist: "Ture Turbot", titel: "Natt" }),
+    mp3("kvall.mp3", { genre: "Dance/Techno", artist: "Ture Turbot", titel: "Kväll" }),
+  );
+
+  const korningen = await korMotMinnet(drive);
+
+  expect(korningen.slutkod).toBe(0);
+  expect(sokvagarna(drive)).toEqual([
+    "Sorterat/Dance/Techno/Ture Turbot - Kväll.mp3",
+    "Sorterat/Dance/Ture Turbot - Natt.mp3",
+  ]);
+  await sparaBevis("us2_s8", beviset(korningen));
 });
 
 test("av två filer med samma taggar får den som skapades först platsen, också efter en omkörning", async () => {

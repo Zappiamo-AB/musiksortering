@@ -89,22 +89,31 @@ test.each([
   expect(felen).toEqual(felen.map(() => expect.stringContaining(genre) as unknown));
 });
 
-test.each(["House/Vals", "house/Vals"])(
-  "genren '%s' underkänns, eftersom den yttre mappen är genren House efter normaliseringen",
-  (genre) => {
-    const felen = felenMed(genre);
+test.each([
+  { fall: "en undermapp i genren House", genre: "House/Vals" },
+  { fall: "den yttre mappen för andra genrer", genre: "Folkligt" },
+])("genren '$genre', som är $fall, godkänns", ({ genre }) => {
+  expect(felenMed(genre)).toEqual([]);
+});
 
-    expect(felen).not.toEqual([]);
-    expect(felen).toEqual(felen.map(() => expect.stringMatching(/house/i) as unknown));
-  },
-);
+test.each([
+  { fall: "än i de andra undermapparna", genre: "folkligt/Vals" },
+  { fall: "än genren House", genre: "house/Vals" },
+  { fall: "när genren själv är den yttre mappen", genre: "folkligt" },
+])("en yttre mapp som skrivs med ett annat skiftläge $fall ger ett enda fel", ({ genre }) => {
+  const [yttre = ""] = genre.split("/");
 
-test("en yttre mapp som skrivs med ett annat skiftläge än i de andra genrerna ger ett enda fel", () => {
-  expect(felenMed("folkligt/Vals")).toEqual([expect.stringMatching(/folkligt/i)]);
+  expect(felenMed(genre)).toEqual([expect.stringMatching(new RegExp(yttre, "i"))]);
 });
 
 test("samma yttre mapp i NFC och NFD godkänns, eftersom mappen skrivs i NFC", () => {
   const genrer = ["Övrigt/Polka".normalize("NFC"), "Övrigt/Vals".normalize("NFD")];
+
+  expect(medGenrer({ genrer, regler: [] })).toMatchObject({ giltig: true });
+});
+
+test("en genre i NFD godkänns som yttre mapp för en genre i NFC", () => {
+  const genrer = ["Övrigt".normalize("NFD"), "Övrigt/Polka".normalize("NFC")];
 
   expect(medGenrer({ genrer, regler: [] })).toMatchObject({ giltig: true });
 });

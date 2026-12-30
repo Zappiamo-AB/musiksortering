@@ -1,5 +1,5 @@
-// Provkörningen genom ingången, med en Drive i minnet, påhittade ljudfiler och konfigurationen i
-// config/sortering/ (T079, specs/002-sortering/contracts/jobbet.md).
+// Provkörningen genom ingången, med en Drive i minnet, påhittade ljudfiler och en egen
+// genrelista (T079, specs/002-sortering/contracts/jobbet.md).
 import { expect, test } from "vitest";
 
 import { beviset } from "../../hjalp/acceptans.ts";
@@ -62,7 +62,7 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
         namnFore: "natt.mp3",
         namnEfter: "Ture Turbot - Natt i Linköping.mp3",
         mappFore: "Osorterat",
-        mappEfter: "Sorterat/House/Ture Turbot",
+        mappEfter: "Sorterat/House",
         taggar: TAGGARNA,
       }),
       expect.objectContaining({

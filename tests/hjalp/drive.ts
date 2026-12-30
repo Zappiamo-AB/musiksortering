@@ -7,7 +7,7 @@ const FILERNA = "https://www.googleapis.com/drive/v3/files";
 const UPPLADDNINGEN = "https://www.googleapis.com/upload/drive/v3/files";
 const MAPPTYPEN = "application/vnd.google-apps.folder";
 const GRANSEN = "roktest-granslinje";
-/** Mapparna i den längsta sökvägen under enhetens rot, `Sorterat/<genre>/<artist>`. */
+/** Mapparna i den längsta sökvägen under enhetens rot, `Sorterat/House/Electro`. */
 const SOKVAGENS_DJUP = 3;
 
 export interface Atkomsten {
@@ -130,7 +130,7 @@ export const lasFilen = async (
   })) as FilenIDrive;
 
 /**
- * Sökvägen från enhetens rot till mappen som filen ligger i, till exempel `Sorterat/House/Ture Turbot`,
+ * Sökvägen från enhetens rot till mappen som filen ligger i, till exempel `Sorterat/House/Electro`,
  * eller null när den är djupare än så.
  */
 export const lasSokvagen = async (

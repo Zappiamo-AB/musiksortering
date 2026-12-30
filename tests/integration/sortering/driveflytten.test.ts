@@ -32,7 +32,7 @@ const FALTEN = [
 ];
 
 /** MD5 av platsens text i UTF-8 (R16 punkt 4), räknad med verktyget md5 utanför koden. */
-const PLATSENS_HASH = "48078dd2196f29f0999af197048dddbc";
+const PLATSENS_HASH = "8c340953e67f092c69fb771483a43b6d";
 
 const utanFaltet = (filen: object, faltet: string): object =>
   Object.fromEntries(Object.entries(filen).filter(([namn]) => namn !== faltet));
@@ -86,7 +86,7 @@ test("flytten är ett enda anrop med målmappen, namnet, märkningen och det gam
       metod: "PATCH",
       sokvag: "/drive/v3/files/fil-natt",
       fragan: {
-        addParents: "mapp-ture",
+        addParents: "mapp-house",
         removeParents: "mapp-osorterat",
         supportsAllDrives: "true",
       },
@@ -104,7 +104,7 @@ test("flytten svarar med filens uppgifter efteråt, så att körningen kan kontr
 
   expect(await adaptern.flytta(FLYTTEN)).toEqual({
     ...LAST,
-    foralder: "mapp-ture",
+    foralder: "mapp-house",
     namn: "Ture Turbot - Natt i Linköping.mp3",
     markning: { plats: PLATSENS_HASH },
   });

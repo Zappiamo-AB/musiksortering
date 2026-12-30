@@ -1,5 +1,5 @@
-// Sökvägens längd genom ingången, med en Drive i minnet, påhittade ljudfiler och konfigurationen i
-// config/sortering/ (T197, FR-008b och FR-014 i specs/002-sortering/spec.md).
+// Sökvägens längd genom ingången, med en Drive i minnet, påhittade ljudfiler och en egen genrelista
+// (T197 och T201, FR-008b och FR-014 i specs/002-sortering/spec.md).
 import { expect, test } from "vitest";
 
 import { beviset, enhetMed, mp3, sokvagarna } from "../../hjalp/acceptans.ts";
@@ -10,25 +10,25 @@ const TURE = { genre: "House", artist: "Ture Turbot" };
 
 test.each([
   {
-    fall: "på 140 tecken har artisten kvar i filnamnet",
+    fall: "på 140 tecken har hela titeln",
     bevis: "sokvag_140_tecken",
-    taggar: { ...TURE, titel: "a".repeat(95) },
-    mapp: "Sorterat/House/Ture Turbot",
-    namn: `Ture Turbot - ${"a".repeat(95)}.mp3`,
+    taggar: { ...TURE, titel: "a".repeat(107) },
+    mapp: "Sorterat/House",
+    namn: `Ture Turbot - ${"a".repeat(107)}.mp3`,
   },
   {
-    fall: "på 141 tecken får ett filnamn utan artisten",
-    bevis: "sokvag_utan_artist",
-    taggar: { ...TURE, titel: "a".repeat(96) },
-    mapp: "Sorterat/House/Ture Turbot",
-    namn: `${"a".repeat(96)}.mp3`,
-  },
-  {
-    fall: "som är för lång också utan artisten får en kortad titel",
+    fall: "på 141 tecken får en kortad titel och har artisten kvar",
     bevis: "sokvag_kortad_titel",
-    taggar: { ...TURE, genre: "Övriga genrer/Punk", titel: "a".repeat(97) },
-    mapp: "Sorterat/Övriga genrer/Punk/Ture Turbot",
-    namn: `${"a".repeat(96)}.mp3`,
+    taggar: { ...TURE, titel: "a".repeat(108) },
+    mapp: "Sorterat/House",
+    namn: `Ture Turbot - ${"a".repeat(107)}.mp3`,
+  },
+  {
+    fall: "på 141 tecken med en undermapp får en kortad titel",
+    bevis: "sokvag_kortad_titel_i_undermapp",
+    taggar: { ...TURE, genre: "Radio/Punk", titel: "a".repeat(103) },
+    mapp: "Sorterat/Radio/Punk",
+    namn: `Ture Turbot - ${"a".repeat(102)}.mp3`,
   },
 ])("en sökväg $fall, och taggarna ändras inte", async ({ bevis, taggar, mapp, namn }) => {
   const drive = enhetMed(mp3("lang.mp3", taggar));
@@ -54,7 +54,7 @@ test.each([
 });
 
 test("en låt vars titel inte ryms i sökvägen går till Manuell hantering", async () => {
-  const drive = enhetMed(mp3("lang.mp3", { ...TURE, artist: "a".repeat(120), titel: "Natt" }));
+  const drive = enhetMed(mp3("lang.mp3", { ...TURE, artist: "a".repeat(118), titel: "Natt" }));
 
   const korningen = await korMotMinnet(drive);
 
@@ -71,7 +71,7 @@ test("en låt vars titel inte ryms i sökvägen går till Manuell hantering", as
 });
 
 test("av två låtar som får samma plats efter kortningen går den senare till Manuell hantering", async () => {
-  const lika = "a".repeat(109);
+  const lika = "a".repeat(107);
   const drive = enhetMed(
     mp3("dag.mp3", { ...TURE, titel: `${lika} dag` }),
     mp3(
@@ -80,7 +80,7 @@ test("av två låtar som får samma plats efter kortningen går den senare till 
       { skapad: new Date("2027-01-09T13:00:00Z") },
     ),
   );
-  const platsen = `House/Ture Turbot/${lika}.mp3`;
+  const platsen = `House/Ture Turbot - ${lika}.mp3`;
 
   const korningen = await korMotMinnet(drive);
 

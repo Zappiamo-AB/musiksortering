@@ -7,7 +7,7 @@ import { skapaIndex } from "../../../../src/sortering/doman/platsindex.ts";
 import { gallandeTaggar } from "../../../../src/sortering/doman/taggar.ts";
 import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts";
 
-const PLATSEN = "House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
+const PLATSEN = "House/Ture Turbot - Natt i Linköping.mp3";
 const TOMT = skapaIndex({ platser: [], manuell: [], dubbletter: [] });
 const UPPTAGET = skapaIndex({
   platser: [{ nyckel: PLATSEN, filId: "fil-sorterad" }],
@@ -49,7 +49,6 @@ test("en fil med fullständiga taggar och en genre i listan flyttas till sin pla
     typ: "flytta",
     plats: {
       genre: { namn: "House" },
-      artistmapp: "Ture Turbot",
       filnamn: { namn: "Ture Turbot - Natt i Linköping.mp3", andelse: "mp3" },
     },
   });
@@ -166,10 +165,13 @@ test.each([
   expect(beslutet({ taggar })).toEqual(manuell("saknas", text));
 });
 
-test("en artist som ger en tom artistmapp räknas som saknad", () => {
+test("en artist som börjar med feat. saknas inte, och står kvar i filnamnet", () => {
   const taggar = taggarna({ artister: [" feat. Stig Spigg"] });
 
-  expect(beslutet({ taggar })).toEqual(manuell("saknas", "artist saknades"));
+  expect(beslutet({ taggar })).toMatchObject({
+    typ: "flytta",
+    plats: { filnamn: { namn: "feat. Stig Spigg - Natt i Linköping.mp3" } },
+  });
 });
 
 test("titeln räknas som saknad när filnamnet inte ryms ens utan den", () => {
@@ -186,27 +188,22 @@ test.each([
   {
     fall: "tre värden",
     artister: ["Ture Turbot", "Stig Spigg", "Gun Gädda"],
-    artistmapp: "Ture Turbot",
     namn: "Ture Turbot, Stig Spigg, Gun Gädda - Natt.mp3",
   },
   {
     fall: "ett tomt värde först",
     artister: [" ", "Stig Spigg", "Ture Turbot"],
-    artistmapp: "Stig Spigg",
     namn: "Stig Spigg, Ture Turbot - Natt.mp3",
   },
   {
     fall: "ett upprepat värde",
     artister: ["Ture Turbot", "Stig Spigg", "Ture Turbot"],
-    artistmapp: "Ture Turbot",
     namn: "Ture Turbot, Stig Spigg - Natt.mp3",
   },
-])("alla artister ger filnamnet och den första mappen: $fall", (fallet) => {
-  const { artister, artistmapp, namn } = fallet;
-
+])("alla artister står i filnamnet: $fall", ({ artister, namn }) => {
   expect(beslutetMedArtisterna(...artister)).toMatchObject({
     typ: "flytta",
-    plats: { artistmapp, filnamn: { namn } },
+    plats: { filnamn: { namn } },
   });
 });
 
@@ -214,43 +211,29 @@ test("artisten saknas när alla artistvärden är tomma", () => {
   expect(beslutetMedArtisterna("", "  ")).toEqual(manuell("saknas", "artist saknades"));
 });
 
-test("artisterna utelämnas ur filnamnet när de är så många att sökvägen blir för lång", () => {
+test("titeln räknas som saknad när artisterna är så många att den inte ryms i sökvägen", () => {
   const artister = Array.from({ length: 30 }, (_, nummer) => `Artist ${nummer.toString()}`);
 
-  expect(beslutetMedArtisterna(...artister)).toMatchObject({
-    typ: "flytta",
-    plats: { artistmapp: "Artist 0", filnamn: { namn: "Natt.mp3" } },
-  });
+  expect(beslutetMedArtisterna(...artister)).toEqual(manuell("saknas", "titel saknades"));
 });
 
 // Sökvägen är högst 140 tecken från och med Sorterat/ (FR-008b).
-test("titeln räknas som saknad när artistmappen fyller sökvägen", () => {
-  const taggar = taggarna({ artister: ["a".repeat(120)] });
+test("titeln räknas som saknad när artisten fyller sökvägen", () => {
+  const taggar = taggarna({ artister: ["a".repeat(118)] });
 
   expect(beslutet({ taggar })).toEqual(manuell("saknas", "titel saknades"));
 });
 
-test.each([
-  {
-    fall: "titlarna är lika fram till kortningen",
-    taggar: { titel: `${"a".repeat(109)} dag` },
-    nyckel: `House/Ture Turbot/${"a".repeat(109)}.mp3`,
-  },
-  {
-    fall: "bara de utelämnade artisterna skiljer",
-    taggar: { artister: ["Ture Turbot", "Stig Spigg"], titel: "a".repeat(100) },
-    nyckel: `House/Ture Turbot/${"a".repeat(100)}.mp3`,
-  },
-])("två låtar med för långa sökvägar krockar när $fall", ({ taggar, nyckel }) => {
+test("två låtar med för långa sökvägar krockar när titlarna är lika fram till kortningen", () => {
+  const nyckel = `House/Ture Turbot - ${"a".repeat(107)}.mp3`;
   const index = skapaIndex({
     platser: [{ nyckel, filId: "fil-sorterad" }],
     manuell: [],
     dubbletter: [],
   });
+  const taggar = taggarna({ titel: `${"a".repeat(107)} dag` });
 
-  expect(beslutet({ index, taggar: taggarna(taggar) })).toEqual(
-    manuell("krock", `krock med ${nyckel}`),
-  );
+  expect(beslutet({ index, taggar })).toEqual(manuell("krock", `krock med ${nyckel}`));
 });
 
 test("en genre utanför listan ger skälet med genretaggen", () => {
@@ -278,7 +261,7 @@ const KODNINGARNA = [
   { iMappen: "NFD", iFilen: "NFD" },
 ];
 
-test("genren, artistmappen och filnamnet skrivs i NFC", () => {
+test("genren och filnamnet skrivs i NFC", () => {
   const genren = "Småländsk Pop";
   const genrelista = { genrer: [genren.normalize("NFD")], regler: [] };
   const taggar = {
@@ -291,7 +274,6 @@ test("genren, artistmappen och filnamnet skrivs i NFC", () => {
     typ: "flytta",
     plats: {
       genre: { namn: genren.normalize("NFC") },
-      artistmapp: "Björn".normalize("NFC"),
       filnamn: { namn: "Björn - Kväll.mp3".normalize("NFC"), andelse: "mp3" },
     },
   });
@@ -300,7 +282,7 @@ test("genren, artistmappen och filnamnet skrivs i NFC", () => {
 test.each(KODNINGARNA)(
   "en plats i $iMappen i Sorterat ger en krock med taggar i $iFilen",
   ({ iMappen, iFilen }) => {
-    const nyckel = "House/Björn/Björn - Kväll.mp3".normalize(iMappen);
+    const nyckel = "House/Björn - Kväll.mp3".normalize(iMappen);
     const index = skapaIndex({
       platser: [{ nyckel, filId: "fil-sorterad" }],
       manuell: [],
@@ -312,7 +294,7 @@ test.each(KODNINGARNA)(
     });
 
     expect(beslutet({ index, taggar })).toEqual(
-      manuell("krock", "krock med House/Björn/Björn - Kväll.mp3".normalize("NFC")),
+      manuell("krock", "krock med House/Björn - Kväll.mp3".normalize("NFC")),
     );
   },
 );

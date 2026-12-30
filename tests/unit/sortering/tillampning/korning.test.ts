@@ -20,7 +20,7 @@ import {
 import { INSTALLNINGAR, taggarna } from "../../../hjalp/sortering.ts";
 
 const PLATSENS_NAMN = "Ture Turbot - Natt i Linköping.mp3";
-const PLATSEN = `Sorterat/House/Ture Turbot/${PLATSENS_NAMN}`;
+const PLATSEN = `Sorterat/House/${PLATSENS_NAMN}`;
 
 const md5 = (text: string): string => createHash("md5").update(text).digest("hex");
 
@@ -42,7 +42,7 @@ test("en fil flyttas till sin plats, märkt, med samma innehåll och ändringsda
   expect(filen(drive, "natt")).toMatchObject({
     andrad: fore?.andrad,
     skapad: fore?.skapad,
-    markning: { plats: md5(`House/Ture Turbot/${PLATSENS_NAMN}`) },
+    markning: { plats: md5(`House/${PLATSENS_NAMN}`) },
   });
   expect(sammanstallningar).toEqual([
     { flyttade: 1, manuell: [], vantar: 0, kvar: 0, utfall: "klar" },
@@ -101,7 +101,7 @@ test("raden paborjad skrivs före flytten och raden klar efter, med samma fält"
     namnFore: "natt.mp3",
     namnEfter: PLATSENS_NAMN,
     mappFore: "Osorterat",
-    mappEfter: "Sorterat/House/Ture Turbot",
+    mappEfter: "Sorterat/House",
     taggar: { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" },
   };
   expect(foreFlytten).toEqual([{ ...falten, status: "paborjad" }]);
@@ -229,60 +229,52 @@ test("filen behåller ändringsdatumet från läsningen precis före flytten", a
   expect(filen(drive, "natt")?.andrad).toEqual(nytt);
 });
 
-test("två filer av samma artist får en gemensam mapp, som skapas en gång", async () => {
+test("två filer med samma genre får en gemensam mapp, som skapas en gång", async () => {
   const drive = driveMed(ljudfilen("a"), ljudfilen("b"));
 
   await korSorteringen({ drive, taggar: { b: taggarna({ titel: "Kväll" }) } });
 
-  expect(sokvagarna(drive)).toEqual([
-    "Sorterat/House/Ture Turbot/Ture Turbot - Kväll.mp3",
-    PLATSEN,
-  ]);
+  expect(sokvagarna(drive)).toEqual(["Sorterat/House/Ture Turbot - Kväll.mp3", PLATSEN]);
   expect(drive.mapparna()).toEqual([
     "Dubbletter",
     "Manuell hantering",
     "Osorterat",
     "Sorterat",
     "Sorterat/House",
-    "Sorterat/House/Ture Turbot",
   ]);
 });
 
-// Björn i NFC och NFD ger samma mapp (R17 punkt 7).
+/** En påhittad genre i en undermapp, för genretaggen Hambo. */
+const POLKA: Portarna["konfiguration"] = {
+  las: () =>
+    Promise.resolve({
+      genrer: { genrer: ["Övrigt/Polka"], regler: [{ tagg: "Hambo", genre: "Övrigt/Polka" }] },
+      installningar: INSTALLNINGAR,
+    }),
+};
+const HAMBO = { natt: taggarna({ genrer: ["Hambo"] }) };
+
+// Övrigt i NFC och NFD är samma mapp (R17 punkt 7).
 test.each(["NFC", "NFD"])("mappar som finns i Sorterat används, med namnet i %s", async (kod) => {
   const drive = driveMed(ljudfilen("natt"))
-    .laggMapp("genren", "House", SORTERAT)
-    .laggMapp("artisten", "Björn".normalize(kod), "genren");
+    .laggMapp("yttre", "Övrigt".normalize(kod), SORTERAT)
+    .laggMapp("genren", "Polka", "yttre");
   const fore = drive.mapparna();
 
-  await korSorteringen({
-    drive,
-    taggar: { natt: taggarna({ artister: ["Björn".normalize("NFC")] }) },
-  });
+  await korSorteringen({ drive, konfiguration: POLKA, taggar: HAMBO });
 
-  expect(filen(drive, "natt")?.foralder).toBe("artisten");
+  expect(filen(drive, "natt")?.foralder).toBe("genren");
   expect(drive.mapparna()).toEqual(fore);
 });
 
 test("en genre i en undermapp ger båda mapparna under Sorterat", async () => {
-  const konfiguration: Portarna["konfiguration"] = {
-    las: () =>
-      Promise.resolve({
-        genrer: { genrer: ["Övrigt/Polka"], regler: [{ tagg: "Hambo", genre: "Övrigt/Polka" }] },
-        installningar: INSTALLNINGAR,
-      }),
-  };
   const drive = driveMed(ljudfilen("natt"));
 
-  await korSorteringen({
-    drive,
-    konfiguration,
-    taggar: { natt: taggarna({ genrer: ["Hambo"] }) },
-  });
+  await korSorteringen({ drive, konfiguration: POLKA, taggar: HAMBO });
 
-  expect(sokvagarna(drive)).toEqual([`Sorterat/Övrigt/Polka/Ture Turbot/${PLATSENS_NAMN}`]);
+  expect(sokvagarna(drive)).toEqual([`Sorterat/Övrigt/Polka/${PLATSENS_NAMN}`]);
   expect(filen(drive, "natt")?.markning).toEqual({
-    plats: md5(`Övrigt/Polka/Ture Turbot/${PLATSENS_NAMN}`),
+    plats: md5(`Övrigt/Polka/${PLATSENS_NAMN}`),
   });
 });
 

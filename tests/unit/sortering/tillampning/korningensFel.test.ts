@@ -44,7 +44,7 @@ test("ett fel vid en flytt avbryter körningen, och det som hann flyttas är kla
   expect(drive.filerna().map(({ sokvag }) => sokvag)).toEqual([
     "Osorterat/b.mp3",
     "Osorterat/c.mp3",
-    "Sorterat/House/Ture Turbot/Ture Turbot - a.mp3",
+    "Sorterat/House/Ture Turbot - a.mp3",
   ]);
 });
 

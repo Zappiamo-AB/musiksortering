@@ -11,8 +11,8 @@ export const OSORTERAT_ID = "pahittat-id-osorterat";
 export const SORTERAT_ID = "pahittat-id-sorterat";
 export const MANUELL_ID = "pahittat-id-manuell";
 export const HOUSE_ID = "pahittat-id-house";
-/** Artistmappen under House i Sorterat, som röktestets fil ska till. */
-export const ARTISTMAPPEN_ID = "pahittat-id-artistmappen";
+/** Genremappen Electro under House i Sorterat, som röktestets fil ska till. */
+export const GENREMAPPEN_ID = "pahittat-id-genremappen";
 export const ANNAN_FIL_ID = "pahittat-id-annan-fil";
 export const NY_FIL_ID = "pahittat-id-ny-fil";
 export const SVARSTEXT = "pahittad svarstext";
@@ -113,7 +113,7 @@ export class FalskDrive {
     [SORTERAT_ID, post("Sorterat", MAPPTYPEN, ENHET)],
     [MANUELL_ID, post("Manuell hantering", MAPPTYPEN, ENHET)],
     [HOUSE_ID, post("House", MAPPTYPEN, SORTERAT_ID)],
-    [ARTISTMAPPEN_ID, post("Ture Turbot", MAPPTYPEN, HOUSE_ID)],
+    [GENREMAPPEN_ID, post("Electro", MAPPTYPEN, HOUSE_ID)],
     [ANNAN_FIL_ID, post("annan.wav", "audio/wav", OSORTERAT_ID)],
   ]);
   /** Metoden och sökvägen för varje anrop, i ordning. */

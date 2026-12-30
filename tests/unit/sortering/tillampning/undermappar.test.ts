@@ -40,7 +40,7 @@ test("en fil med en genre i en undermapp får en rad med hela sökvägen och fil
       namnFore: "natt.mp3",
       namnEfter: PLATSENS_NAMN,
       mappFore: "Osorterat",
-      mappEfter: "Sorterat/Övrigt/Polka/Ture Turbot",
+      mappEfter: "Sorterat/Övrigt/Polka",
       taggar: { genre: "Hambo", artist: "Ture Turbot", titel: "Natt i Linköping" },
     },
   ]);
@@ -50,12 +50,11 @@ test.each(["NFC", "NFD"])(
   "en fil som redan ligger i genrens undermapp ger en krock, med mappen i %s",
   async (kodningen) => {
     const drive = driveMed(
-      ljudfilen("sorterad", { namn: PLATSENS_NAMN, foralder: "artisten" }),
+      ljudfilen("sorterad", { namn: PLATSENS_NAMN, foralder: "genren" }),
       ljudfilen("natt"),
     )
       .laggMapp("yttre", "Övrigt".normalize(kodningen), SORTERAT)
-      .laggMapp("genren", "Polka", "yttre")
-      .laggMapp("artisten", "Ture Turbot", "genren");
+      .laggMapp("genren", "Polka", "yttre");
 
     const { rader } = await korProvkorningen({ drive, taggar, konfiguration });
 
@@ -63,7 +62,7 @@ test.each(["NFC", "NFD"])(
       expect.objectContaining({
         handelse: "manuell",
         filId: "natt",
-        skal: { typ: "krock", text: `krock med Övrigt/Polka/Ture Turbot/${PLATSENS_NAMN}` },
+        skal: { typ: "krock", text: `krock med Övrigt/Polka/${PLATSENS_NAMN}` },
       }),
     ]);
   },
