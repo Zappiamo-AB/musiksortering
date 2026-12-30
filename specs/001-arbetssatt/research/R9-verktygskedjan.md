@@ -181,7 +181,8 @@ motivering (III). Issue #9.
       `tofu test` i följd för varje rotmodul, och modulerna samtidigt. Utskriften kommer samlad
       per modul, i modulernas ordning. Målet är rött när någon modul faller, och de andra
       modulerna körs ändå klart. Gränserna på 120 s för `init` med `validate` och 120 s för
-      `test` gäller per modul. Skriptet är skyddat i en autonom session, som de andra grindarna.
+      `test` gäller per modul. Skriptet är skyddat i en autonom session, som de andra grindarna,
+      och det är också `scripts/tidsgrans.py`, som grindarna körs genom.
     - **Delad cache för providers**: `TF_PLUGIN_CACHE_DIR` är `~/.cache/opentofu-providers` om den
       inte redan är satt. `Makefile` skapar katalogen. OpenTofu låser cachen sedan 1.10, så
       parallella sessioner kan dela den.

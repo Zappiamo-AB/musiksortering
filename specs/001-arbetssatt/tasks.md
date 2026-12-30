@@ -505,11 +505,12 @@ står i R9 punkt 10 och 11.
 - [ ] T179 Prov i `tests/unit/`: med en falsk `tofu` kör `make infrakontroll` rotmodulerna
       samtidigt, blir röd när en modul faller i `init`, `validate` eller `test` och kör ändå klart
       de andra, skriver utskriften samlad per modul, avbryter en modul som överskrider sin gräns,
+      lämnar ingen process kvar vid Ctrl-C eller SIGTERM,
       kör proven i varje katalog under `tests/infra/`, och använder `~/.cache/opentofu-providers`
-      om `TF_PLUGIN_CACHE_DIR` inte är satt; `scripts/infrakontroll.py` är skyddad i en autonom
-      session. Röda innan T180 (R9 punkt 11) (#100)
+      om `TF_PLUGIN_CACHE_DIR` inte är satt; `scripts/infrakontroll.py` och
+      `scripts/tidsgrans.py` är skyddade i en autonom session. Röda innan T180 (R9 punkt 11) (#100)
 - [ ] T180 `scripts/infrakontroll.py`, målet `infrakontroll` och cachen i `Makefile`, och skriptet
-      i `KARNANS_FILER` i `scripts/agentskyddat.py` (R9 punkt 11) (#100)
+      och `scripts/tidsgrans.py` i `KARNANS_FILER` i `scripts/agentskyddat.py` (R9 punkt 11) (#100)
 - [ ] T181 Prov i `tests/unit/`: starten ger profilen Nodes rot och lägger dess `bin/` först i
       PATH, och startar ingen session när roten inte är en versionskatalog eller versionen inte
       är den i `.nvmrc`; profilen ger läsrätt bara till roten och cachen, sockets bara i
