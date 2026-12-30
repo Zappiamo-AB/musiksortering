@@ -10,7 +10,7 @@ node src/ingangar/jobb.ts [--prov] [--hogst=<antal>]
 |----------|--------|
 | (inget) | En vanlig körning: kontrollen av pågående körningar, genomgången, besluten, ändringarna i Drive, revisionsraderna och sammanställningen. Kräver att `SORTERING` är `pa` (R15 punkt 10) |
 | `--prov` | En provkörning (FR-022): genomgången och besluten utan något anrop som ändrar Drive. Revisionsrader med `prov: true` och en sammanställning |
-| `--hogst=<antal>` | En begränsad körning (FR-022a, R15 punkt 11): slutar när så många filer har lagts i Sorterat. Ett heltal från 1 till 100. Kräver att `SORTERING` är `begransad` eller `pa`. Går att kombinera med `--prov`, som inte kräver något av `SORTERING` |
+| `--hogst=<antal>` | En begränsad körning (FR-022a, R15 punkt 11): slutar när så många filer har lagts i Sorterat. Ett heltal från 1 till 100, skrivet med bara siffror. Kräver att `SORTERING` är `begransad` eller `pa`. Går att kombinera med `--prov`, som inte kräver något av `SORTERING` |
 
 Ägaren startar en körning i en miljö med:
 
