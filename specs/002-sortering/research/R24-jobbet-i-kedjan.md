@@ -90,6 +90,39 @@ gratisnivåns 240 000 (R15).
     oförändrade, och väntetiden prövas av acceptanstestet us1_s7. Titeln är unik för varje körning,
     så att en fil som blev kvar inte ger en krock. Revisionsraden har filens id, så beviset anger
     bara om raden fanns och stämde (R23 punkt 7 i 001-arbetssatt).
+13. **Utförandet av punkt 11** (ägarens beslut 2026-12-30):
+
+    | Resurs i OpenTofu | Rotmodul | Miljö | Innehåll |
+    |-------------------|----------|-------|----------|
+    | `google_cloud_run_v2_job_iam_member.jobbets_lasratt` | `infra/ci/` | test och prod | `roles/run.viewer` på jobbet `sortering` för `sortering-jobb` |
+    | `google_monitoring_notification_channel.larm` | `infra/ci/` | test | Mejlkanal till variabeln `larmadress`, som är känslig och får vara tom bara i prod |
+    | utdata `larmkanal`, känslig | `infra/ci/` | test | Kanalens fullständiga namn. `null` i prod, där kanalen ligger i `infra/fakturering/` |
+    | `google_service_account.schema` | `infra/ci/` | prod | Kontot `sortering-schema` |
+    | `google_cloud_run_v2_job_iam_member.schemats_start` | `infra/ci/` | prod | `roles/run.invoker` på jobbet `sortering` för `sortering-schema` |
+    | `google_service_account_iam_member.schemats_konto` | `infra/ci/` | prod | `roles/iam.serviceAccountUser` på `sortering-schema` för `sortering-ci` |
+    | `google_logging_project_bucket_config.revision` | `infra/ci/` | prod | Bucketen `revision` i `europe-north2`, 396 dagar, inte låst |
+    | `google_logging_project_sink.revision` | `infra/ci/` | prod | Sinken `revision` till bucketen, med filtret `jsonPayload.logg="revision"` |
+    | `google_cloud_scheduler_job.sortering` | `infra/sortering/` | prod | Schemat `sortering` i `europe-west1`, pausat, utan omförsök. `POST` till jobbets `:run` med `oauth_token` för `sortering-schema` |
+    | `google_monitoring_alert_policy.korningen` | `infra/sortering/` | test och prod | Larmet i R19 punkt 4, till variabeln `larmkanal` |
+
+    De som bara finns i en miljö har `count`. API:erna och rollerna på projektet läggs i de listor som
+    finns (`local.api` och `local.projektroller`). `infra/sortering/` får variablerna `miljo` (`test`
+    eller `prod`) och `larmkanal` (känslig, underkänns när den är tom, som i punkt 4).
+    `driftsatt.yml` ger `miljo` som text och `larmkanal` ur miljöhemligheten `LARMKANAL`.
+
+    CI får ingen roll för att läsa mejlkanalen, eftersom den då kan läsa gruppadressen. Googles
+    dokumentation säger inte om rollen behövs. Behövs den stannar driftsättningen i test, före prod,
+    och ägaren lägger till `roles/monitoring.notificationChannelViewer`.
+
+Underlag, kontrollerat 2026-12-30:
+
+| Vad | Iakttagelse | Källa |
+|-----|-------------|-------|
+| Schemats region | Nio regioner i Europa, bland dem `europe-west1`. `europe-north1` och `europe-north2` finns inte med | docs.cloud.google.com/scheduler/docs/locations |
+| Schemats anrop | `POST` till `run.googleapis.com/v2/…:run` med `oauth_token` | docs.cloud.google.com/run/docs/execute/jobs-on-schedule |
+| Schemats konto | Kontot behöver `roles/run.invoker`, och den som knyter det till schemat `iam.serviceAccounts.actAs` | docs.cloud.google.com/scheduler/docs/http-target-auth |
+| Pausat schema | "A paused job is counted as a job." 3 är gratis per faktureringskonto. Ägaren känner inte till att kontot har fler än två andra | cloud.google.com/scheduler/pricing |
+| Rollen för larmpolicyn | `monitoring.alertPolicyEditor` har bara `monitoring.alertPolicies.*` | `gcloud iam roles describe` |
 
 Underlag, kontrollerat 2026-12-29:
 

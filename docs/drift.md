@@ -96,6 +96,18 @@ tofu -chdir=infra/fakturering apply fakturering.tfplan
 rm infra/fakturering/fakturering.tfplan
 ```
 
+Larmet när en körning misslyckas går till samma grupp (R19 punkt 4 i spec 002). Mejlkanalen i test
+ligger i `infra/ci/`, och den i prod är budgetlarmets.
+
+### Schemat i prod
+
+Schemat är pausat i kod (`paused`) tills T104, och startas av en PR som ändrar värdet (R15 punkt 9
+i spec 002). Pausen hindrar bara de schemalagda körningarna:
+
+- En körning för hand utan `--prov` är en riktig körning. Den ändrar filer i Drive så snart
+  sorteringen är driftsatt (PR D). Kör alltid med `--prov` före T104.
+- Schemat går att starta och köra i konsolen, också när det är pausat i koden. Gör det inte före T104.
+
 ## 5. Drive
 
 - [x] Den delade testenheten *Musiksortering testmiljö* med mapparna `Osorterat` och `Sorterat`
