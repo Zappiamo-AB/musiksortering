@@ -25,6 +25,7 @@ import {
   type Tagglasare,
 } from "./portar.ts";
 import type { AvgjordFil } from "./revisionsrad.ts";
+import { iSlumpordning } from "./slumpordningen.ts";
 
 export interface Behandlingsportar {
   /** Den delade enhetens id, som också är id:t för dess rot. */
@@ -40,8 +41,10 @@ export interface Behandlingsportar {
 /** Genomför beslutet och svarar med det som gäller: `vanta` för en fil som hoppades över. */
 export type Genomfor = (avgjord: AvgjordFil) => Promise<Beslut>;
 
-/** Det som skiljer en körning från en provkörning. */
+/** Det som skiljer en körning från en provkörning, och en begränsad körning från en vanlig. */
 export interface Behandlingssatt {
+  /** Antalet låtar i Sorterat som en begränsad körning slutar vid (FR-022a), annars undefined. */
+  readonly hogst: number | undefined;
   /** Om en annan körning pågår, så att den här inte ska göra något. */
   readonly arUpptagen: () => Promise<boolean>;
   /** Körs en gång, efter genomgången och före den första filen. */
@@ -84,10 +87,13 @@ const lasKonfigurationen = async (lasaren: Konfigurationslasare): Promise<Konfig
   return svaret.konfiguration;
 };
 
-/** Går igenom enheten och avgör filerna i ordning, tills de är slut eller tidsbudgeten är det. */
+/**
+ * Går igenom enheten och avgör filerna i ordning, tills de är slut, tidsbudgeten är det eller
+ * antalet i en begränsad körning är nått. Bara en fil som läggs i Sorterat räknas mot antalet.
+ */
 const behandlaFilerna = async (
   portarna: Behandlingsportar,
-  { forbered }: Behandlingssatt,
+  { hogst, forbered }: Behandlingssatt,
   { start, konfiguration }: Villkoren,
   framsteg: Framsteg,
 ): Promise<void> => {
@@ -97,9 +103,11 @@ const behandlaFilerna = async (
   const genomgangen = gaIgenom({ id: enhet, innehall: await drive.lista() }, installningar.mappar);
   framsteg.kvar = genomgangen.osorterat.length;
   const genomfor = await forbered(genomgangen, installningar.mappar);
+  const ordna = hogst === undefined ? iOrdning : iSlumpordning;
+  let platserKvar = hogst ?? Number.POSITIVE_INFINITY;
   let index = genomgangen.index;
   const lasningen = lasIForvag(portarna, {
-    filerna: iOrdning(genomgangen.osorterat),
+    filerna: ordna(genomgangen.osorterat),
     installningar,
     tidenSlut: start.getTime() + installningar.tidsbudgetMinuter * MS_PER_MINUT,
   });
@@ -109,6 +117,10 @@ const behandlaFilerna = async (
     index = uppdateraIndex(index, fil.id, beslut);
     framsteg.avgjorda.push({ fil, taggar, beslut });
     framsteg.kvar -= 1;
+    platserKvar -= Number(beslut.typ === "flytta");
+    if (platserKvar === 0) {
+      return;
+    }
   }
 };
 
