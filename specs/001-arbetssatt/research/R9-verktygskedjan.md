@@ -187,14 +187,18 @@ motivering (III). Issue #9.
       parallella sessioner kan dela den.
     - **Node i sandlådan**: starten tar den Node som är först i PATH, följer länkarna till
       installationens rot och ger läsrätt bara till den. Rotens katalog ska heta som en version,
-      till exempel `v24.24.0`. Annars, eller när huvudversionen inte är den i klonens `.nvmrc`,
-      startar ingen session. Rotens `bin/` läggs först i sessionens PATH. Saknar klonen `.nvmrc`
+      till exempel `v24.24.0`. Annars, eller när huvudversionen inte är den i klonens `.nvmrc` eller
+      Node saknas i PATH, startar ingen session. Rotens `bin/` läggs först i sessionens PATH. Saknar klonen `.nvmrc`
       behöver projektet inte Node, och ingen läsrätt ges.
     - **Providern i sandlådan**: OpenTofu startar providern som en egen process och pratar med den
       genom en unix-socket. Profilen tillåter sockets bara i `<sessionens katalog>/s`, och
       `PLUGIN_UNIX_SOCKET_DIR` pekar dit. Namnet är kort för att macOS tillåter högst 104 byte i
-      en sockets sökväg. Profilen avvisar en sessionskatalog som är för lång. TCP-portar är
+      en sockets sökväg. Providern döper sin socket till `plugin` och högst 10 siffror, så
+      sessionens katalog får vara högst 85 byte. Profilen avvisar en som är längre. TCP-portar är
       fortfarande nekade.
+    - **Gruppen `node_runtime`** i nonos profil ger redan läsrätt till hela `~/.nvm` och
+      `~/.local/share/fnm`. Den snäva läsrätten gäller det som vår profil lägger till, och räcker
+      för nvm under `~/.local/share/nvm`. Gruppen ändras inte här.
     - **Cachen i sandlådan** går bara att läsa, så en session kan inte byta ut en provider som
       ägaren sedan kör. Starten skapar katalogen om den saknas, och `make infrakontroll` utanför
       sandlådan fyller den.

@@ -513,3 +513,88 @@ def test_github_anropen_galler_projektets_repo(monkeypatch: pytest.MonkeyPatch) 
     skrivande = [anrop for anrop in _tillatna_anrop() if anrop["method"] != "GET"]
     assert skrivande
     assert all(anrop["path"].startswith("/repos/Zappiamo-AB/go/") for anrop in skrivande)
+
+
+# --- Node, cachen och sockets (R9 punkt 11) --------------------------------------------------
+
+NODE_ROT = "/Users/agare/.local/share/nvm/v24.24.0"
+PROVIDERCACHE = "/Users/agare/.cache/opentofu-providers"
+
+
+def _filsystemet(session: skript.Session) -> dict[str, list[str]]:
+    filsystem = skript.profil(session)["filesystem"]
+    assert isinstance(filsystem, dict)
+    return filsystem
+
+
+def _satta_variabler(session: skript.Session) -> dict[str, str]:
+    miljo = skript.profil(session)["environment"]
+    assert isinstance(miljo, dict)
+    return miljo["set_vars"]
+
+
+def _med_node_och_cache(node_rot: str = NODE_ROT) -> skript.Session:
+    return dataclasses.replace(_session(), node_rot=node_rot, providercache=PROVIDERCACHE)
+
+
+def test_sessionen_far_lasa_bara_nodes_rot_och_cachen_utover_klonen() -> None:
+    """Inte katalogen ovanför, som har de andra versionerna, och inte `~/.terraform.d`, som kan
+    ha inloggningar."""
+    filsystem = _filsystemet(_med_node_och_cache())
+    assert sorted(filsystem["read"]) == sorted([KLON, NODE_ROT, PROVIDERCACHE])
+    assert filsystem["read_file"] == [GITCONFIG]
+
+
+def test_utan_node_far_sessionen_ingen_lasratt_till_nagon_node() -> None:
+    lasbart = _filsystemet(_med_node_och_cache(node_rot=""))["read"]
+    assert sorted(lasbart) == sorted([KLON, PROVIDERCACHE])
+
+
+def test_nodes_rot_och_cachen_ger_ingen_skrivratt() -> None:
+    """En session ska inte kunna byta ut en provider eller en Node som ägaren sedan kör."""
+    filsystem = _filsystemet(_med_node_och_cache())
+    assert {n: filsystem[n] for n in SKRIVRATTER if n in filsystem} == {"allow": [GITDIR, HEM]}
+
+
+def test_sockets_ar_tillatna_bara_i_sessionens_katalog_for_sockets() -> None:
+    filsystem = _filsystemet(_session())
+    sockets = {nyckel: v for nyckel, v in filsystem.items() if nyckel.startswith("unix_socket")}
+    assert sockets == {"unix_socket_subtree_bind": [f"{HEM}/s"]}
+
+
+def test_opentofus_providers_lagger_sina_sockets_i_sessionens_katalog() -> None:
+    assert _satta_variabler(_session())["PLUGIN_UNIX_SOCKET_DIR"] == f"{HEM}/s"
+
+
+def test_opentofus_installning_ar_en_fil_i_sessionens_katalog() -> None:
+    """OpenTofu läser då inte ägarens inställning och `~/.terraform.d`."""
+    fil = _satta_variabler(_session())["TF_CLI_CONFIG_FILE"]
+    assert posixpath.dirname(fil) == HEM
+
+
+# macOS tillåter högst 104 byte i en sockets sökväg. En provider döper sin socket till `plugin` och
+# ett tal på högst tio siffror, till exempel `<sessionens katalog>/s/plugin2538567712`.
+LANGSTA_SOCKETEN = "/s/plugin4294967295"
+HOGST_I_EN_SOCKETS_SOKVAG = 104
+
+
+def _socketens_langd(hem: str) -> int:
+    return len(f"{hem}{LANGSTA_SOCKETEN}".encode())
+
+
+RYMS = ("/Users/agare/" + "a" * 72, "/Users/agare/" + "å" * 36)
+FOR_LANGA = ("/Users/agare/" + "a" * 73, "/Users/agare/" + "å" * 36 + "a")
+
+
+@pytest.mark.parametrize("hem", RYMS, ids=["ascii", "flera-byte-per-tecken"])
+def test_en_sessionskatalog_dar_socketen_precis_ryms_godtas(hem: str) -> None:
+    assert _socketens_langd(hem) == HOGST_I_EN_SOCKETS_SOKVAG
+    skript.profil(dataclasses.replace(_session(), hem=hem))
+
+
+@pytest.mark.parametrize("hem", FOR_LANGA, ids=["ascii", "flera-byte-per-tecken"])
+def test_en_for_lang_sessionskatalog_avvisas(hem: str) -> None:
+    """Gränsen gäller byte. Sökvägen med å är för lång fast den har färre än 104 tecken."""
+    assert _socketens_langd(hem) == HOGST_I_EN_SOCKETS_SOKVAG + 1
+    with pytest.raises(skript.Profilfel):
+        skript.profil(dataclasses.replace(_session(), hem=hem))

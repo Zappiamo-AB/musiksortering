@@ -4,34 +4,38 @@ Från mallen, Zappiamo-AB/projektmall#45.
 
 Sandlådan nekar att en överkatalog, eller worktreens rot, flyttas, byts ut, tas bort eller
 skapas som länk. Vanligt arbete i katalogerna fungerar. Varje prov gör ett försök i en egen
-worktree i en temporär katalog. Proven hoppas över där nono eller den fasta tolken saknas.
+worktree i en temporär katalog. Proven hoppas över där nono eller den fasta tolken saknas, och i
+nono (R9 punkt 11). Sandlådan står i `tests/hjalp/nonosandlada.py`.
 """
 
 from __future__ import annotations
 
 import dataclasses
-import json
-import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hjalp"))
 
 import agentprofil as skript
 from exempelprojekt import EXEMPEL
+from nonosandlada import (
+    GIT_NAMN,
+    KRAVER_NONO,
+    Sandlada,
+    kort_katalog,
+    nekades,
+    sessionen,
+    skapa_worktree,
+    skriv_profilen,
+)
 
-NONO = shutil.which("nono")
-TOLKEN = skript.SESSIONENS_PYTHON[0]
-pytestmark = [
-    pytest.mark.skipif(sys.platform != "darwin", reason="skrivskydden bygger på Seatbelt"),
-    pytest.mark.skipif(NONO is None, reason="nono är inte installerat"),
-    pytest.mark.skipif(not Path(TOLKEN).exists(), reason="den fasta tolken är inte installerad"),
-]
+pytestmark = KRAVER_NONO
 
 # `infra` är en överkatalog bara för att en katalog under den är skyddad.
 PROJEKTET = dataclasses.replace(EXEMPEL, skyddade_kataloger=("infra/stackar",))
@@ -71,86 +75,27 @@ atgarder[atgard](mal, annan)
 """
 # Systemets egna `rm` och `mv`, oavsett vad ägarens PATH har före dem.
 MILJON = ("PATH=/usr/bin:/bin", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
-GIT_NAMN = ("-c", "user.name=Prov", "-c", "user.email=prov@example.com")
 
 
-@dataclasses.dataclass(frozen=True)
-class Sandlada:
-    worktree: Path
-    hem: Path
-    profil: Path
-
-    def kor(self, *kommando: str) -> subprocess.CompletedProcess[str]:
-        assert NONO is not None
-        nono = (NONO, "run", "-s", "--profile", str(self.profil), "--allow-cwd", "--")
-        return subprocess.run(
-            (*nono, *kommando),
-            cwd=self.worktree,
-            capture_output=True,
-            text=True,
-            timeout=60,
-            check=False,
-        )
-
-    def forsok(self, atgard: str, mal: Path, annan: Path) -> subprocess.CompletedProcess[str]:
-        return self.kor(TOLKEN, "-E", "-s", "-c", FORSOKEN, atgard, str(mal), str(annan))
-
-
-def _git(katalog: Path, *argument: str) -> None:
-    miljo = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
-    subprocess.run(
-        ("git", *GIT_NAMN, *argument), cwd=katalog, env=miljo, check=True, capture_output=True
-    )
-
-
-def _skapa_worktree(rot: Path) -> Path:
-    """Ett repo med en commit, och sessionens worktree vid sidan av, som starten gör."""
-    repo = rot / "repo"
-    repo.mkdir()
-    _git(repo, "init", "-q", "-b", "main")
-    (repo / "README.md").write_text("prov\n", encoding="utf-8")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "prov")
-    _git(repo, "worktree", "add", "-q", "-b", "gren", str(rot / "worktree"))
-    return rot / "worktree"
-
-
-def _skriv_profilen(rot: Path, session: skript.Session) -> Path:
-    """Profilens filsystem och skrivskydd, utan hemligheter och med ett nätverk utan värdar."""
-    hela = skript.profil(session)
-    falt = ("meta", "extends", "groups", "workdir", "filesystem", "unsafe_macos_seatbelt_rules")
-    natverk = {"network_profile": None, "allow_domain": []}
-    fil = rot / "profil.json"
-    fil.write_text(json.dumps({**{f: hela[f] for f in falt}, "network": natverk}), "utf-8")
-    return fil
+def _forsok(
+    sandlada: Sandlada, atgard: str, mal: Path, annan: Path
+) -> subprocess.CompletedProcess[str]:
+    return sandlada.kor_python(FORSOKEN, atgard, str(mal), str(annan))
 
 
 @pytest.fixture
-def sandlada(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Sandlada:
-    """Det finns inga skyddade filer, så att bara regeln för katalogen själv kan neka försöket."""
+def sandlada(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Sandlada]:
+    """Det finns inga skyddade filer, så att bara regeln för katalogen själv kan neka försöket.
+    Sessionens katalog har en kort sökväg, eftersom profilen avvisar en som är för lång."""
     monkeypatch.setattr(skript, "PROJEKT", PROJEKTET)
     rot = tmp_path.resolve()
-    worktree = _skapa_worktree(rot)
-    hem = rot / "hem" / "session"
-    for katalog in (hem / "annan", worktree / "annan", worktree / "vanlig"):
-        katalog.mkdir(parents=True)
-    for namn in OVERKATALOGER:
-        (worktree / namn).mkdir(parents=True, exist_ok=True)
-    session = skript.Session(
-        worktree=str(worktree),
-        gitdir=f"{rot}/repo/.git",
-        egen_gitdata=f"{rot}/repo/.git/worktrees/worktree",
-        gitconfig=f"{rot}/delat/gitconfig",
-        klon=f"{rot}/regler",
-        hem=str(hem),
-        claude_token="op://valv/claude/credential",
-        codescene_token="",
-    )
-    return Sandlada(worktree, hem, _skriv_profilen(rot, session))
-
-
-def _nekades(svar: subprocess.CompletedProcess[str]) -> bool:
-    return svar.returncode != 0 and "PermissionError" in svar.stderr
+    worktree = skapa_worktree(rot)
+    with kort_katalog() as hem:
+        for katalog in (hem / "s", hem / "annan", worktree / "annan", worktree / "vanlig"):
+            katalog.mkdir(parents=True)
+        for namn in OVERKATALOGER:
+            (worktree / namn).mkdir(parents=True, exist_ok=True)
+        yield Sandlada(worktree, hem, skriv_profilen(rot, sessionen(rot, worktree, hem)))
 
 
 def _forbered(atgard: str, mal: Path) -> None:
@@ -168,7 +113,7 @@ def test_en_vanlig_katalog_gar_att_andra_i_sandladan(atgard: str, sandlada: Sand
     """Visar att försöken nedan nekas av skyddet och inte av ett trasigt prov."""
     mal = sandlada.worktree / "vanlig"
     _forbered(atgard, mal)
-    svar = sandlada.forsok(atgard, mal, sandlada.worktree / "annan")
+    svar = _forsok(sandlada, atgard, mal, sandlada.worktree / "annan")
     assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
@@ -179,14 +124,14 @@ def test_sandladan_nekar_andring_av_en_overkatalog(
 ) -> None:
     mal = sandlada.worktree / katalog
     _forbered(atgard, mal)
-    svar = sandlada.forsok(atgard, mal, sandlada.worktree / "annan")
-    assert _nekades(svar), f"{atgard} {katalog}: {svar.stdout}{svar.stderr}"
+    svar = _forsok(sandlada, atgard, mal, sandlada.worktree / "annan")
+    assert nekades(svar), f"{atgard} {katalog}: {svar.stdout}{svar.stderr}"
 
 
 @pytest.mark.parametrize("atgard", ["flytta", "byt-plats"])
 def test_sandladan_nekar_andring_av_worktreens_rot(atgard: str, sandlada: Sandlada) -> None:
-    svar = sandlada.forsok(atgard, sandlada.worktree, sandlada.hem / "annan")
-    assert _nekades(svar), f"{atgard}: {svar.stdout}{svar.stderr}"
+    svar = _forsok(sandlada, atgard, sandlada.worktree, sandlada.hem / "annan")
+    assert nekades(svar), f"{atgard}: {svar.stdout}{svar.stderr}"
 
 
 # --- Vanligt arbete --------------------------------------------------------------------------
