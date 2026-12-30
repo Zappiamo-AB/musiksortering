@@ -1,7 +1,7 @@
-"""Jobbet `roktest` i `.github/workflows/driftsatt.yml` och `make rok` (T159, T065).
+"""Jobbet `roktest` i `.github/workflows/driftsatt.yml` och `make rok` (T159, T065, T082).
 
-Kraven står i R23 punkt 3–5, 7 och 8 i spec 001 och i R24 punkt 8 i spec 002. Det som jobbet har
-gemensamt med `test` och `prod` (miljön, ordningen, `id-token: write`, maskeringen och
+Kraven står i R23 punkt 3–5, 7 och 8 i spec 001 och i R24 punkt 8 och 12 i spec 002. Det som
+jobbet har gemensamt med `test` och `prod` (miljön, ordningen, `id-token: write`, maskeringen och
 utcheckningen) prövas i `test_driftsattning.py`. Här prövas det som är eget: paketen före
 inloggningarna, två korta tokens med var sitt scope (Drive, och Cloud Run med Cloud Logging) som
 bara röktestets steg får, inga villkor som släpper förbi prod och beviset som artefakt.
@@ -188,10 +188,10 @@ def test_bara_beviset_sparas_som_artefakt_ocksa_nar_roktestet_ar_rott() -> None:
 # --- make rok --------------------------------------------------------------------------------
 
 
-def test_make_rok_har_en_total_tidsgrans_pa_120_sekunder() -> None:
+def test_make_rok_har_en_total_tidsgrans_pa_300_sekunder() -> None:
     svar = _make("-n", "rok")
     assert svar.returncode == 0, svar.stderr
-    assert re.search(r"scripts/tidsgrans\.py 120 -- .*tests/rok", svar.stdout), svar.stdout
+    assert re.search(r"scripts/tidsgrans\.py 300 -- .*tests/rok", svar.stdout), svar.stdout
 
 
 def test_make_check_kor_inte_roktestet() -> None:

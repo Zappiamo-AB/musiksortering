@@ -6,6 +6,25 @@
 
 export type Hamta = (adress: string, installningar: RequestInit) => Promise<Response>;
 
+export interface Klockan {
+  readonly nu: () => Date;
+  readonly vanta: (ms: number) => Promise<void>;
+  /** En signal som avbryter ett anrop efter så här lång tid. */
+  readonly grans: (ms: number) => AbortSignal;
+}
+
+/** Högst så här länge väntar ett anrop, så att städningen hinner före testets tidsgräns. */
+const ANROPETS_GRANS_MS = 15_000;
+
+/** Anropets tidsgräns: 15 sekunder, men aldrig efter `senast`, i millisekunder sedan 1970. */
+export const anropetsGrans = (
+  klocka: Klockan,
+  senast: number = Number.POSITIVE_INFINITY,
+): AbortSignal => {
+  const kvar = Math.max(0, senast - klocka.nu().getTime());
+  return klocka.grans(Math.min(ANROPETS_GRANS_MS, kvar));
+};
+
 /** Vad anropet gäller, med ord som går att visa publikt. */
 interface Anropet {
   readonly steg: string;

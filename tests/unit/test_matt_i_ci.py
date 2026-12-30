@@ -29,7 +29,7 @@ def test_projektets_kontroller_sparar_matten_utan_skrivratt() -> None:
     assert "permissions" not in jobbet or jobbet["permissions"] == {"contents": "read"}
     assert "scripts/matt_insamling.py" in _texten(jobbet)
     uppladdningar = [s for s in jobbet["steps"] if "upload-artifact" in str(s.get("uses"))]
-    assert uppladdningar and uppladdningar[0]["with"]["name"] == "matt"
+    assert "matt" in [steg["with"]["name"] for steg in uppladdningar]
 
 
 def test_kommentaren_skrivs_med_skripten_fran_main() -> None:

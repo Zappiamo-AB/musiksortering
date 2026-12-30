@@ -25,6 +25,9 @@
 # roktest i driftsatt.yml. Det ingår inte i `make check`, och utan DRIVE_TOKEN, DELAD_ENHET,
 # MOLN_TOKEN eller GCP_PROJEKT fallerar det (R23 punkt 8, R24 punkt 8 i specs/002-sortering).
 #
+# `make sammanstallning MILJO=test` eller `MILJO=prod` läser körningarnas sammanställning ur Cloud
+# Logging på ägarens maskin. En agentsession kör det aldrig (R19 punkt 2 i specs/002-sortering).
+#
 # `make install` och `make check` kontrollerar först att `python3` först i PATH är Python 3.12
 # eller nyare (R9 punkt 9). De kontrollerar också att `tofu` i PATH är OpenTofu 1.13.13 eller
 # nyare (R13 punkt 1): `make install` efter paketen och `make check` före infrastrukturens kontroller.
@@ -44,7 +47,7 @@ PRETTIERFILER := "**/*.{ts,js}" "config/sortering/**/*.json" package.json tsconf
 # valideringen, och GRANS_TOFUTEST för proven.
 GRANS_TEST := 120
 GRANS_E2E := 300
-GRANS_ROK := 120
+GRANS_ROK := 300
 GRANS_PYTHONPROV := 180
 GRANS_TOFUTEST := 120
 GRANS_TOFUINIT := 120
@@ -68,7 +71,7 @@ PYTHONPROV ?= ja
 ARBETARE ?= $(shell python3 -c 'import os; print(max(2, (os.cpu_count() or 1) // 2))')
 
 .PHONY: pythonversion tofuversion install format formatkontroll konfigurationskontroll typkontroll \
-	lint arkitektur test e2e rok infrakontroll pythonlint pythonprov check check-dok \
+	lint arkitektur test e2e rok sammanstallning infrakontroll pythonlint pythonprov check check-dok \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -139,8 +142,25 @@ e2e:  ## Vitest för tests/e2e med täckningen i .tackning/e2e.lcov, högst 300 
 	$(TIDSGRANS) $(GRANS_E2E) -- sh -c '$(call vitest_med_tackning,e2e)'
 
 # Utan täckning: röktestet provar det driftsatta, inte koden i src/. Beviset skrivs i roktest.json.
-rok:  ## Röktestet i testmiljön (R23), högst 120 s totalt, ingår inte i check
+rok:  ## Röktestet i testmiljön (R23), högst 300 s totalt, ingår inte i check
 	$(TIDSGRANS) $(GRANS_ROK) -- $(NPX) vitest run tests/rok/
+
+# Projektet läses ur den lokala infra/ci/<miljö>.tfvars, så att miljön och projektet hör ihop.
+# Projektets id skrivs inte ut: kommandot ekas inte, och formatet utelämnar postens logName.
+# gcloud läser det senaste dygnet när --freshness inte anges.
+sammanstallning: export MILJO := $(MILJO)
+sammanstallning:  ## Det senaste dygnets sammanställningar i MILJO=test eller MILJO=prod
+	@case "$$MILJO" in \
+	  test|prod) ;; \
+	  *) echo "Ange miljön med MILJO=test eller MILJO=prod." >&2; exit 1 ;; \
+	esac; \
+	filen="infra/ci/$$MILJO.tfvars"; \
+	[ -f "$$filen" ] || { echo "$$filen saknas, så projektet är okänt." >&2; exit 1; }; \
+	projektet="$$(sed -n 's/^[[:space:]]*projekt[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$$filen")"; \
+	[ -n "$$projektet" ] || { echo "$$filen saknar ett värde för projekt." >&2; exit 1; }; \
+	gcloud logging read \
+	  'resource.type="cloud_run_job" AND jsonPayload.logg="sammanstallning"' \
+	  --project="$$projektet" --format='yaml(timestamp,jsonPayload)'
 
 # Reglerna, radlängden och formateringens undantag står i ruff.toml (R9 punkt 8).
 pythonlint:  ## Lint och formateringen för repots Python-filer med ruff

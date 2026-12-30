@@ -7,8 +7,10 @@
 # - "Projektets kontroller" kör `make check`, som är projektets gemensamma gränssnitt för lint,
 #   typkontroll, arkitektur och tester, med Node från .nvmrc och paketen från package-lock.json
 #   (beslut R9). Lint för Python och hookarnas Python-prov hoppas över där, eftersom det första
-#   jobbet kör dem. Sedan kör jobbet `make e2e`, och bygger och kör containern ur Dockerfile
-#   utan att publicera den (beslut R22 punkt 4 och 5 i specs/002-sortering).
+#   jobbet kör dem. Sedan kör jobbet `make e2e` och sparar acceptanstesternas bevis som
+#   artefakten bevis (beslut R22 punkt 5 och 6 i specs/002-sortering). Därefter bygger det
+#   containern ur Dockerfile och kör den två gånger, utan Drive och utan att publicera den
+#   (beslut R22 punkt 4 i specs/002-sortering).
 #   Utan en Makefile med målet check säger jobbet det och är grönt. Jobbet räknar också
 #   grindarnas mått och sparar dem som artefakten matt (beslut R8).
 #
@@ -98,12 +100,32 @@ jobs:
       # Före måtten, så att täckningen för e2e kommer med.
       - name: make e2e
         run: make e2e
-      # Containern byggs och körs men publiceras inte. Steget fallerar när slutkoden inte är 0.
-      # Utan SORTERING=pa stannar jobbet på spärren med kod 1 (beslut R15 punkt 10 i specs/002-sortering).
+      # Också när acceptanstesterna är röda (beslut R22 punkt 6 i specs/002-sortering).
+      - name: Spara acceptanstesternas bevis
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bevis
+          path: bevis/
+      # Containern byggs och körs utan Drive men publiceras inte (beslut R22 punkt 4 i
+      # specs/002-sortering). Konfigurationens kontroll ska ge slutkod 0. Jobbet utan DELAD_ENHET ska
+      # ge slutkod 1 och felposten om den. Posten kontrolleras också, eftersom spärren (SORTERING)
+      # och en krasch vid starten ger samma slutkod.
       - name: Bygg och kör containern
         run: |
           docker build --tag sortering .
-          docker run --rm --env SORTERING=pa sortering
+          docker run --rm --entrypoint node sortering src/ingangar/konfigurationskontroll.ts
+          slutkod=0
+          utskriften="$(docker run --rm --env SORTERING=pa sortering)" || slutkod=$?
+          echo "$utskriften"
+          if [ "$slutkod" -ne 1 ]; then
+            echo "::error::Jobbet utan DELAD_ENHET gav slutkod $slutkod i stället för 1."
+            exit 1
+          fi
+          if ! grep -qF '"fel":"miljövariabeln DELAD_ENHET saknas eller är tom"' <<< "$utskriften"; then
+            echo "::error::Jobbet skrev inte felposten om att DELAD_ENHET saknas."
+            exit 1
+          fi
       # Måtten och rapporterna, också när make check fallerar, så att kommentaren visar dem.
       # Jobbet har bara läsrätt, eftersom det kör PR:ens kod (beslut R7 punkt 5, R8).
       - name: Måtten och rapporterna

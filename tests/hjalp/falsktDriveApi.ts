@@ -24,6 +24,8 @@ const FILERNA = "/drive/v3/files";
 const ANDRINGENS_TID = "2027-01-10T08:00:00.000Z";
 
 export interface Anropet {
+  /** Metodens namn i Drives API, till exempel `files.update`. */
+  readonly namn: string;
   readonly adress: URL;
   readonly metod: string;
   readonly intervall: string | null;
@@ -40,6 +42,9 @@ export const drivesvar =
     );
 
 const finnsInte = drivesvar(404, "notFound");
+
+/** Felet när en fil med id:t redan är skapad. */
+const idFinns = drivesvar(409, "fileIdInUse");
 
 /** Felet när en fil i en delad enhet inte skulle få exakt en förälder. */
 const foraldrafelet = drivesvar(403, "teamDrivesParentLimit");
@@ -80,6 +85,35 @@ const soksIEnheten = (adress: URL): boolean =>
 const narEnheten = (adress: URL): boolean =>
   adress.searchParams.get("supportsAllDrives") === "true";
 
+/** Metoderna per HTTP-metod och det som adressen pekar på. */
+const METODERNA: Readonly<Record<string, string>> = {
+  "GET filerna": "files.list",
+  "POST filerna": "files.create",
+  "GET id": "files.generateIds",
+  "GET filen": "files.get",
+  "PATCH filen": "files.update",
+};
+
+const ADRESSERNA: Readonly<Record<string, string>> = {
+  [FILERNA]: "filerna",
+  [`${FILERNA}/generateIds`]: "id",
+};
+
+const metodensNamn = (metod: string, { pathname }: URL): string =>
+  METODERNA[`${metod} ${ADRESSERNA[pathname] ?? "filen"}`] ?? "okänd";
+
+const tolka = async (fragan: Request): Promise<Anropet> => {
+  const adress = new URL(fragan.url);
+  const text = await fragan.clone().text();
+  return {
+    namn: metodensNamn(fragan.method, adress),
+    adress,
+    metod: fragan.method,
+    intervall: fragan.headers.get("range"),
+    kropp: text === "" ? undefined : (JSON.parse(text) as unknown),
+  };
+};
+
 const sistaDelen = (adress: URL): string => adress.pathname.split("/").at(-1) ?? "";
 
 /** Om anropet byter filens enda förälder mot en annan, eller inte rör den. */
@@ -95,6 +129,8 @@ export class FalsktDriveApi {
   readonly storningar: Storning[] = [];
   /** Störningen för varje anrop om filen med id:t. */
   readonly storningPerFil = new Map<string, Storning>();
+  /** Störningarna för de första anropen av metoden, en per anrop, till exempel `files.update`. */
+  readonly storningarPerMetod = new Map<string, Storning[]>();
   /** Så många filer ryms på en sida. Drive får svara med färre än frågan ber om. */
   sidan = 1_000;
   readonly #filer: Filen[];
@@ -116,29 +152,57 @@ export class FalsktDriveApi {
     return structuredClone(this.#filer);
   }
 
-  async #svara(fragan: Request): Promise<Response> {
-    const adress = new URL(fragan.url);
-    const text = await fragan.clone().text();
-    const anropet: Anropet = {
-      adress,
-      metod: fragan.method,
-      intervall: fragan.headers.get("range"),
-      kropp: text === "" ? undefined : (JSON.parse(text) as unknown),
-    };
-    this.anropen.push(anropet);
-    const storningen = this.storningar.shift() ?? this.storningPerFil.get(sistaDelen(adress));
-    return (await storningen?.(fragan)) ?? this.#rattSvar(anropet);
+  /** Namnen på metoderna som har anropats, i ordning. */
+  metoderna(): readonly string[] {
+    return this.anropen.map(({ namn }) => namn);
   }
 
-  #rattSvar({ adress, metod, intervall, kropp }: Anropet): Response {
-    const svaren: Readonly<Record<string, () => Response>> = {
-      "GET filerna": () => this.#lista(adress),
-      "POST filerna": () => this.#skapa(adress, kropp as Filen),
-      "GET filen": () => this.#las(adress, intervall),
-      "PATCH filen": () => this.#andra(adress, kropp as Filen),
+  /** Ändrar filen i Drive, som när en DJ flyttar den. */
+  andraFilen(id: string, uppgifterna: Filen): void {
+    const plats = this.#filer.findIndex((filen) => filen.id === id);
+    this.#filer[plats] = { ...this.#filer[plats], ...uppgifterna };
+  }
+
+  /** Drive gör det som anropet ber om, men svaret är störningen. */
+  gjortMen(storningen: Storning): Storning {
+    return async (fragan) => {
+      this.#rattSvar(await tolka(fragan));
+      return storningen(fragan);
     };
-    const vad = adress.pathname === FILERNA ? "filerna" : "filen";
-    return (svaren[`${metod} ${vad}`] ?? finnsInte)();
+  }
+
+  async #svara(fragan: Request): Promise<Response> {
+    const anropet = await tolka(fragan);
+    this.anropen.push(anropet);
+    return (await this.#storningen(anropet)?.(fragan)) ?? this.#rattSvar(anropet);
+  }
+
+  #storningen({ namn, adress }: Anropet): Storning | undefined {
+    return (
+      this.storningar.shift() ??
+      this.storningarPerMetod.get(namn)?.shift() ??
+      this.storningPerFil.get(sistaDelen(adress))
+    );
+  }
+
+  #rattSvar({ namn, adress, intervall, kropp }: Anropet): Response {
+    const svaren: Readonly<Record<string, () => Response>> = {
+      "files.list": () => this.#lista(adress),
+      "files.create": () => this.#skapa(adress, kropp as Filen),
+      "files.generateIds": () => this.#hamtaId(),
+      "files.get": () => this.#las(adress, intervall),
+      "files.update": () => this.#andra(adress, kropp as Filen),
+    };
+    return (svaren[namn] ?? finnsInte)();
+  }
+
+  /** Ett nytt id varje gång. */
+  #hamtaId(): Response {
+    return Response.json({
+      kind: "drive#generatedIds",
+      space: "drive",
+      ids: [`hamtat-id-${this.anropen.length.toString()}`],
+    });
   }
 
   #lista(adress: URL): Response {
@@ -158,6 +222,9 @@ export class FalsktDriveApi {
   #skapa(adress: URL, uppgifterna: Filen): Response {
     if (!narEnheten(adress)) {
       return finnsInte();
+    }
+    if (this.#filer.some(({ id }) => id === uppgifterna.id)) {
+      return idFinns();
     }
     const tiderna = { createdTime: ANDRINGENS_TID, modifiedTime: ANDRINGENS_TID };
     const ny = { id: `ny-${this.#filer.length.toString()}`, ...tiderna, ...uppgifterna };

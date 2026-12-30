@@ -20,7 +20,7 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 | Entitet | Fält | Kommentar |
 |---------|------|-----------|
 | `Musikfil` | `id`, `namn`, `mimeTyp`, `foralder`, `md5`, `storlek`, `skapad`, `andrad`, `markning` | Bara fälten i R16 punkt 7. `markning` är `appProperties` (R16 punkt 4, R18 punkt 1). Identiteten är Drives id |
-| `Korning` | `id` (Cloud Runs körning), `start`, `prov: boolean`, `tidsbudget` | Har indexet och sammanställningen. En körning per jobbkörning |
+| `Korning` | `id` (Cloud Runs körning), `start`, `prov: boolean`, `tidsbudget` | Har indexet och sammanställningen. En körning per jobbkörning. Ingen egen typ i koden, eftersom inget sparas mellan körningarna: `id` och `prov` ligger i loggmiljön (`src/ingangar/jobb.ts`), `start` i behandlingen och `tidsbudget` i inställningarna |
 | `Index` | Platser i Sorterat → fil-id, MD5 i Sorterat → fil-id, upptagna namn i `Manuell hantering` och `Dubbletter` | Byggs ur genomgången och uppdateras efter varje genomfört beslut (R15 punkt 5) |
 | `Sammanstallning` | Antal per utfall, skäl per fil, felplacerade, utan taggar och okänd genre i Sorterat, förslag på genrer | Format i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 

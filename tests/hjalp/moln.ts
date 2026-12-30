@@ -1,6 +1,8 @@
 // Röktestets anrop till Cloud Run och Cloud Logging med fetch: jobbet startas, just den körningen
-// följs tills den är klar och dess driftposter läses (specs/002-sortering/research/R24, punkt 8).
-import { lasKroppen, Roktestfel, type Hamta } from "./anrop.ts";
+// följs tills den är klar och dess poster läses (specs/002-sortering/research/R24, punkt 8 och 12).
+import { isDeepStrictEqual } from "node:util";
+
+import { anropetsGrans, lasKroppen, Roktestfel, type Hamta, type Klockan } from "./anrop.ts";
 
 const CLOUD_RUN = "https://run.googleapis.com/v2";
 const CLOUD_LOGGING = "https://logging.googleapis.com/v2/entries:list";
@@ -8,16 +10,9 @@ const REGIONEN = "europe-north2";
 const JOBBET = "sortering";
 const KORNINGENS_GRANS_MS = 60_000;
 const POSTERNAS_GRANS_MS = 20_000;
-/** Högst så här länge väntar ett anrop, som anropen till Drive. */
-const ANROPETS_GRANS_MS = 15_000;
+/** Så många poster som Cloud Logging högst svarar med. Utan värdet är det 50. */
+const POSTERNAS_ANTAL = 1_000;
 const MELLAN_FRAGORNA_MS = 2_000;
-
-export interface Klockan {
-  readonly nu: () => Date;
-  readonly vanta: (ms: number) => Promise<void>;
-  /** En signal som avbryter ett anrop efter så här lång tid. */
-  readonly grans: (ms: number) => AbortSignal;
-}
 
 export interface Molnet {
   /** En token med scopet cloud-platform, en annan än den för Drive. */
@@ -48,19 +43,24 @@ interface Execution {
   readonly succeededCount?: number;
 }
 
-interface Driftpost {
-  readonly handelse?: string;
-  readonly slutkod?: number;
+/** Fälten som revisionsraden för filen ska ha (specs/002-sortering/contracts/revisionslogg.md). */
+export type Revisionsraden = Readonly<Record<string, unknown>> & { readonly filId: string };
+
+/** Vilka av körningens poster som fanns i loggen. */
+export interface Posterna {
+  readonly driftposter: boolean;
+  readonly revisionsrad: boolean;
 }
+
+type Post = Readonly<Record<string, unknown>>;
 
 const nuMs = ({ klocka }: Molnet): number => klocka.nu().getTime();
 
 const anropa = (molnet: Molnet, { steg, tjanst, adress, kropp, senast }: Anrop) => {
-  const kvar = Math.max(0, senast - nuMs(molnet));
   const svaret = molnet.hamta(adress, {
     ...(kropp === undefined ? {} : { method: "POST", body: JSON.stringify(kropp) }),
     headers: { authorization: `Bearer ${molnet.token}`, "content-type": "application/json" },
-    signal: molnet.klocka.grans(Math.min(ANROPETS_GRANS_MS, kvar)),
+    signal: anropetsGrans(molnet.klocka, senast),
   });
   return lasKroppen({ steg, tjanst }, svaret);
 };
@@ -120,39 +120,56 @@ export const korJobbet = async (molnet: Molnet, sistaTiden: number): Promise<Kor
   return { namn, lyckad: klar.succeededCount === 1 };
 };
 
-const arFullstandiga = (posterna: readonly Driftpost[]): boolean =>
-  posterna.some(({ handelse }) => handelse === "start") &&
-  posterna.some(({ handelse, slutkod }) => handelse === "slut" && slutkod === 0);
+const harAlla = (posten: Post, falten: Post): boolean =>
+  Object.entries(falten).every(([namn, varde]) => isDeepStrictEqual(posten[namn], varde));
+
+/** Om driftposterna för start och slut med slutkod 0 och den väntade revisionsraden finns. */
+const bedom = (posterna: readonly Post[], raden: Revisionsraden): Posterna => {
+  const finns = (falten: Post): boolean => posterna.some((posten) => harAlla(posten, falten));
+  return {
+    driftposter:
+      finns({ logg: "drift", handelse: "start" }) &&
+      finns({ logg: "drift", handelse: "slut", slutkod: 0 }),
+    revisionsrad: finns({ logg: "revision", ...raden }),
+  };
+};
 
 /**
- * Om körningens driftposter för start och slut med slutkod 0 syns i loggen. Väntar på dem i högst
+ * Vilka av körningens driftposter och filens revisionsrad som syns i loggen. Väntar på dem i högst
  * 20 sekunder och aldrig efter `sistaTiden`.
  */
-export const driftposternaFinns = async (
+export const lasPosterna = async (
   molnet: Molnet,
-  korning: string,
+  { namn }: Korningen,
+  raden: Revisionsraden,
   sistaTiden: number,
-): Promise<boolean> => {
+): Promise<Posterna> => {
   const senast = Math.min(nuMs(molnet) + POSTERNAS_GRANS_MS, sistaTiden);
   const kropp = {
     resourceNames: [`projects/${molnet.projekt}`],
     filter: [
       'resource.type = "cloud_run_job"',
-      'jsonPayload.logg = "drift"',
-      `jsonPayload.korning = "${korning}"`,
+      `jsonPayload.korning = "${namn}"`,
+      `(jsonPayload.logg = "drift" OR jsonPayload.filId = "${raden.filId}")`,
     ].join(" AND "),
     // Nyast först: Cloud Logging hittar annars nya poster långsamt.
     orderBy: "timestamp desc",
+    pageSize: POSTERNAS_ANTAL,
   };
-  const finns = await fragaTills(molnet, senast, async () => {
+  let funna: Posterna = { driftposter: false, revisionsrad: false };
+  await fragaTills(molnet, senast, async () => {
     const { entries = [] } = (await anropa(molnet, {
-      steg: "läsa driftposterna",
+      steg: "läsa posterna",
       tjanst: "Cloud Logging",
       adress: CLOUD_LOGGING,
       kropp,
       senast,
-    })) as { readonly entries?: readonly { readonly jsonPayload?: Driftpost }[] };
-    return arFullstandiga(entries.map(({ jsonPayload = {} }) => jsonPayload)) ? true : undefined;
+    })) as { readonly entries?: readonly { readonly jsonPayload?: Post }[] };
+    funna = bedom(
+      entries.map(({ jsonPayload = {} }) => jsonPayload),
+      raden,
+    );
+    return funna.driftposter && funna.revisionsrad ? true : undefined;
   });
-  return finns === true;
+  return funna;
 };

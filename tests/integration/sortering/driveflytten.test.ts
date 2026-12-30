@@ -1,6 +1,6 @@
 // Drive-adapterns anrop för flytten mot ett falskt nät: läsningen precis före, den nya mappen och
 // flytten i ett anrop (T077, FR-005a, FR-007 och R16 punkt 1, 2, 3, 4 och 7 i specs/002-sortering).
-// Omförsöken prövas i drive.test.ts.
+// Omförsöken prövas i drive.test.ts och driveomforsok.test.ts.
 import type { drive_v3 } from "@googleapis/drive";
 import { expect, test } from "vitest";
 
@@ -184,17 +184,18 @@ test("läsningen av en fil i papperskorgen ger null", async () => {
   expect(await adaptern.lasFil("fil-natt")).toBeNull();
 });
 
-test("en ny mapp skapas i föräldern med ett anrop utan innehåll, och ger mappens id", async () => {
+test("en ny mapp skapas i föräldern med ett id som hämtas först, och utan innehåll", async () => {
   const { api, adaptern } = enAdapter();
 
   const id = await adaptern.skapaMapp({ namn: "House", foralder: "mapp-sorterat" });
 
-  expect(anropen(api)).toEqual([
+  expect(api.metoderna()).toEqual(["files.generateIds", "files.create"]);
+  expect(anropen(api).slice(1)).toEqual([
     {
       metod: "POST",
       sokvag: "/drive/v3/files",
       fragan: { supportsAllDrives: "true" },
-      kropp: { name: "House", mimeType: MAPPTYPEN, parents: ["mapp-sorterat"] },
+      kropp: { id, name: "House", mimeType: MAPPTYPEN, parents: ["mapp-sorterat"] },
     },
   ]);
   expect(api.filerna()).toEqual([
@@ -223,7 +224,9 @@ test.each([LASNINGEN, MAPPEN_SKAPAS, FLYTTNINGEN])(
 
     await gor(adaptern);
 
-    const begarda = api.anropen.flatMap(({ adress }) => falten(adress));
+    // Ett hämtat id är inga uppgifter om en fil.
+    const omFiler = api.anropen.filter(({ namn }) => namn !== "files.generateIds");
+    const begarda = omFiler.flatMap(({ adress }) => falten(adress));
     expect(begarda).toContain("id");
     expect(begarda.filter((faltet) => !FALTEN.includes(faltet))).toEqual([]);
   },

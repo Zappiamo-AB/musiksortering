@@ -4,7 +4,6 @@ import { expect, test } from "vitest";
 
 import { skapaTagglasare } from "../../../src/sortering/adaptrar/taggar.ts";
 import { ljudfil, LJUDFORMATEN, type Ljudfilen } from "../../hjalp/ljudfiler.ts";
-import { tystWav } from "../../hjalp/roktest.ts";
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
 const LASTA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
@@ -216,7 +215,7 @@ test.each([
 );
 
 test("en ljudfil utan taggar går att tolka och saknar alla tre fälten", async () => {
-  expect(await lasTaggarna("tyst.wav", tystWav())).toEqual(INGA);
+  expect(await lasTaggarna("tyst.wav", ljudfil("wav"))).toEqual(INGA);
 });
 
 // Signalen avbryter läsningarna som pågår när körningen slutar (T171, R15 punkt 3).
