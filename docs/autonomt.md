@@ -58,7 +58,7 @@ lägger på dem utanför sandlådan.
    - `natverk.vardar`: språkets paketregister. `pypi.org` och `files.pythonhosted.org`
      behövs för arbetssättets prov (`uv run … pytest`). `registry.opentofu.org` och
      `release-assets.githubusercontent.com` behövs för `tofu init` i `make infrakontroll`
-     (R13 punkt 7).
+     (R13 punkt 7). Providern läses ur den delade cachen, se *Installera på datorn*.
    - `nono`: basprofilen för språket. `nono profile list` visar vilka som finns.
 3. **Repo-variabeln `AGENT_APP`** med appens namn, så att agentgranskningen granskar appens
    PR:er (`.github/workflows/agentgranskning.yml`).
@@ -112,6 +112,11 @@ lägger på dem utanför sandlådan.
      kolon får inte stå i en `op://`-plats. Använd därför objektets id, som
      `op item list --vault "<valvet>"` visar.
 
+5. Cachen för OpenTofus providers: kör `make infrakontroll` en gång i en vanlig terminal, och
+   igen när en provider har fått en ny version. Den fyller `~/.cache/opentofu-providers`, som en
+   session bara får läsa. Är cachen tom eller gammal blir `make check` röd i sandlådan (R9
+   punkt 11).
+
 ## Starta en session
 
 Kör alltid skriptet i klonen, aldrig kopian i en worktree:
@@ -122,6 +127,10 @@ Kör alltid skriptet i klonen, aldrig kopian i en worktree:
 
 Det som står efter worktreen skickas vidare till `claude`, till exempel `-p "<uppgiften>"`
 för en körning utan dialog. Modellen är Claude Codes förval. Välj en annan med `--model`.
+
+`node` i terminalen ska ha samma huvudversion som `.nvmrc`. I fish: `nvm use 24` före starten.
+Sessionen får läsa just den installationen och inga andra. Med fel version, eller en Node som
+inte ligger i en egen versionskatalog, startar ingen session (R9 punkt 11).
 
 Från Orca, så att sessionen syns som en terminal i worktreen:
 
