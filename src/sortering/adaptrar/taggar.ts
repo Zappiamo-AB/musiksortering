@@ -85,14 +85,17 @@ const taggarnaUr = ({ format, native }: IAudioMetadata, andelse: string): Taggar
  * Filen i Drive för `@tokenizer/range`. music-metadata kan svälja ett läsfel och svara med det
  * den hann läsa, så källan minns det första felet, läser inget mer och kan kasta det efteråt.
  */
-const skapaKalla = (lasIntervall: LasIntervall, fil: FilAttLasa) => {
+const skapaKalla = (
+  lasFilens: (start: number, slut: number) => Promise<Uint8Array>,
+  fil: FilAttLasa,
+) => {
   let misslyckad: Promise<Uint8Array> | undefined;
 
   const las = (start: number, slut: number): Promise<Uint8Array> => {
     if (misslyckad !== undefined) {
       return misslyckad;
     }
-    const lasningen = lasIntervall(fil.id, start, slut);
+    const lasningen = lasFilens(start, slut);
     lasningen.catch(() => {
       misslyckad ??= lasningen;
     });
@@ -108,7 +111,7 @@ const skapaKalla = (lasIntervall: LasIntervall, fil: FilAttLasa) => {
         contentRange: { firstBytePosition: start, lastBytePosition: slut },
         arrayBuffer: () => las(start, slut),
       }),
-    // Läsningarna avbryts aldrig.
+    // music-metadata avbryter aldrig en läsning. Det gör körningens signal.
     abort: () => undefined,
   };
   const kastaDrivefel = async (): Promise<void> => {
@@ -132,12 +135,12 @@ export const skapaTagglasare = ({
 }: {
   readonly lasIntervall: LasIntervall;
 }): Tagglasare => ({
-  las: async (fil) => {
+  las: async (fil, signal) => {
     // En tom fil har inget byteintervall att läsa.
     if (fil.storlek === 0) {
       return null;
     }
-    const kallan = skapaKalla(lasIntervall, fil);
+    const kallan = skapaKalla((start, slut) => lasIntervall(fil.id, start, slut, signal), fil);
     // Alla fel från tolkningen betyder att filen inte går att tolka, utom felen från Drive.
     const metadata = await tolka(kallan.klient).catch(() => null);
     await kallan.kastaDrivefel();

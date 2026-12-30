@@ -1,11 +1,10 @@
 // Kompositionsroten för jobbet i Cloud Run: node src/ingangar/jobb.ts [--prov]
 // (specs/002-sortering/contracts/jobbet.md). Bara en provkörning läser Drive. Utan --prov kräver
 // jobbet att SORTERING är pa och skriver än så länge bara driftposterna.
-import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
 import { skapaDriveklient, skapaDriveLasbar } from "../sortering/adaptrar/drive.ts";
-import { systemklockan } from "../sortering/adaptrar/klocka.ts";
+import { systemklockan, vanta } from "../sortering/adaptrar/klocka.ts";
 import { skapaKonfigurationslasare } from "../sortering/adaptrar/konfiguration.ts";
 import { skapaDriftlogg, skapaRevisionslogg, type Loggmiljo } from "../sortering/adaptrar/logg.ts";
 import { skapaTagglasare } from "../sortering/adaptrar/taggar.ts";
@@ -38,7 +37,7 @@ const provkorJobbet = async (
     klocka,
     konfiguration: skapaKonfigurationslasare(),
     tagglasare: skapaTagglasare({
-      lasIntervall: (id, start, slut) => drive.lasIntervall(id, start, slut),
+      lasIntervall: (id, start, slut, signal) => drive.lasIntervall(id, start, slut, signal),
     }),
     revisionslogg: skapaRevisionslogg(loggmiljon),
     driftlogg,
@@ -95,7 +94,7 @@ if (import.meta.main) {
       skapaDriveLasbar({
         enhet,
         klient: skapaDriveklient(),
-        vanta: (millisekunder) => setTimeout(millisekunder),
+        vanta,
         driftlogg,
       }),
   });

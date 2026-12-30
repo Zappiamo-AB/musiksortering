@@ -30,15 +30,21 @@ interface Lasuppdrag {
   readonly tidenSlut: number;
 }
 
+interface Lasvillkor {
+  readonly installningar: Installningar;
+  /** Avbryter läsningen. */
+  readonly signal: AbortSignal;
+}
+
 /** Börjar läsa filens taggar, när beslutet beror på dem. */
 const borjaLasa = (
   { klocka, tagglasare }: Lasportar,
   fil: FilIMapp,
-  installningar: Installningar,
+  { installningar, signal }: Lasvillkor,
 ): Promise<LastFil> => {
   const nu = klocka.nu();
   const taggarna = behoverTaggar(fil, installningar, nu)
-    ? tagglasare.las(fil)
+    ? tagglasare.las(fil, signal)
     : Promise.resolve(null);
   const lasningen = taggarna.then((taggar) => ({ fil, nu, taggar }));
   // Felet kastas när filens tur kommer. Kommer den aldrig får felet inte fälla processen.
@@ -49,25 +55,31 @@ const borjaLasa = (
 /**
  * Filerna i ordning med sina taggar, tills de är slut eller tidsbudgeten är det. Högst 16 filer
  * är påbörjade samtidigt, räknat från den som står på tur. Ett fel från Drive kastas när filens tur
- * kommer.
+ * kommer. Läsningarna som pågår när körningen slutar avbryts, så att de inte håller jobbet igång.
  */
 export async function* lasIForvag(
   portarna: Lasportar,
   { filerna, installningar, tidenSlut }: Lasuppdrag,
 ): AsyncGenerator<LastFil, void, undefined> {
+  const avbrytaren = new AbortController();
+  const villkoren = { installningar, signal: avbrytaren.signal };
   let antalPaborjade = 0;
   const paborjade: Promise<LastFil>[] = [];
-  while (portarna.klocka.nu().getTime() < tidenSlut) {
-    const nasta = filerna.slice(
-      antalPaborjade,
-      antalPaborjade + HOGST_SAMTIDIGT - paborjade.length,
-    );
-    paborjade.push(...nasta.map((fil) => borjaLasa(portarna, fil, installningar)));
-    antalPaborjade += nasta.length;
-    const forsta = paborjade.shift();
-    if (forsta === undefined) {
-      return;
+  try {
+    while (portarna.klocka.nu().getTime() < tidenSlut) {
+      const nasta = filerna.slice(
+        antalPaborjade,
+        antalPaborjade + HOGST_SAMTIDIGT - paborjade.length,
+      );
+      paborjade.push(...nasta.map((fil) => borjaLasa(portarna, fil, villkoren)));
+      antalPaborjade += nasta.length;
+      const forsta = paborjade.shift();
+      if (forsta === undefined) {
+        return;
+      }
+      yield await forsta;
     }
-    yield await forsta;
+  } finally {
+    avbrytaren.abort();
   }
 }
