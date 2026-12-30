@@ -11,7 +11,7 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 | `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null` | Läses ur formatets egen tagg, ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
 | `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan. Ett `/` i namnet är en undermapp (FR-003e). Skapas bara genom matchning mot listan efter mappningsreglerna (FR-003e, FR-013) |
 | `Huvudartist` | `namn: string` | Texten före ` feat. ` eller ` ft. ` i det första artistvärdet (R17 punkt 5) |
-| `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, ändelsen med gemener (FR-008a) |
+| `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, utan artist när sökvägen annars blir längre än 140 tecken (FR-008b), ändelsen med gemener (FR-008a) |
 | `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014), där `<artist>` är alla artistvärden med `, ` emellan. Har en nyckel för indexet: texten `<genre>/<artistmapp>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
 | `Skal` | `typ`, `text` | Skälet för `Manuell hantering` eller `Dubbletter`. Typerna och texterna står i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 
