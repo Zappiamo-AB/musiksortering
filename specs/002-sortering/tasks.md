@@ -164,7 +164,7 @@ som laddar upp: den kommer i fas 4.
 
 ### Tester för fasen (skrivs först och ska fallera)
 
-- [ ] T069 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade ljudfiler (tystnad med taggar) för
+- [X] T069 [P] [US1] Hjälpen i `tests/hjalp/`: påhittade ljudfiler (tystnad med taggar) för
       ljudformaten i `spec.md`, avsnittet *Assumptions*, en fil med ID3v1 och ID3v2 som säger olika, och en Drive i
       minnet som uppfyller porten `Drive` i `docs/doman/kontextkarta.md` och kan kasta ett fel
       vid ett valt anrop (R22 punkt 5)
@@ -194,10 +194,10 @@ som laddar upp: den kommer i fas 4.
       `klar` (R16 punkt 5), tidsbudgeten (R15 punkt 3), en annan pågående körning (R15 punkt 4),
       fel från Drive (R16 punkt 6), mappar som saknas eller finns två gånger (R20 punkt 5) och
       slutkoderna i `contracts/jobbet.md:20-25`
-- [ ] T076 [P] [US1] Prov i `tests/unit/sortering/tillampning/` att porten `Drive` och porten
+- [X] T076 [P] [US1] Prov i `tests/unit/sortering/tillampning/` att porten `Drive` och porten
       `DriveLasbar` saknar metoder som raderar, lägger i papperskorgen eller skriver över
       (R16 punkt 3), och att provkörningen bara får `DriveLasbar` (R19 punkt 3)
-- [ ] T077 [P] [US1] Integrationstester i `tests/integration/sortering/`: taggadaptern läser
+- [X] T077 [P] [US1] Integrationstester i `tests/integration/sortering/`: taggadaptern läser
       byteintervall och lämnar bara tre fält ur de påhittade filerna (R17 punkt 1–3, FR-007),
       Drive-adaptern med en falsk klient läser bara fälten i R16 punkt 7, flyttar med ett anrop
       med märkningen och det gamla ändringsdatumet (R16 punkt 1 och 4, FR-005a) och gör om enligt R16 punkt 6, loggadaptern skriver
@@ -256,7 +256,7 @@ som laddar upp: den kommer i fas 4.
       modulen `src/sortering/index.ts`, med `data-model.md` `Korning.id`, `Korning.start`,
       `Korning.prov` och `Korning.tidsbudget` (R15 punkt 3–6, R16 punkt 2, 5 och 6, R19 punkt 3,
       R20 punkt 5) (beror på T086–T088)
-- [ ] T090 [P] [US1] `src/sortering/adaptrar/drive.ts` med båda portarna, som ger
+- [X] T090 [P] [US1] `src/sortering/adaptrar/drive.ts` med båda portarna, som ger
       `data-model.md` `Musikfil.id`, `Musikfil.namn`, `Musikfil.mimeTyp`, `Musikfil.foralder`,
       `Musikfil.md5`, `Musikfil.storlek`, `Musikfil.skapad`, `Musikfil.andrad` och
       `Musikfil.markning` (R16 punkt 1, 3, 4, 6 och 7)
@@ -264,7 +264,7 @@ som laddar upp: den kommer i fas 4.
 - [X] T092 [P] [US1] `src/sortering/adaptrar/logg.ts` (utökar den från T063), `klocka.ts` och
       `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
-- [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
+- [X] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
       (`contracts/jobbet.md:5-25`) (beror på T089–T093). CI-steget som kör containern (T152) får en
       körning som går att göra utan Drive
@@ -288,7 +288,7 @@ som laddar upp: den kommer i fas 4.
       mergen, eftersom CI inte får ändra IAM (R24 punkt 1, 2 och 11). Schemat är pausat i prod (huvudagenten)
 - [X] T101 [US4] Larmpolicyn i `infra/sortering/` i test och prod (R19 punkt 4), med mejlkanalen ur
       miljöhemligheten `LARMKANAL` (R24 punkt 11) (huvudagenten)
-- [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
+- [X] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
 - [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
       resultatet i R15 (huvudagenten)
@@ -311,10 +311,10 @@ som laddar upp: den kommer i fas 4.
       kompletteras i T118 efter nästa provkörning i prod
 - [X] T172 [US2] Ägarens genrer och regler efter den andra provkörningen i prod, i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T170)
-- [ ] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
+- [X] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
       Tester först
-- [ ] T177 [US1] Spärren mot sortering i prod före T104: miljövariabeln `SORTERING` i jobbet och i
+- [X] T177 [US1] Spärren mot sortering i prod före T104: miljövariabeln `SORTERING` i jobbet och i
       `infra/sortering/`, med ett värde i koden som styr både den och `paused` (R15 punkt 10,
       `contracts/jobbet.md`, *Slutkoder*, `contracts/konfiguration.md`, *Miljövariabler på jobbet*).
       CI-steget som kör containern (T152) sätter variabeln. Tester först
