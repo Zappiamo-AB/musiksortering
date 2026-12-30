@@ -60,10 +60,13 @@ export const uint32LE = (tal: number): Buffer => {
   return byten;
 };
 
-// ID3v2.3, och 2.4 när testet begär det: MP3, AAC, AIFF och WAV.
+// ID3v2.3, och 2.2 eller 2.4 när testet begär det: MP3, AAC, AIFF och WAV.
 
-/** Versionerna av ID3v2. I 2.4 har en textram flera värden, och ramens storlek är synksäker. */
-export type Id3version = 3 | 4;
+/**
+ * Versionerna av ID3v2. I 2.2 har ramarna egna namn på tre tecken och ett kortare huvud. I 2.4 har
+ * en textram flera värden, och ramens storlek är synksäker.
+ */
+export type Id3version = 2 | 3 | 4;
 
 const utf16 = (text: string): Buffer =>
   Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(text, "utf16le")]);
@@ -72,20 +75,44 @@ const utf16 = (text: string): Buffer =>
 const synksaker = (tal: number): Buffer =>
   Buffer.from([21, 14, 7, 0].map((bitar) => (tal >> bitar) & 0x7f));
 
-type Rambyggaren = (id: string, ...delar: readonly Buffer[]) => Buffer;
+/** Det som skiljer versionerna åt i en ram. */
+interface Ramformatet {
+  readonly namnen: Faltnamnen;
+  readonly kodadAv: string;
+  readonly kommentar: string;
+  readonly omslag: string;
+  /** Omslagsbildens format, som det skrivs i ramen. */
+  readonly bildformat: string;
+  /** Det som står mellan ramens namn och dess innehåll: storleken, och flaggorna när de finns. */
+  readonly efterNamnet: (storlek: number) => Buffer;
+}
 
-const id3Ramar =
-  (version: Id3version): Rambyggaren =>
-  (id, ...delar) => {
-    const innehall = Buffer.concat(delar);
-    const storleken = version === 4 ? synksaker : uint32BE;
-    return Buffer.concat([
-      Buffer.from(id, "latin1"),
-      storleken(innehall.length),
-      Buffer.alloc(2),
-      innehall,
-    ]);
-  };
+const FYRA_TECKEN = {
+  namnen: { titel: "TIT2", artist: "TPE1", genre: "TCON" },
+  kodadAv: "TENC",
+  kommentar: "COMM",
+  omslag: "APIC",
+  bildformat: "image/png\0",
+} as const;
+
+const RAMFORMATEN: Readonly<Record<Id3version, Ramformatet>> = {
+  2: {
+    namnen: { titel: "TT2", artist: "TP1", genre: "TCO" },
+    kodadAv: "TEN",
+    kommentar: "COM",
+    omslag: "PIC",
+    bildformat: "PNG",
+    efterNamnet: (storlek) => uint32BE(storlek).subarray(1),
+  },
+  3: {
+    ...FYRA_TECKEN,
+    efterNamnet: (storlek) => Buffer.concat([uint32BE(storlek), Buffer.alloc(2)]),
+  },
+  4: {
+    ...FYRA_TECKEN,
+    efterNamnet: (storlek) => Buffer.concat([synksaker(storlek), Buffer.alloc(2)]),
+  },
+};
 
 const UTF16 = Buffer.from([1]);
 const LATIN1 = Buffer.from([0]);
@@ -95,13 +122,23 @@ export const id3v2 = (
   version: Id3version = 3,
   omslagsbyte = OMSLAGSBYTE,
 ): Buffer => {
-  const id3Ram = id3Ramar(version);
+  const { namnen, kodadAv, kommentar, omslag, bildformat, efterNamnet } = RAMFORMATEN[version];
+  const id3Ram = (id: string, ...delar: readonly Buffer[]): Buffer => {
+    const innehall = Buffer.concat(delar);
+    return Buffer.concat([Buffer.from(id, "latin1"), efterNamnet(innehall.length), innehall]);
+  };
   const ramarna = Buffer.concat([
-    ...textfalten(falten, { titel: "TIT2", artist: "TPE1", genre: "TCON" }, [
-      { namn: "TENC", texter: [OVRIGA_FALT.kodadAv] },
-    ]).map(({ namn, texter }) => id3Ram(namn, UTF16, utf16(texter.join("\0")))),
-    id3Ram("COMM", UTF16, Buffer.from("swe", "latin1"), utf16("\0"), utf16(OVRIGA_FALT.kommentar)),
-    id3Ram("APIC", LATIN1, Buffer.from("image/png\0\x03\0", "latin1"), omslaget(omslagsbyte)),
+    ...textfalten(falten, namnen, [{ namn: kodadAv, texter: [OVRIGA_FALT.kodadAv] }]).map(
+      ({ namn, texter }) => id3Ram(namn, UTF16, utf16(texter.join("\0"))),
+    ),
+    id3Ram(
+      kommentar,
+      UTF16,
+      Buffer.from("swe", "latin1"),
+      utf16("\0"),
+      utf16(OVRIGA_FALT.kommentar),
+    ),
+    id3Ram(omslag, LATIN1, Buffer.from(`${bildformat}\x03\0`, "latin1"), omslaget(omslagsbyte)),
   ]);
   return Buffer.concat([
     Buffer.from("ID3", "latin1"),
@@ -195,13 +232,18 @@ export const atom = (namn: string, ...delar: readonly Buffer[]): Buffer => {
   return Buffer.concat([uint32BE(innehall.length + 8), Buffer.from(namn, "latin1"), innehall]);
 };
 
+const ILST_BINART = 0;
 const ILST_TEXT = 1;
 const ILST_PNG = 14;
 
 const ilstVarde = (typ: number, vardet: Buffer): Buffer =>
   atom("data", uint32BE(typ), Buffer.alloc(4), vardet);
 
-export const ilst = (falten: Taggfalten): Buffer => {
+/** Genren som ett nummer i två byte, i atomen `gnre`. */
+const ilstGenrenummer = (nummer: number): Buffer =>
+  atom("gnre", ilstVarde(ILST_BINART, Buffer.from([nummer >> 8, nummer & 0xff])));
+
+export const ilst = (falten: Taggfalten, genrenummer?: number): Buffer => {
   const namnen = { titel: "\u00a9nam", artist: "\u00a9ART", genre: "\u00a9gen" };
   const texterna = textfalten(falten, namnen, [
     { namn: "\u00a9cmt", texter: [OVRIGA_FALT.kommentar] },
@@ -209,5 +251,6 @@ export const ilst = (falten: Taggfalten): Buffer => {
   ]).map(({ namn, texter }) =>
     atom(namn, ...texter.map((text) => ilstVarde(ILST_TEXT, Buffer.from(text, "utf8")))),
   );
-  return atom("ilst", ...texterna, atom("covr", ilstVarde(ILST_PNG, OMSLAG)));
+  const numret = genrenummer === undefined ? [] : [ilstGenrenummer(genrenummer)];
+  return atom("ilst", ...texterna, ...numret, atom("covr", ilstVarde(ILST_PNG, OMSLAG)));
 };

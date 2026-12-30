@@ -19,19 +19,28 @@ const BEHALLARNA: Readonly<Record<Ljudformat, string>> = {
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
 
-test.each(LJUDFORMATEN)("den påhittade filen i %s har taggarna och fler fält", async (format) => {
-  const { common, format: formatet } = await parseBuffer(ljudfil(format, { egen: TAGGARNA }));
+test.each([
+  ...LJUDFORMATEN.map((format) => ({ format, id3version: 3 as const })),
+  { format: "mp3" as const, id3version: 2 as const },
+])(
+  "den påhittade filen i $format har taggarna och fler fält (id3version $id3version)",
+  async (fallet) => {
+    const { format, id3version } = fallet;
+    const filen = ljudfil(format, { id3version, egen: TAGGARNA });
 
-  expect(formatet.container).toBe(BEHALLARNA[format]);
-  expect(common).toMatchObject({
-    genres: [TAGGARNA.genre],
-    artist: TAGGARNA.artist,
-    title: TAGGARNA.titel,
-    comments: [expect.objectContaining({ text: OVRIGA_FALT.kommentar })],
-    picture: [expect.objectContaining({ format: "image/png" })],
-    encodedBy: OVRIGA_FALT.kodadAv,
-  });
-});
+    const { common, format: formatet } = await parseBuffer(filen);
+
+    expect(formatet.container).toBe(BEHALLARNA[format]);
+    expect(common).toMatchObject({
+      genres: [TAGGARNA.genre],
+      artist: TAGGARNA.artist,
+      title: TAGGARNA.titel,
+      comments: [expect.objectContaining({ text: OVRIGA_FALT.kommentar })],
+      picture: [expect.objectContaining({ format: "image/png" })],
+      encodedBy: OVRIGA_FALT.kodadAv,
+    });
+  },
+);
 
 test("en fil kan ha ID3v1 och ID3v2 som säger olika", async () => {
   const filen = ljudfil("mp3", { egen: TAGGARNA, id3v1: { ...TAGGARNA, genre: "Pop" } });
