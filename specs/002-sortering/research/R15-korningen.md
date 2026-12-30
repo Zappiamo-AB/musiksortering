@@ -39,7 +39,8 @@ godkända med planen):
    En manuell körning kan ändå starta medan en schemalagd pågår. Jobbet frågar därför först
    Cloud Run efter andra körningar av samma jobb som pågår (`executions.list`, en körning utan
    `completionTime`), utom den egna (`CLOUD_RUN_EXECUTION`). Finns en avslutas körningen utan
-   att göra något, med en rad i loggen. Går frågan inte att besvara avslutas körningen som ett
+   att göra något, med en rad i loggen. Startar två körningar samtidigt ser båda den andra, och då
+   avstår båda (provat i test 2026-12-30). Filerna tas av nästa körning. Går frågan inte att besvara avslutas körningen som ett
    fel. En provkörning (FR-022) flyttar inget och hoppar över kontrollen.
 5. **Ordning**: filerna i Osorterat behandlas efter `createdTime` och sedan Drives fil-id, båda
    stigande. Indexet över Sorterat (platser och MD5) hålls i minnet och uppdateras efter varje
