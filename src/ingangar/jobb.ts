@@ -1,6 +1,6 @@
 // Kompositionsroten för jobbet i Cloud Run: node src/ingangar/jobb.ts [--prov]
-// (specs/002-sortering/contracts/jobbet.md). Bara en provkörning läser Drive. Utan --prov skriver
-// jobbet än så länge bara driftposterna.
+// (specs/002-sortering/contracts/jobbet.md). Bara en provkörning läser Drive. Utan --prov kräver
+// jobbet att SORTERING är pa och skriver än så länge bara driftposterna.
 import { setTimeout } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -46,6 +46,18 @@ const provkorJobbet = async (
 };
 
 /**
+ * En körning utan --prov. Spärren (R15 punkt 10) stoppar den före allt annat när sorteringen inte är
+ * påslagen i miljön. Bara det exakta värdet pa släpper fram den.
+ */
+const sortera = ({ miljo }: Jobbet, driftlogg: Driftlogg): Slutkod => {
+  if (miljo["SORTERING"] !== "pa") {
+    driftlogg.fel({ fel: "sorteringen är avstängd i miljön, miljövariabeln SORTERING är inte pa" });
+    return 1;
+  }
+  return 0;
+};
+
+/**
  * Kör jobbet och svarar med slutkoden. Ett okänt argument ger ett fel före den första posten, så
  * att ett felskrivet --prov inte blir en vanlig körning.
  */
@@ -64,7 +76,9 @@ export const korJobbet = async (jobbet: Jobbet): Promise<Slutkod> => {
   const driftlogg = skapaDriftlogg(loggmiljon);
 
   driftlogg.start();
-  const slutkod = argumenten.prov ? await provkorJobbet(jobbet, loggmiljon, driftlogg) : 0;
+  const slutkod = argumenten.prov
+    ? await provkorJobbet(jobbet, loggmiljon, driftlogg)
+    : sortera(jobbet, driftlogg);
   driftlogg.slut(slutkod);
   return slutkod;
 };
