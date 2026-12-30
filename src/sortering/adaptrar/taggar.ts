@@ -9,7 +9,7 @@ import { gallandeTaggar, type Taggar, type TaggarPerTyp, type Taggtyp } from "..
 import type { FilAttLasa, LasIntervall, Tagglasare } from "../tillampning/portar.ts";
 
 /** Minsta läsningen i byte. Varje anrop till Drive kostar mer än de extra byten. */
-const MINSTA_LASNING = 64 * 1024;
+const MINSTA_LASNING = 512 * 1024;
 
 interface Ljudformatet {
   /** Behållaren som music-metadata läser ut. */
@@ -121,6 +121,8 @@ const tolka = async (klient: IRangeRequestClient): Promise<IAudioMetadata> =>
   parseFromTokenizer(await tokenizer(klient, { minimumChunkSize: MINSTA_LASNING }), {
     duration: false,
     skipCovers: true,
+    // ID3v1 i filens slut läses bara när inga andra taggar har hittats (R17).
+    skipPostHeaders: true,
     // Förvalet delar artisten på `/` i ID3v2.3.
     id3v23Separator: "",
   });

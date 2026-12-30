@@ -1,11 +1,12 @@
 // Provkörningen (FR-022, R19 punkt 3 i specs/002-sortering): genomgången och besluten för filerna
 // i Osorterat, utan att något ändras i Drive. Den får bara porten som läser.
-import { behoverTaggar, besluta } from "../doman/beslut.ts";
+import { besluta } from "../doman/beslut.ts";
 import { kontrolleraKonfigurationen, type Konfiguration } from "../doman/konfiguration.ts";
 import { iOrdning } from "../doman/ordning.ts";
-import { uppdateraIndex, type Index } from "../doman/platsindex.ts";
+import { uppdateraIndex } from "../doman/platsindex.ts";
 import { sammanstall } from "../doman/sammanstallning.ts";
-import { gaIgenom, type FilIMapp } from "./genomgang.ts";
+import { gaIgenom } from "./genomgang.ts";
+import { lasIForvag } from "./lasningen.ts";
 import {
   Drivefel,
   Korningsfel,
@@ -59,41 +60,26 @@ const lasKonfigurationen = async (lasaren: Konfigurationslasare): Promise<Konfig
   return svaret.konfiguration;
 };
 
-/** Beslutet för filen. Taggarna läses bara när beslutet beror på dem. */
-const avgor = async (
-  { klocka, tagglasare }: Provkorningsportar,
-  underlaget: {
-    readonly fil: FilIMapp;
-    readonly index: Index;
-    readonly konfiguration: Konfiguration;
-  },
-): Promise<AvgjordFil> => {
-  const { fil, konfiguration } = underlaget;
-  const nu = klocka.nu();
-  const taggar = behoverTaggar(fil, konfiguration.installningar, nu)
-    ? await tagglasare.las(fil)
-    : null;
-  return { fil, taggar, beslut: besluta({ ...underlaget, taggar, nu }) };
-};
-
 /** Går igenom enheten och avgör filerna i ordning, tills de är slut eller tidsbudgeten är det. */
 const behandlaFilerna = async (
   portarna: Provkorningsportar,
   { start, konfiguration }: { readonly start: Date; readonly konfiguration: Konfiguration },
   framsteg: Framsteg,
 ): Promise<void> => {
-  const { enhet, drive, klocka, revisionslogg } = portarna;
+  const { enhet, drive, revisionslogg } = portarna;
   const { mappar, tidsbudgetMinuter } = konfiguration.installningar;
   const tidenSlut = start.getTime() + tidsbudgetMinuter * MS_PER_MINUT;
 
   const genomgangen = gaIgenom({ id: enhet, innehall: await drive.lista() }, mappar);
   framsteg.kvar = genomgangen.osorterat.length;
   let index = genomgangen.index;
-  for (const fil of iOrdning(genomgangen.osorterat)) {
-    if (klocka.nu().getTime() >= tidenSlut) {
-      return;
-    }
-    const avgjord = await avgor(portarna, { fil, index, konfiguration });
+  const lasningen = lasIForvag(portarna, {
+    filerna: iOrdning(genomgangen.osorterat),
+    installningar: konfiguration.installningar,
+    tidenSlut,
+  });
+  for await (const { fil, taggar, nu } of lasningen) {
+    const avgjord = { fil, taggar, beslut: besluta({ fil, taggar, index, konfiguration, nu }) };
     const raden = paborjadRad(avgjord, mappar);
     if (raden !== null) {
       revisionslogg.rad(raden);
