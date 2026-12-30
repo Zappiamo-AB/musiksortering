@@ -300,6 +300,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Artisten och titeln | Ur taggarna. Saknas någon går låten till `Manuell hantering` |
   | Genretaggen i filen | Ändras inte |
   | Tomma genremappar | Ligger kvar i Osorterat |
+  | En låt som redan har sorterats fel | Läggs tillbaka i en genremapp i Osorterat och sorteras om dit |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -338,7 +339,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   `Manuell hantering` med skälet "inte ett ljudformat".
 - **FR-003d**: Tjänsten MUST aldrig flytta eller byta namn på en fil som ligger i Sorterat.
   En fil i Sorterat vars plats inte stämmer med taggarna MUST tas upp i sammanställningen
-  för körningen (FR-023).
+  för körningen (FR-023). En fil som ligger kvar där tjänsten lade den räknas inte som fel, eftersom
+  en genremapp kan ha avgjort genren (FR-013a, R21 punkt 1).
 - **FR-004**: Tjänsten MUST aldrig radera eller skriva över en fil (princip VIII).
 - **FR-004a**: När en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`
   MUST filen få nästa lediga löpnummer före ändelsen (`natt (2).mp3`, `natt (3).mp3`), och
@@ -391,7 +393,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   Osorterat med samma namn som en genre i genrelistan, jämfört som i FR-003e. Har genren en undermapp
   gäller hela namnet: `Osorterat/Övriga genrer/Punk/`. Alla mappar inne i genremappen följer den.
   Mappningsreglerna gäller inte mappnamn. Övriga krav gäller som för andra filer, och genretaggen
-  ändras inte (ägarens beslut 2026-12-30, #117).
+  ändras inte och skrivs inte heller när den saknas (ägarens beslut 2026-12-30, #117).
 - **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
   huvudartistens mapp och behålla hela artistfältet i filnamnet, utom när sökvägen eller
   filnamnet blir för långt (FR-008b). "&" är inte en avgränsare: "Ture
@@ -406,7 +408,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 **Taggar från extern källa (US3)**
 
 - **FR-017**: När genre, artist eller titel saknas MUST tjänsten slå upp filen i en extern
-  musikdatabas och skriva de taggar som saknades till filen innan den sorteras. Tjänsten MUST
+  musikdatabas och skriva de taggar som saknades till filen innan den sorteras. I en genremapp i
+  Osorterat slås genren varken upp eller skrivs, eftersom mappen avgör den (FR-013a). Tjänsten MUST
   skicka så lite som möjligt om filen till databasen, helst inga namn. Källan och den juridiska
   bedömningen avgörs i [R14](./research/R14-extern-kalla-for-taggar.md) innan US3 byggs, och
   texten till DJ:arna (`docs/information-till-djs.md`) uppdateras innan US3 driftsätts.
@@ -452,7 +455,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   ett innehåll (MD5) och taggar.
 - **Taggar**: genre, artist och titel som avgör sorteringen. Övriga taggar (cue points med
   mera) läses inte och lämnas orörda.
-- **Sorteringsplats**: platsen som taggarna ger, `<genre>/<artist>/<artist> - <titel>`.
+- **Sorteringsplats**: platsen som taggarna och en genremapp i Osorterat ger (FR-013a), `<genre>/<artist>/<artist> - <titel>`.
 - **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning, i
   `config/sortering/genrer.json`.
 - **Mappningsregel**: data som säger att en variant av en genre eller artist ska ge en

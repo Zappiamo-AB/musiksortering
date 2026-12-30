@@ -466,7 +466,7 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
       `research/R14-extern-kalla-for-taggar.md` (FR-017) (huvudagenten)
 - [ ] T130 [US3] Biblioteket för att skriva taggar valt och motiverat som nytt beroende
       (constitution III, R21 punkt 4) (huvudagenten)
-- [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md:105-133`, FR-017–FR-021
+- [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md`, *User Story 3*, FR-017–FR-021
       och `quickstart.md` avsnitt 4, med kontexten `taggning` (`docs/doman/kontextkarta.md`), och
       `/speckit-analyze` körd (huvudagenten)
 - [ ] T132 [US3] `docs/information-till-djs.md` uppdaterad innan US3 driftsätts (FR-017)
