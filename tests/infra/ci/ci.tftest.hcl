@@ -1,6 +1,7 @@
 # Identiteten för CI-driftsättningen och registret i rotmodulen infra/ci/ (T146, R15 punkt 2–5, 7
-# och 10 i 001-arbetssatt, och T061, R24 punkt 1, 2 och 7 i 002-sortering). R15 nedan är den i
-# 001-arbetssatt.
+# och 10 i 001-arbetssatt, och T061, R24 punkt 1, 2 och 7 i 002-sortering), och det som schemat,
+# revisionsloggen och larmet behöver (T080 och T081, R24 punkt 11 och 13 och R19 punkt 1 och 4 i
+# 002-sortering). R15 nedan är den i 001-arbetssatt, om inget annat sägs.
 #
 # Körs från repots rot med
 #   tofu -chdir=infra/ci test -test-directory=../../tests/infra/ci
@@ -17,8 +18,8 @@
 # `resource.type == "<typ>"` och `resource.name.startsWith("<början>")` förenade med `||`, och
 # delarna prövas mot påhittade resursnamn i Cloud Storage.
 #
-# Att kontot bara har rollerna i R15 punkt 7 och R24 punkt 2 prövas i tests/unit/test_infra_ci.py, eftersom ett
-# prov här bara ser de resurser det nämner.
+# Att modulen bara har rollerna i R15 punkt 7 och R24 punkt 2 och 11 prövas i
+# tests/unit/test_infra_ci.py, eftersom ett prov här bara ser de resurser det nämner.
 
 mock_provider "google" {
   mock_resource "google_service_account" {
@@ -42,6 +43,32 @@ mock_provider "google" {
       id   = "projects/exempel-test/locations/europe-north2/repositories/sortering"
     }
   }
+
+  # Mejlkanalen finns bara i test och revisionsbucketen bara i prod.
+  mock_resource "google_monitoring_notification_channel" {
+    defaults = {
+      name = "projects/exempel-test/notificationChannels/1234567890"
+      id   = "projects/exempel-test/notificationChannels/1234567890"
+    }
+  }
+
+  mock_resource "google_logging_project_bucket_config" {
+    defaults = {
+      name = "projects/exempel-prod/locations/europe-north2/buckets/revision"
+      id   = "projects/exempel-prod/locations/europe-north2/buckets/revision"
+    }
+  }
+}
+
+# Schemats konto finns bara i prod.
+override_resource {
+  target = google_service_account.schema
+  values = {
+    email  = "sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    member = "serviceAccount:sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    name   = "projects/exempel-prod/serviceAccounts/sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    id     = "projects/exempel-prod/serviceAccounts/sortering-schema@exempel-prod.iam.gserviceaccount.com"
+  }
 }
 
 variables {
@@ -50,6 +77,7 @@ variables {
   organisationens_id = "111111"
   repots_id          = "222222"
   state_bucket       = "exempel-test-tfstate"
+  larmadress         = "larm@example.com"
 
   # En likhet i villkoret: typen (assertion eller attribute), namnet och värdet.
   klausul = "(assertion|attribute)\\.([a-z_]+)\\s*==\\s*[\"']([^\"']*)[\"']"
@@ -138,15 +166,16 @@ variables {
   }
 }
 
-run "api_erna_for_inloggningen_jobbet_och_registret_ar_paslagna_och_stangs_inte_av" {
+run "api_erna_i_test_ar_paslagna_med_monitoring_och_stangs_inte_av" {
   assert {
     condition = toset(keys(google_project_service.api)) == toset([
       "sts.googleapis.com",
       "iamcredentials.googleapis.com",
       "run.googleapis.com",
       "artifactregistry.googleapis.com",
+      "monitoring.googleapis.com",
     ])
-    error_message = "Modulen ska slå på sts, iamcredentials, run och artifactregistry, och bara dem (R15 punkt 3, R24 punkt 1)."
+    error_message = "Modulen ska i test slå på sts, iamcredentials, run, artifactregistry och monitoring, och bara dem (R15 punkt 3, R24 punkt 1 och 11)."
   }
 
   assert {
@@ -161,6 +190,33 @@ run "api_erna_for_inloggningen_jobbet_och_registret_ar_paslagna_och_stangs_inte_
       for tjanst in google_project_service.api : tjanst.disable_on_destroy == false
     ])
     error_message = "Inget API ska stängas av vid tofu destroy (R15 punkt 3, R14 punkt 1, R24 punkt 1)."
+  }
+}
+
+run "api_erna_i_prod_ar_paslagna_med_cloudscheduler_och_stangs_inte_av" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition = toset(keys(google_project_service.api)) == toset([
+      "sts.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "run.googleapis.com",
+      "artifactregistry.googleapis.com",
+      "cloudscheduler.googleapis.com",
+    ])
+    error_message = "Modulen ska i prod slå på sts, iamcredentials, run, artifactregistry och cloudscheduler, och bara dem (R15 punkt 3, R24 punkt 1 och 11)."
+  }
+
+  assert {
+    condition = alltrue([
+      for namn, tjanst in google_project_service.api :
+      tjanst.service == namn && tjanst.project == "exempel-prod" && tjanst.disable_on_destroy == false
+    ])
+    error_message = "Varje API ska slås på med sitt eget namn i prod-projektet och inte stängas av vid tofu destroy (R15 punkt 3, R24 punkt 1)."
   }
 }
 
@@ -313,8 +369,9 @@ run "kontot_far_rollerna_pa_projektet_i_test" {
       "roles/serviceusage.serviceUsageConsumer",
       "roles/run.developer",
       "roles/logging.viewer",
+      "roles/monitoring.alertPolicyEditor",
     ])
-    error_message = "Kontot ska i test ha serviceAccountViewer, serviceUsageConsumer, run.developer och logging.viewer på projektet, och bara dem (R15 punkt 7, R24 punkt 2)."
+    error_message = "Kontot ska i test ha serviceAccountViewer, serviceUsageConsumer, run.developer, logging.viewer och monitoring.alertPolicyEditor på projektet, och bara dem (R15 punkt 7, R24 punkt 2 och 11)."
   }
 
   assert {
@@ -341,8 +398,10 @@ run "kontot_far_rollerna_pa_projektet_i_prod" {
       "roles/iam.serviceAccountViewer",
       "roles/serviceusage.serviceUsageConsumer",
       "roles/run.developer",
+      "roles/monitoring.alertPolicyEditor",
+      "roles/cloudscheduler.admin",
     ])
-    error_message = "Kontot ska i prod ha serviceAccountViewer, serviceUsageConsumer och run.developer på projektet, och bara dem, alltså inte logging.viewer (R15 punkt 7, R24 punkt 2)."
+    error_message = "Kontot ska i prod ha serviceAccountViewer, serviceUsageConsumer, run.developer, monitoring.alertPolicyEditor och cloudscheduler.admin på projektet, och bara dem, alltså inte logging.viewer eller logging.configWriter (R15 punkt 7, R24 punkt 2 och 11)."
   }
 
   assert {
@@ -566,5 +625,232 @@ run "kontot_far_serviceaccountuser_pa_jobbets_konto" {
   assert {
     condition     = google_service_account_iam_member.jobbets_konto.member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
     error_message = "Rollen på jobbets konto ska ges till kontot sortering-ci (R24 punkt 2)."
+  }
+}
+
+run "jobbets_konto_far_run_viewer_pa_bara_jobbet_i_test" {
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.role == "roles/run.viewer"
+    error_message = "Jobbets konto ska ha roles/run.viewer på jobbet (contracts/jobbet.md, Behörigheter, R24 punkt 11)."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.name == "sortering" && google_cloud_run_v2_job_iam_member.jobbets_lasratt.location == "europe-north2" && google_cloud_run_v2_job_iam_member.jobbets_lasratt.project == "exempel-test"
+    error_message = "Rollen ska ges på bara jobbet sortering i test-projektet (contracts/jobbet.md, Behörigheter)."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.member == "serviceAccount:sortering-jobb@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges till kontot sortering-jobb (contracts/jobbet.md, Behörigheter)."
+  }
+}
+
+run "jobbets_konto_far_run_viewer_pa_bara_jobbet_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.role == "roles/run.viewer"
+    error_message = "Jobbets konto ska ha roles/run.viewer på jobbet (contracts/jobbet.md, Behörigheter, R24 punkt 11)."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.name == "sortering" && google_cloud_run_v2_job_iam_member.jobbets_lasratt.location == "europe-north2" && google_cloud_run_v2_job_iam_member.jobbets_lasratt.project == "exempel-prod"
+    error_message = "Rollen ska ges på bara jobbet sortering i prod-projektet (contracts/jobbet.md, Behörigheter)."
+  }
+
+  assert {
+    condition     = google_cloud_run_v2_job_iam_member.jobbets_lasratt.member == "serviceAccount:sortering-jobb@exempel-prod.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges till kontot sortering-jobb (contracts/jobbet.md, Behörigheter)."
+  }
+}
+
+run "mejlkanalen_i_test_gar_till_larmadressen_och_dess_namn_ar_utdata" {
+  assert {
+    condition     = length(google_monitoring_notification_channel.larm) == 1
+    error_message = "Test ska ha en egen mejlkanal (R19 punkt 4, R24 punkt 11 och 13)."
+  }
+
+  assert {
+    condition     = one(google_monitoring_notification_channel.larm).type == "email" && one(google_monitoring_notification_channel.larm).enabled != false
+    error_message = "Kanalen ska vara en påslagen mejlkanal (R19 punkt 4, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_monitoring_notification_channel.larm).labels["email_address"] == "larm@example.com"
+    error_message = "Kanalen ska skicka till adressen i variabeln larmadress (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_monitoring_notification_channel.larm).project == "exempel-test"
+    error_message = "Kanalen ska ligga i test-projektet (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = output.larmkanal == "projects/exempel-test/notificationChannels/1234567890"
+    error_message = "Utdata larmkanal ska vara kanalens fullständiga namn (R24 punkt 13)."
+  }
+}
+
+run "prod_godtar_en_tom_larmadress_och_har_ingen_mejlkanal_i_modulen" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+    larmadress   = ""
+  }
+
+  assert {
+    condition     = length(google_monitoring_notification_channel.larm) == 0
+    error_message = "Prods mejlkanal ligger i infra/fakturering/, inte här (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = output.larmkanal == null
+    error_message = "Utdata larmkanal ska vara null i prod (R24 punkt 13)."
+  }
+}
+
+run "en_tom_larmadress_underkanns_i_test" {
+  command = plan
+
+  variables {
+    larmadress = ""
+  }
+
+  expect_failures = [var.larmadress]
+}
+
+run "test_har_varken_schemats_konto_revisionsbucket_eller_sink" {
+  assert {
+    condition     = length(google_service_account.schema) == 0
+    error_message = "Kontot sortering-schema ska bara finnas i prod (R15 punkt 7 i 002-sortering, R24 punkt 11)."
+  }
+
+  assert {
+    condition     = length(google_cloud_run_v2_job_iam_member.schemats_start) == 0 && length(google_service_account_iam_member.schemats_konto) == 0
+    error_message = "Rollerna för schemats konto ska bara finnas i prod (R24 punkt 11 och 13)."
+  }
+
+  assert {
+    condition     = length(google_logging_project_bucket_config.revision) == 0
+    error_message = "Revisionsbucketen ska bara finnas i prod (R24 punkt 11 och 13)."
+  }
+
+  assert {
+    condition     = length(google_logging_project_sink.revision) == 0
+    error_message = "Sinken ska bara finnas i prod (R19 punkt 1, R24 punkt 11 och 13)."
+  }
+}
+
+run "schemats_konto_i_prod_far_starta_bara_jobbet" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = one(google_service_account.schema).account_id == "sortering-schema" && one(google_service_account.schema).project == "exempel-prod"
+    error_message = "Prod ska ha kontot sortering-schema (R15 punkt 7 i 002-sortering, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_cloud_run_v2_job_iam_member.schemats_start).role == "roles/run.invoker"
+    error_message = "Schemats konto ska ha roles/run.invoker (R15 punkt 7 i 002-sortering)."
+  }
+
+  assert {
+    condition     = one(google_cloud_run_v2_job_iam_member.schemats_start).name == "sortering" && one(google_cloud_run_v2_job_iam_member.schemats_start).location == "europe-north2" && one(google_cloud_run_v2_job_iam_member.schemats_start).project == "exempel-prod"
+    error_message = "Rollen ska ges på bara jobbet sortering i prod-projektet (R15 punkt 7 i 002-sortering)."
+  }
+
+  assert {
+    condition     = one(google_cloud_run_v2_job_iam_member.schemats_start).member == "serviceAccount:sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges till kontot sortering-schema (R15 punkt 7 i 002-sortering, R24 punkt 13)."
+  }
+}
+
+# Den som knyter kontot till schemat behöver iam.serviceAccounts.actAs (R24, Underlag). Adressen
+# till sortering-ci är mockad och därför densamma i båda miljöerna.
+run "kontot_far_serviceaccountuser_pa_schemats_konto_i_prod" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = one(google_service_account_iam_member.schemats_konto).role == "roles/iam.serviceAccountUser"
+    error_message = "Kontot ska ha roles/iam.serviceAccountUser på schemats konto (R24 punkt 11 och 13)."
+  }
+
+  assert {
+    condition     = one(google_service_account_iam_member.schemats_konto).service_account_id == "projects/exempel-prod/serviceAccounts/sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    error_message = "Rollen ska ges på bara kontot sortering-schema (R24 punkt 11 och 13)."
+  }
+
+  assert {
+    condition     = one(google_service_account_iam_member.schemats_konto).member == "serviceAccount:sortering-ci@exempel-test.iam.gserviceaccount.com"
+    error_message = "Rollen på schemats konto ska ges till kontot sortering-ci (R24 punkt 11 och 13)."
+  }
+}
+
+run "revisionsbucketen_i_prod_sparar_i_396_dagar_i_europe_north2" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = one(google_logging_project_bucket_config.revision).bucket_id == "revision" && one(google_logging_project_bucket_config.revision).project == "exempel-prod"
+    error_message = "Prod ska ha revisionsbucketen revision (R19 punkt 1, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_bucket_config.revision).location == "europe-north2"
+    error_message = "Revisionsbucketen ska ligga i europe-north2 (FR-012, R19 punkt 1)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_bucket_config.revision).retention_days == 396
+    error_message = "Revisionsbucketen ska spara posterna i 396 dagar (FR-012, R19 punkt 1)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_bucket_config.revision).locked != true
+    error_message = "Revisionsbucketen ska inte vara låst (R24 punkt 13)."
+  }
+}
+
+run "sinken_i_prod_skickar_alla_revisionsposter_till_bucketen" {
+  variables {
+    projekt      = "exempel-prod"
+    miljo        = "prod"
+    state_bucket = "exempel-prod-tfstate"
+  }
+
+  assert {
+    condition     = one(google_logging_project_sink.revision).name == "revision" && one(google_logging_project_sink.revision).project == "exempel-prod"
+    error_message = "Prod ska ha sinken revision (R19 punkt 1, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_sink.revision).destination == "logging.googleapis.com/projects/exempel-prod/locations/europe-north2/buckets/revision"
+    error_message = "Sinken ska skicka till revisionsbucketen (R19 punkt 1, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_sink.revision).filter == "jsonPayload.logg=\"revision\""
+    error_message = "Sinken ska ha filtret jsonPayload.logg=\"revision\" (R19 punkt 1, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_logging_project_sink.revision).disabled != true && length(one(google_logging_project_sink.revision).exclusions) == 0
+    error_message = "Sinken ska vara påslagen och inte undanta några poster (FR-012, R19 punkt 1)."
   }
 }

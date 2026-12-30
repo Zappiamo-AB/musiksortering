@@ -54,6 +54,7 @@ def _hemligheterna(miljon: str) -> dict[str, str]:
         "GCP_PROJEKT": f"pahittat-projekt-{miljon}",
         "GCP_STATE_BUCKET": f"pahittad-bucket-{miljon}",
         "DELAD_ENHET": f"pahittad-enhet-{miljon}",
+        "LARMKANAL": f"pahittad-larmkanal-{miljon}",
     }
 
 
@@ -222,6 +223,14 @@ def test_opentofu_far_containern_med_digest_och_miljons_varden(miljon: str, tmp_
     assert variablerna.get("projekt") == f"pahittat-projekt-{miljon}"
     assert variablerna.get("delad_enhet") == f"pahittad-enhet-{miljon}"
     assert variablerna.get("container") in med_digest, variablerna
+
+
+# Schemat finns bara i prod, och larmet går till miljöns mejlkanal (T080, T081, R24 punkt 13).
+@pytest.mark.parametrize("miljon", ["test", "prod"])
+def test_opentofu_far_miljon_och_larmkanalen(miljon: str, tmp_path: Path) -> None:
+    variablerna = _planens_variabler(_driftsatt(_arbetsflodet(tmp_path), miljon))
+    assert variablerna.get("miljo") == miljon
+    assert variablerna.get("larmkanal") == f"pahittad-larmkanal-{miljon}"
 
 
 @pytest.mark.parametrize("miljon", ["test", "prod"])
