@@ -213,10 +213,43 @@ test("artisten saknas när alla artistvärden är tomma", () => {
   expect(beslutetMedArtisterna("", "  ")).toEqual(manuell("saknas", "artist saknades"));
 });
 
-test("titeln räknas som saknad när artisterna är så många att den inte ryms", () => {
+test("artisterna utelämnas ur filnamnet när de är så många att sökvägen blir för lång", () => {
   const artister = Array.from({ length: 30 }, (_, nummer) => `Artist ${nummer.toString()}`);
 
-  expect(beslutetMedArtisterna(...artister)).toEqual(manuell("saknas", "titel saknades"));
+  expect(beslutetMedArtisterna(...artister)).toMatchObject({
+    typ: "flytta",
+    plats: { artistmapp: "Artist 0", filnamn: { namn: "Natt.mp3" } },
+  });
+});
+
+// Sökvägen är högst 140 tecken från och med Sorterat/ (FR-008b).
+test("titeln räknas som saknad när artistmappen fyller sökvägen", () => {
+  const taggar = taggarna({ artister: ["a".repeat(120)] });
+
+  expect(beslutet({ taggar })).toEqual(manuell("saknas", "titel saknades"));
+});
+
+test.each([
+  {
+    fall: "titlarna är lika fram till kortningen",
+    taggar: { titel: `${"a".repeat(109)} dag` },
+    nyckel: `House/Ture Turbot/${"a".repeat(109)}.mp3`,
+  },
+  {
+    fall: "bara de utelämnade artisterna skiljer",
+    taggar: { artister: ["Ture Turbot", "Stig Spigg"], titel: "a".repeat(100) },
+    nyckel: `House/Ture Turbot/${"a".repeat(100)}.mp3`,
+  },
+])("två låtar med för långa sökvägar krockar när $fall", ({ taggar, nyckel }) => {
+  const index = skapaIndex({
+    platser: [{ nyckel, filId: "fil-sorterad" }],
+    manuell: [],
+    dubbletter: [],
+  });
+
+  expect(beslutet({ index, taggar: taggarna(taggar) })).toEqual(
+    manuell("krock", `krock med ${nyckel}`),
+  );
 });
 
 test("en genre utanför listan ger skälet med genretaggen", () => {
