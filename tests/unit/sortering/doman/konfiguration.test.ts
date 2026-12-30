@@ -53,12 +53,48 @@ test("en genre som står två gånger efter normaliseringen underkänns", () => 
   expect(medGenrer({ genrer: ["House", "house"], regler: [] })).toEqual(ettFelOm("house"));
 });
 
-test.each(["Drum/Bass", ".Pop", "Pop.", "-Pop", " Pop"])(
+test.each(["Drum:Bass", ".Pop", "Pop.", "-Pop", " Pop"])(
   "genren '%s', som FR-008 skulle ändra, underkänns",
   (genre) => {
     expect(medGenrer({ genrer: [genre], regler: [] })).toEqual(ettFelOm(genre));
   },
 );
+
+const MED_UNDERMAPPAR = ["House", "Folkligt/Polka", "Folkligt/Hambo"];
+
+test("genrer i undermappar godkänns, också flera i samma mapp och som mål för en regel", () => {
+  const regler = [{ tagg: "Mazurka", genre: "Folkligt/Polka" }];
+
+  expect(medGenrer({ genrer: MED_UNDERMAPPAR, regler })).toMatchObject({ giltig: true });
+});
+
+/** Felen när genren läggs till i en lista med giltiga undermappar. */
+const felenMed = (genre: string): readonly string[] => {
+  const svaret = medGenrer({ genrer: [...MED_UNDERMAPPAR, genre], regler: [] });
+  return svaret.giltig ? [] : svaret.fel;
+};
+
+test.each([
+  { fall: "har fler än ett snedstreck", genre: "Övrigt/Gammalt/Vals" },
+  { fall: "har en tom yttre del", genre: "/Vals" },
+  { fall: "har en tom inre del", genre: "Övrigt/" },
+  { fall: "har en yttre del som FR-008 skulle ändra", genre: "Övrigt./Vals" },
+  { fall: "har en inre del som FR-008 skulle ändra", genre: "Övrigt/.Vals" },
+  { fall: "har ett blanksteg efter snedstrecket", genre: "Övrigt/ Vals" },
+  { fall: "står två gånger efter normaliseringen", genre: "folkligt/polka" },
+])("bara genren som $fall underkänns: '$genre'", ({ genre }) => {
+  const felen = felenMed(genre);
+
+  expect(felen).not.toEqual([]);
+  expect(felen).toEqual(felen.map(() => expect.stringContaining(genre) as unknown));
+});
+
+test("en genre i en mapp som också är en genre underkänns", () => {
+  const felen = felenMed("House/Vals");
+
+  expect(felen).not.toEqual([]);
+  expect(felen).toEqual(felen.map(() => expect.stringContaining("House") as unknown));
+});
 
 test("en tom genrelista underkänns", () => {
   expect(medGenrer({ genrer: [], regler: [] })).toEqual(ettFelOm("genrer"));

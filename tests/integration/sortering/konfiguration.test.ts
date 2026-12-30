@@ -1,6 +1,7 @@
-// Konfigurationsadaptern läser filerna i config/sortering/ (T077, R20 punkt 1). Innehållet i
-// kontraktet, specs/002-sortering/contracts/konfiguration.md, är det som levereras med US1.
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+// Konfigurationsadaptern läser filerna i config/sortering/ (T077, R20 punkt 1). Inställningarna är
+// de i specs/002-sortering/contracts/konfiguration.md. Genrerna och reglerna är ägarens och ändras
+// utan att testerna gör det (T170).
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { expect, onTestFinished, test } from "vitest";
 
 import { skapaKonfigurationslasare } from "../../../src/sortering/adaptrar/konfiguration.ts";
-import { GENRER, INSTALLNINGAR } from "../../hjalp/sortering.ts";
+import { INSTALLNINGAR } from "../../hjalp/sortering.ts";
 
 const KATALOGEN = fileURLToPath(new URL("../../../config/sortering/", import.meta.url));
 
@@ -22,9 +23,11 @@ const enKatalog = async (filerna: Readonly<Record<string, string>>): Promise<str
   return katalogen;
 };
 
-test("genrerna och inställningarna i config/sortering/ är de i kontraktet", async () => {
+test("genrerna i config/sortering/ läses som de står och inställningarna är de i kontraktet", async () => {
+  const genrer: unknown = JSON.parse(await readFile(join(KATALOGEN, "genrer.json"), "utf8"));
+
   expect(await skapaKonfigurationslasare(KATALOGEN).las()).toEqual({
-    genrer: GENRER,
+    genrer,
     installningar: INSTALLNINGAR,
   });
 });

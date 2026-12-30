@@ -18,10 +18,14 @@ export const OVRIGA_FALT = {
 } as const;
 
 /** En png-signatur följd av nollor. Den räcker för att läsas som en omslagsbild. */
-const OMSLAG = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  Buffer.alloc(200),
-]);
+const omslaget = (nollor: number): Buffer =>
+  Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(nollor),
+  ]);
+
+const OMSLAGSBYTE = 200;
+const OMSLAG = omslaget(OMSLAGSBYTE);
 
 type Faltnamnen = Readonly<Record<keyof Taggfalten, string>>;
 
@@ -86,14 +90,18 @@ const id3Ramar =
 const UTF16 = Buffer.from([1]);
 const LATIN1 = Buffer.from([0]);
 
-export const id3v2 = (falten: Taggfalten, version: Id3version = 3): Buffer => {
+export const id3v2 = (
+  falten: Taggfalten,
+  version: Id3version = 3,
+  omslagsbyte = OMSLAGSBYTE,
+): Buffer => {
   const id3Ram = id3Ramar(version);
   const ramarna = Buffer.concat([
     ...textfalten(falten, { titel: "TIT2", artist: "TPE1", genre: "TCON" }, [
       { namn: "TENC", texter: [OVRIGA_FALT.kodadAv] },
     ]).map(({ namn, texter }) => id3Ram(namn, UTF16, utf16(texter.join("\0")))),
     id3Ram("COMM", UTF16, Buffer.from("swe", "latin1"), utf16("\0"), utf16(OVRIGA_FALT.kommentar)),
-    id3Ram("APIC", LATIN1, Buffer.from("image/png\0\x03\0", "latin1"), OMSLAG),
+    id3Ram("APIC", LATIN1, Buffer.from("image/png\0\x03\0", "latin1"), omslaget(omslagsbyte)),
   ]);
   return Buffer.concat([
     Buffer.from("ID3", "latin1"),

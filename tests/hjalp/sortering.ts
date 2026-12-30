@@ -8,7 +8,7 @@ import type { Taggar } from "../../src/sortering/doman/taggar.ts";
 /** Körningens tid i enhetstesterna. */
 export const NU = new Date("2027-01-10T08:00:00Z");
 
-/** Innehållet i `genrer.json` när US1 levereras: de fem genrerna och inga regler. */
+/** En genrelista för enhetstesterna, utan regler. Ägarens lista står i `config/sortering/`. */
 export const GENRER = { genrer: ["House", "Lounge", "Pop", "EDM", "Disco"], regler: [] };
 
 /** Innehållet i `installningar.json` i contracts/konfiguration.md. */

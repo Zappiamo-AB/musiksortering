@@ -83,15 +83,14 @@ const felVidAndraFilen = (felet: Error): Forutsattningar => ({
   },
 });
 
-test("raderna före ett fel från Drive finns kvar och inga fler filer tas", async () => {
+test("raderna före ett fel från Drive finns kvar och inga fler filer får beslut", async () => {
   const anropet = { anrop: "files.get", status: 404 };
 
   const korningen = await korProvkorningen(felVidAndraFilen(new Drivefel(anropet)));
 
   kontrolleraAvbruten(korningen, anropet);
   expect(korningen.rader.map(({ filId }) => filId)).toEqual(["a"]);
-  expect(korningen.lasta).toEqual(["a", "b"]);
-  expect(korningen.sammanstallningar).toEqual([expect.objectContaining({ flyttade: 1 })]);
+  expect(korningen.sammanstallningar).toEqual([expect.objectContaining({ flyttade: 1, kvar: 2 })]);
 });
 
 test("en avbruten körning har filerna till Manuell hantering som den hann med", async () => {

@@ -27,6 +27,8 @@ export interface Ljudfilen {
   readonly egen?: Taggfalten;
   /** Versionen av ID3v2 i MP3. Utelämnad är den 2.3. */
   readonly id3version?: Id3version;
+  /** Ungefär hur många byte omslagsbilden i ID3v2 tar i MP3. Utelämnad är den liten. */
+  readonly omslagsbyte?: number;
   /** ID3v1 sist i filen. */
   readonly id3v1?: Taggfalten;
   /** RIFF INFO. Finns bara i WAV. */
@@ -56,9 +58,9 @@ const uint16LE = (tal: number): Buffer => Buffer.from([tal & 0xff, tal >> 8]);
 /** MPEG 1 Layer III, 128 kbit/s, 44,1 kHz och en kanal. En ram är 417 byte. */
 const MP3_RAM = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0xc4]), Buffer.alloc(413)]);
 
-const mp3: Byggaren = ({ egen, id3version }, ljudbyte) =>
+const mp3: Byggaren = ({ egen, id3version, omslagsbyte }, ljudbyte) =>
   Buffer.concat([
-    omDenFinns(egen, (falten) => id3v2(falten, id3version)),
+    omDenFinns(egen, (falten) => id3v2(falten, id3version, omslagsbyte)),
     upprepad(MP3_RAM, ljudbyte),
   ]);
 

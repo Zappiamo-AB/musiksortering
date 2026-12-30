@@ -12,13 +12,10 @@ import {
   StalldKlocka,
 } from "../../../hjalp/provkorning.ts";
 import { taggarna } from "../../../hjalp/sortering.ts";
+import { StyrdLasare, tillsDetArLugnt } from "../../../hjalp/styrdLasare.ts";
 
 const PLATSENS_NAMN = "Ture Turbot - Natt i Linköping.mp3";
 const TVA_MINUTER_SEDAN = new Date("2027-01-10T07:58:00Z");
-
-/** Egna titlar, så att filerna inte krockar med varandra. */
-const egnaTitlar = (...idn: readonly string[]) =>
-  Object.fromEntries(idn.map((id) => [id, taggarna({ titel: id })]));
 
 test("en fil som skulle flyttas får en rad med platsen och taggarna som de stod i filen", async () => {
   const { slutkod, rader } = await korProvkorningen({
@@ -273,17 +270,17 @@ test("en körning utan filer i Osorterat är klar", async () => {
 
 test("efter tidsbudgeten tas inga nya filer, men filen som pågår avslutas", async () => {
   const klocka = new StalldKlocka();
+  const lasaren = new StyrdLasare();
+  const drive = driveMed(ljudfilen("a"), ljudfilen("b"), ljudfilen("c"));
+  const korningen = korProvkorningen({ drive, tagglasare: lasaren }, klocka);
+  await tillsDetArLugnt();
 
-  const { slutkod, rader, sammanstallningar } = await korProvkorningen(
-    {
-      drive: driveMed(ljudfilen("a"), ljudfilen("b"), ljudfilen("c")),
-      taggar: egnaTitlar("a", "b", "c"),
-      vidLasning: () => {
-        klocka.framMinuter(5);
-      },
-    },
-    klocka,
-  );
+  klocka.framMinuter(5);
+  await lasaren.klar("a");
+  klocka.framMinuter(5);
+  await lasaren.klar("b");
+  await lasaren.resten();
+  const { slutkod, rader, sammanstallningar } = await korningen;
 
   expect(slutkod).toBe(0);
   expect(rader.map(({ filId }) => filId)).toEqual(["a", "b"]);

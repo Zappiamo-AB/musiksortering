@@ -83,7 +83,9 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
   `getHeadInfo` ger filens storlek.
 - Biblioteket behövde 1,5–33 kB av en fil på 20 MB, utom i Ogg där det blev ungefär 1,2 MB. Det
   mättes utan någon minsta läsning. Adaptern läser minst 512 KiB per anrop, så att de flesta filer
-  klaras med få anrop. Ett anrop tar lika lång tid för 512 KiB som för 64 KiB (R15 punkt 3).
+  klaras med få anrop. Ett anrop tar lika lång tid för 512 KiB som för 64 KiB (R15 punkt 3). ID3v1 i
+  filens slut läses bara när inga andra taggar har hittats (`skipPostHeaders`), som i punkt 2. En
+  MP3 med ett vanligt omslag går då från 5 anrop till 2.
 - Biblioteket delar som förval artisten på `/` i ID3v2.3. Adaptern stänger av det med
   `id3v23Separator: ""`.
 - Biblioteket kan svälja ett läsfel och svara med det det hann läsa (sett i M4A). Adaptern minns
