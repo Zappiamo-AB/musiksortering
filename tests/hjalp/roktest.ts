@@ -28,11 +28,13 @@ const ARTISTMAPPEN = `${SORTERAT}/${GENREN}/${ARTISTEN}`;
 const KANDA_MAPPAR = [ARTISTMAPPEN, OSORTERAT, "Manuell hantering", "Dubbletter"];
 /** Filen är så gammal att jobbet tar den direkt (FR-002a). */
 const FILENS_ALDER_MS = 600_000;
+/** Från uppladdningen till den första körningen, så att filen hinner synas i Drives listning (R16). */
+const FORE_FORSTA_KORNINGEN_MS = 60_000;
 const HOGST_ANTAL_KORNINGAR = 3;
 const MELLAN_KORNINGARNA_MS = 30_000;
 /** Så mycket av väntan ska återstå när en ny körning startar. */
 const KORNINGEN_BEHOVER_MS = 80_000;
-/** All väntan avbryts då, räknat från testets start. */
+/** All väntan avbryts då, räknat från testets start. Väntan före den första körningen ingår. */
 const VANTAN_SENAST_MS = 270_000;
 
 /** Beviset som blir en publik artefakt. Inga id (R23 punkt 7). */
@@ -150,6 +152,12 @@ const sortera = async (provet: Provet, nummer = 1): Promise<Utfallet> => {
   return sortera(provet, nummer + 1);
 };
 
+/** Väntar efter uppladdningen och kör sedan jobbet. */
+const vantaOchSortera = async (provet: Provet): Promise<Utfallet> => {
+  await provet.uppdraget.molnet.klocka.vanta(FORE_FORSTA_KORNINGEN_MS);
+  return sortera(provet);
+};
+
 /** Ett fel för varje kontroll av filen som inte håller. */
 const avvikelserna = (
   { mapp, md5Stammer, andringsdatumStammer }: Filiakttagelsen,
@@ -215,10 +223,10 @@ const provaPosterna = async (provet: Provet, korningen: Korningen): Promise<Post
   return posterna;
 };
 
-/** Kör jobbet och kontrollerar filen och posterna. De läses bara när körningen lyckades. */
+/** Väntar, kör jobbet och kontrollerar filen och posterna. De läses bara när körningen lyckades. */
 const provaSorteringen = async (provet: Provet): Promise<Iakttagelsen> => {
   const { felen } = provet;
-  const utfallet = await forsok(felen, () => sortera(provet));
+  const utfallet = await forsok(felen, () => vantaOchSortera(provet));
   if (utfallet === undefined) {
     return INGENTING;
   }
@@ -232,7 +240,7 @@ const provaSorteringen = async (provet: Provet): Promise<Iakttagelsen> => {
   return { ...(iakttagen ?? INTE_LAST), ...(posterna ?? INGA_POSTER), jobb: "lyckad" };
 };
 
-/** Lägger filen i Osorterat, låter jobbet sortera den och lägger den till sist i papperskorgen. */
+/** Lägger filen i Osorterat, väntar, låter jobbet sortera den och lägger den till sist i papperskorgen. */
 const provaKedjan = async (uppdraget: Uppdraget, felen: Roktestfel[]): Promise<Iakttagelsen> => {
   const { drive, filnamn } = uppdraget;
   const starten = nuMs(uppdraget);

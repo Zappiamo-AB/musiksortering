@@ -36,6 +36,8 @@ const RADEN_SAKNAS =
  * filen, och när den är flyttad också de tre mapparna i sökvägen.
  */
 const LANGSAM_DRIVE = 14_000;
+/** Väntan mellan uppladdningen och den första körningen (R24 punkt 12). */
+const FORE_FORSTA_KORNINGEN = 60_000;
 
 const molnMed = (egenskaperna: Partial<FalsktMoln>): FalsktMoln =>
   Object.assign(new FalsktMoln(), egenskaperna);
@@ -62,6 +64,25 @@ test("jobbet startas när filen ligger i Osorterat, och filen läggs sedan i pap
   expect(drive.papperskorgen()).toEqual([NY_FIL_ID]);
 });
 
+test.each([
+  { namn: "när Drive svarar direkt", driveTar: 0, starten: 60_000 },
+  {
+    namn: "när uppladdningen är klar efter 42 sekunder",
+    driveTar: LANGSAM_DRIVE,
+    starten: 102_000,
+  },
+])(
+  "den första körningen startar 60 sekunder efter uppladdningen $namn",
+  async ({ driveTar, starten }) => {
+    const moln = new FalsktMoln();
+
+    const resultatet = await kor({ drive: new FalskDrive(), moln, driveTar });
+
+    expect(texterna(resultatet)).toEqual([]);
+    expect(moln.starterna()).toEqual([starten]);
+  },
+);
+
 test("en misslyckad körning underkänner röktestet direkt, och filen läggs ändå i papperskorgen", async () => {
   const drive = new FalskDrive();
 
@@ -71,15 +92,15 @@ test("en misslyckad körning underkänner röktestet direkt, och filen läggs ä
 
   expect(texterna(resultatet)).toEqual([KORNINGEN_LYCKADES_INTE]);
   expect(resultatet.bevis).toEqual(MISSLYCKAD);
-  expect(moln.starterna()).toEqual([0]);
+  expect(moln.starterna()).toEqual([FORE_FORSTA_KORNINGEN]);
   expect(moln.anropen).not.toContain("läs loggen");
   expect(drive.papperskorgen()).toEqual([NY_FIL_ID]);
   forvantaIngetHemligt(resultatet);
 });
 
 test.each([
-  { missar: 1, starterna: [0, 40_000] },
-  { missar: 2, starterna: [0, 40_000, 80_000] },
+  { missar: 1, starterna: [60_000, 100_000] },
+  { missar: 2, starterna: [60_000, 100_000, 140_000] },
 ])(
   "en fil som ligger kvar efter $missar lyckade körningar sorteras av nästa, 30 sekunder senare",
   async ({ missar, starterna }) => {
@@ -130,8 +151,10 @@ test("en fil som har lämnat Osorterat startar inte jobbet igen, fast den ligger
   expect(moln.starterna()).toHaveLength(1);
 });
 
-// Med tre anrop på 14 sekunder före jobbet och ett efter varje körning skulle den tredje körningen
-// starta efter 130 sekunder och två körningar. Väntan tar slut efter 270 sekunder.
+// Den tredje körningen startar 130 sekunder efter testets start, utöver tiden för de två första
+// körningarna: tre anrop på 2 sekunder, väntan på 60 sekunder och sedan två gånger ett anrop på
+// 2 sekunder och en väntan på 30 sekunder. När en körning tar 30 sekunder blir det efter 190 sekunder,
+// och 80 sekunder återstår då av väntan, som tar slut efter 270 sekunder.
 test.each([
   { namn: "80 sekunder återstår av väntan", korningenTar: 30_000, antal: 3 },
   { namn: "mindre än 80 sekunder återstår av väntan", korningenTar: 32_000, antal: 2 },
@@ -141,7 +164,7 @@ test.each([
   await kor({
     drive: new FalskDrive(),
     moln,
-    driveTar: LANGSAM_DRIVE,
+    driveTar: 2_000,
     sorteringen: { missar: 3 },
   });
 
@@ -185,8 +208,9 @@ test.each(OFULLSTANDIGA)(
 
     expect(texterna(resultatet)).toEqual([POSTER_SAKNAS]);
     expect(resultatet.bevis).toEqual({ ...UNDERKANT, driftposter: false });
-    expect(moln.klocka.gangen()).toBeGreaterThan(15_000);
-    expect(moln.klocka.gangen()).toBeLessThanOrEqual(20_000);
+    const vantanPaPosterna = moln.klocka.gangen() - FORE_FORSTA_KORNINGEN;
+    expect(vantanPaPosterna).toBeGreaterThan(15_000);
+    expect(vantanPaPosterna).toBeLessThanOrEqual(20_000);
     expect(drive.papperskorgen()).toEqual([NY_FIL_ID]);
     forvantaIngetHemligt(resultatet);
   },
@@ -218,14 +242,14 @@ const LANGSAMMA: readonly Langsamt[] = [
     driveTar: 0,
     korningenTar: 600_000,
     missar: 0,
-    senast: 60_000,
+    senast: FORE_FORSTA_KORNINGEN + 60_000,
     fel: [INTE_KLAR_I_TID],
     bevis: INTE_KLART,
   },
   {
     namn: "väntan på posterna avbryts 270 sekunder efter testets start när Drive är långsam",
     driveTar: LANGSAM_DRIVE,
-    korningenTar: 58_000,
+    korningenTar: 28_000,
     missar: 1,
     senast: 270_000,
     fel: [POSTER_SAKNAS, RADEN_SAKNAS],
@@ -234,8 +258,8 @@ const LANGSAMMA: readonly Langsamt[] = [
   {
     namn: "läsningen av platsen avbryts 270 sekunder efter testets start när Drive är långsam",
     driveTar: LANGSAM_DRIVE,
-    korningenTar: 30_000,
-    missar: 2,
+    korningenTar: 36_000,
+    missar: 1,
     senast: 270_000,
     fel: [
       'Röktestet fallerade i steget "läsa filens mapp": inget läsbart svar från Drive',
@@ -274,7 +298,7 @@ const ATGARDERNA: readonly Atgarden[] = [
 ];
 
 test.each(ATGARDERNA)(
-  "ett fel från $tjanst i åtgärden $atgard visar bara steget och HTTP-statusen",
+  "ett fel från $tjanst i åtgärden $atgard efter väntan visar bara steget och HTTP-statusen, och filen läggs i papperskorgen",
   async ({ atgard, steg, bevis }) => {
     const drive = new FalskDrive();
     const moln = new FalsktMoln();
@@ -284,6 +308,7 @@ test.each(ATGARDERNA)(
 
     expect(texterna(resultatet)).toEqual([`Röktestet fallerade i steget "${steg}": HTTP 403`]);
     expect(resultatet.bevis).toEqual(bevis);
+    expect(moln.klocka.gangen()).toBeGreaterThanOrEqual(FORE_FORSTA_KORNINGEN);
     expect(drive.papperskorgen()).toEqual([NY_FIL_ID]);
     forvantaIngetHemligt(resultatet);
   },

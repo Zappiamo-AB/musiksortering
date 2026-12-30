@@ -155,7 +155,7 @@ sortera riktiga filer i prod:
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
 konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
 blir klara i PR D1 och D2. Porten `Drive` ur T089 skrivs i D1, eftersom T090 uppfyller den, utan metoden
-som laddar upp: den kommer i fas 4.
+som laddar upp: den kommer i fas 4. T193 görs i en egen PR efter D2.
 
 T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läget i prod är oförändrat.
 
@@ -231,6 +231,8 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
       (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
+- [ ] T193 [US1] Röktestet väntar 60 sekunder efter uppladdningen innan det startar den första
+      körningen, inom samma gränser (R24 punkt 12) (beror på T082)
 - [X] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
       `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
       (R20 punkt 3)
