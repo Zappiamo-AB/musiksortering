@@ -12,6 +12,7 @@
     "Dance/Latin",
     "Radio/Pop",
     "Radio/Hip-hop",
+    "Radio/Disco",
     "Radio/70-tal",
     "Radio/80-tal",
     "Radio/Rock",
@@ -19,7 +20,8 @@
     "Radio/R&B",
     "Radio/Bugg",
     "Radio/Latin",
-    "Radio/Punk"
+    "Radio/Punk",
+    "Set/Avslut"
   ],
   "regler": [
     { "tagg": "1 HOUSE ELECTRO", "genre": "House/Electro" },
@@ -30,7 +32,9 @@
     { "tagg": "2 DANCE POP", "genre": "Dance/Pop" },
     { "tagg": "2 DANCE EURO DISCO", "genre": "Dance/Euro disco" },
     { "tagg": "2 DANCE HIP HOP", "genre": "Dance/Hip-hop" },
+    { "tagg": "2 DANCE HIP-HOP", "genre": "Dance/Hip-hop" },
     { "tagg": "2 DANCE REMIX HIP HOP", "genre": "Dance/Hip-hop" },
+    { "tagg": "2 DANCE REMIX HIP-HOP", "genre": "Dance/Hip-hop" },
     { "tagg": "2 DANCE TECHNO", "genre": "Dance/Techno" },
     { "tagg": "2 DANCE BREAK BEAT", "genre": "Dance/Breakbeat" },
     { "tagg": "2 DANCE BIG BEAT", "genre": "Dance/Breakbeat" },
@@ -38,6 +42,8 @@
     { "tagg": "2 RADIO POP", "genre": "Radio/Pop" },
     { "tagg": "2 RADIO BRIT POP", "genre": "Radio/Pop" },
     { "tagg": "2 RADIO HIP HOP", "genre": "Radio/Hip-hop" },
+    { "tagg": "2 RADIO HIP-HOP", "genre": "Radio/Hip-hop" },
+    { "tagg": "2 RADIO DISCO", "genre": "Radio/Disco" },
     { "tagg": "2 RADIO 70s", "genre": "Radio/70-tal" },
     { "tagg": "2 RADIO 80s", "genre": "Radio/80-tal" },
     { "tagg": "2 RADIO ROCK", "genre": "Radio/Rock" },
@@ -45,6 +51,7 @@
     { "tagg": "2 RADIO R&B", "genre": "Radio/R&B" },
     { "tagg": "2 RADIO BUGG", "genre": "Radio/Bugg" },
     { "tagg": "2 RADIO LATIN", "genre": "Radio/Latin" },
-    { "tagg": "2 RADIO PUNK", "genre": "Radio/Punk" }
+    { "tagg": "2 RADIO PUNK", "genre": "Radio/Punk" },
+    { "tagg": "9 SET AVSLUT", "genre": "Set/Avslut" }
   ]
 }
