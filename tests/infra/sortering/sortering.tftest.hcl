@@ -347,6 +347,35 @@ run "larmet_i_test_galler_jobbets_misslyckade_korningar" {
   }
 }
 
+run "larmet_i_test_summerar_felen_under_tva_intervall_och_vantar_inte" {
+  assert {
+    condition     = one(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).aggregations).alignment_period == "1200s"
+    error_message = "Larmet ska räkna felen under de senaste 20 minuterna, två intervall, 1200s (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = one(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).aggregations).per_series_aligner == "ALIGN_SUM"
+    error_message = "Larmet ska summera felen i fönstret, ALIGN_SUM (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).duration == "0s"
+    error_message = "Ett enda fel ska ge larmet utan väntan, duration 0s (R19 punkt 4)."
+  }
+}
+
+run "larmet_i_test_stangs_efter_30_minuter_och_mejlar_bara_nar_det_oppnas" {
+  assert {
+    condition     = one(google_monitoring_alert_policy.korningen.alert_strategy).auto_close == "1800s"
+    error_message = "Incidenten ska stängas 30 minuter efter det sista felet, auto_close 1800s (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = join(",", coalesce(one(google_monitoring_alert_policy.korningen.alert_strategy).notification_prompts, [])) == "OPENED"
+    error_message = "Mejl ska bara skickas när incidenten öppnas, inte när den stängs (R19 punkt 4)."
+  }
+}
+
 run "larmet_i_test_gar_till_mejlkanalen_i_variabeln_larmkanal" {
   assert {
     condition     = google_monitoring_alert_policy.korningen.project == "exempel-test" && google_monitoring_alert_policy.korningen.enabled != false
