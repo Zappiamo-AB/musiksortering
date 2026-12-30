@@ -6,9 +6,15 @@ import { iOrdning } from "../doman/ordning.ts";
 import { jamforbar, skapaIndex, type Index } from "../doman/platsindex.ts";
 import { Korningsfel } from "./portar.ts";
 
-/** En fil med sökvägen till mappen den ligger i, från enhetens rot. */
+/** En fil med mappen den ligger i. */
 export interface FilIMapp extends Musikfil {
+  /** Sökvägen från enhetens rot. */
   readonly mapp: string;
+  /**
+   * Namnen på mapparna mellan den genomgångna mappen, till exempel Osorterat, och filen, den
+   * yttersta först. De delas inte ur `mapp`, eftersom Drive tillåter `/` i ett mappnamn.
+   */
+  readonly undermappar: readonly string[];
 }
 
 export interface Genomgang {
@@ -59,11 +65,18 @@ const kravdMapp = (roten: readonly Musikfil[], namn: string): Mapp => {
 };
 
 /** Filerna i mappen och i alla dess undermappar, utan mapparna själva. */
-const filernaUnder = (barnen: Barnen, { id, sokvag }: Mapp): readonly FilIMapp[] =>
+const filernaUnder = (
+  barnen: Barnen,
+  { id, sokvag }: Mapp,
+  undermappar: readonly string[] = [],
+): readonly FilIMapp[] =>
   barnen(id).flatMap((ett) =>
     arMapp(ett)
-      ? filernaUnder(barnen, { id: ett.id, sokvag: `${sokvag}/${ett.namn}` })
-      : [{ ...ett, mapp: sokvag }],
+      ? filernaUnder(barnen, { id: ett.id, sokvag: `${sokvag}/${ett.namn}` }, [
+          ...undermappar,
+          ett.namn,
+        ])
+      : [{ ...ett, mapp: sokvag, undermappar }],
   );
 
 /** Mappen och alla dess undermappar. Av mappar med samma sökväg kommer den som skapades först först. */
