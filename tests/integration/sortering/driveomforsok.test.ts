@@ -31,8 +31,9 @@ const medStorningar = async <Svaret>(
 ) => {
   const api = new FalsktDriveApi([LJUDFILEN]);
   api.storningarPerMetod.set(metoden, storningarna(api));
-  const [utfallet] = await Promise.allSettled([gor(skapaDrive(enDrivemiljo(api).miljon))]);
-  return { api, utfallet, metoderna: api.metoderna() };
+  const { miljon, omforsoken } = enDrivemiljo(api);
+  const [utfallet] = await Promise.allSettled([gor(skapaDrive(miljon))]);
+  return { api, utfallet, metoderna: api.metoderna(), omforsoken };
 };
 
 const flyttaMed = (storningarna: (api: FalsktDriveApi) => Storning[]) =>
@@ -94,9 +95,27 @@ test("en flytt som blir klar sent, så att omförsöket ger 403, räknas som gjo
   expect(flytten.metoderna).toEqual([FLYTT, LASNING, FLYTT, LASNING]);
 });
 
+test("nekas omförsöket med 403 fast filen ligger kvar görs flytten om en gång till", async () => {
+  const flytten = await flyttaMed(() => [ingetSvar, foraldrafelet]);
+
+  kontrolleraFlyttad(flytten);
+  expect(flytten.metoderna.filter((metoden) => metoden === FLYTT)).toHaveLength(3);
+  // Filen läses efter nekandet, före den sista flytten.
+  expect(flytten.metoderna.slice(0, 4)).toEqual([FLYTT, LASNING, FLYTT, LASNING]);
+  expect(flytten.metoderna.at(-1)).toBe(FLYTT);
+  expect(flytten.omforsoken.map(({ anrop, forsok }) => [anrop, forsok])).toEqual([
+    [FLYTT, 1],
+    [FLYTT, 2],
+  ]);
+});
+
 /** Filens läge när någon annan har ändrat den medan svaret på flytten uteblev. */
 const NAGON_ANNANSTANS: readonly { readonly laget: string; readonly filen: object }[] = [
   { laget: "i en annan mapp", filen: { parents: ["mapp-annan"] } },
+  {
+    laget: "i målmappen med ett annat namn",
+    filen: { parents: [FLYTTEN.till], name: "annat.mp3" },
+  },
   { laget: "i papperskorgen, från Osorterat", filen: { trashed: true } },
   {
     laget: "i papperskorgen, från målmappen",

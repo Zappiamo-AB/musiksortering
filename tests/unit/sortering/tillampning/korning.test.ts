@@ -111,6 +111,28 @@ test("raden paborjad skrivs före flytten och raden klar efter, med samma fält"
   ]);
 });
 
+// Klockan står på 08:00 och väntetiden är 5 minuter.
+test.each(["skapad", "andrad"])(
+  "en fil som väntar (FR-002a), med ny tid i %s, läses inte igen, flyttas inte och räknas i vantar",
+  async (tiden) => {
+    const drive = driveMed(
+      ljudfilen("ny", { [tiden]: new Date("2027-01-10T07:56:00Z") }),
+      ljudfilen("natt"),
+    );
+    const fore = filen(drive, "ny");
+
+    const { slutkod, rader, sammanstallningar } = await korSorteringen({ drive });
+
+    expect(slutkod).toBe(0);
+    expect(filen(drive, "ny")).toEqual(fore);
+    expect(drive.anropen.filter((anropet) => anropet.endsWith(" ny"))).toEqual([]);
+    expect(rader.map(({ filId }) => filId)).toEqual(["natt", "natt"]);
+    expect(sammanstallningar).toEqual([
+      { flyttade: 1, manuell: [], vantar: 1, kvar: 0, utfall: "klar" },
+    ]);
+  },
+);
+
 const FORE_FLYTTEN: readonly {
   readonly fall: string;
   readonly andra: (drive: DriveIMinnet) => void;
