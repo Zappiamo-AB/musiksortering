@@ -1,7 +1,8 @@
 // Genren ur genrelistan (R17 punkt 6 i specs/002-sortering, FR-003e, FR-013).
+import type { Genrelista } from "./konfiguration.ts";
 
 export interface Genre {
-  /** Skrivet som i genrelistan, i NFC. Namnet är också mappens namn. */
+  /** Mappens namn, skrivet som i genrelistan och i NFC. Efter ett `/` följer en undermapp. */
   readonly namn: string;
 }
 
@@ -12,4 +13,10 @@ export const normaliserad = (text: string): string => text.trim().normalize("NFC
 export const matchaGenre = (genretagg: string, genrer: readonly string[]): Genre | null => {
   const namn = genrer.find((genre) => normaliserad(genre) === normaliserad(genretagg));
   return namn === undefined ? null : { namn: namn.normalize("NFC") };
+};
+
+/** Genren för genretaggen, genom regeln för taggen när det finns en (FR-013). */
+export const genrenFor = (genretagg: string, { genrer, regler }: Genrelista): Genre | null => {
+  const regeln = regler.find(({ tagg }) => normaliserad(tagg) === normaliserad(genretagg));
+  return matchaGenre(regeln?.genre ?? genretagg, genrer);
 };

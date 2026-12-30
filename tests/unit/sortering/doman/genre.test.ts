@@ -1,4 +1,5 @@
-// Matchningen mot genrelistan (T070, R17 punkt 6, FR-003e). Mappningsreglerna prövas i fas 5.
+// Matchningen mot genrelistan (T070, R17 punkt 6, FR-003e). Reglerna prövas i
+// genreregler.test.ts.
 import { expect, test } from "vitest";
 
 import { matchaGenre } from "../../../../src/sortering/doman/genre.ts";

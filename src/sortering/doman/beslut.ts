@@ -1,7 +1,7 @@
 // Beslutet för en fil i Osorterat. Kontrollerna görs i ordningen i
 // specs/002-sortering/data-model.md, avsnittet Beslut.
 import { andelsenUr } from "./filnamn.ts";
-import { matchaGenre } from "./genre.ts";
+import { genrenFor } from "./genre.ts";
 import type { Genrelista, Installningar, Konfiguration } from "./konfiguration.ts";
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
@@ -96,7 +96,7 @@ const platsenUr = (
     return taggarna;
   }
   const { genretagg, artister, titel } = taggarna;
-  const genre = matchaGenre(genretagg, genrelista.genrer);
+  const genre = genrenFor(genretagg, genrelista);
   if (genre === null) {
     return okandGenre(genretagg);
   }

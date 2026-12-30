@@ -237,6 +237,11 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   (FR-005a, ägarens beslut 2026-12-29).
 - Q: Vilka artister får filnamnet när filen har flera artister som egna värden i taggen? → A: Alla,
   med kommatecken emellan, och den första avgör mappen (FR-014, ägarens beslut 2026-12-30).
+- Q: Provkörningen i prod visade att nästan ingen genretagg i Osorterat är en genre i listan. Vart
+  ska de? → A: Genrelistan får Dance, Techno, Hip-hop, Rock och Bugg, och undermapparna Punk och
+  R&B i Övriga genrer. Regler översätter DJ:arnas genretaggar, där det mest specifika ordet avgör
+  och Radio annars ger Pop (FR-003e, FR-013, ägarens beslut 2026-12-30). Årtiondet och genrens
+  delar som filtertaggar hör till #57.
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -264,7 +269,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   Sorterat.
 - **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
   En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
-  Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan.
+  Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan. En genre
+  MAY ligga i en undermapp: "Övriga genrer/Punk" ger `Sorterat/Övriga genrer/Punk/<artist>/`.
 - **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
   till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
 - **FR-003b**: Tjänsten MUST packa upp en zip-fil i Osorterat och behandla ljudfilerna i den
@@ -370,8 +376,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **Taggar**: genre, artist och titel som avgör sorteringen. Övriga taggar (cue points med
   mera) läses inte och lämnas orörda.
 - **Sorteringsplats**: platsen som taggarna ger, `<genre>/<artist>/<artist> - <titel>`.
-- **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning. I början House,
-  Lounge, Pop, EDM och Disco.
+- **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning, i
+  `config/sortering/genrer.json`.
 - **Mappningsregel**: data som säger att en variant av en genre eller artist ska ge en
   viss mapp, till exempel "Deep House → House".
 - **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
@@ -414,8 +420,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   eftersom filerna flyttas därifrån. Det och rådet att göra Sorterat tillgänglig offline i Drive
   skrivs i README för DJ:arna (benchmark B5 och B10).
 - Tjänsten läser och skriver aldrig Seratos eller Rekordbox bibliotek (benchmark B6).
-- Genrelistan (House, Lounge, Pop, EDM, Disco) är en början. Ägaren konsoliderar den med
-  förslag på fler genrer och mappningsregler i en senare session, innan US2 byggs. Att uppdatera
+- Genrelistan och reglerna från 2026-12-30 bygger på de första 104 filerna i provkörningen. Ägaren
+  kompletterar dem efter nästa provkörning. Att uppdatera
   listan smidigt, till exempel via Discord, utreds i #58.
 - Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.
 - Teknik och drift är beslutade i R1 och R13 och beskrivs inte här.

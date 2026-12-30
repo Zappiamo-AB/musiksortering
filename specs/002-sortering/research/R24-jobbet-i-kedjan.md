@@ -116,10 +116,9 @@ Underlag, kontrollerat 2026-12-29:
 - Uppladdningen till registret fungerar, och `docker buildx imagetools inspect` svarar
   `ERROR: <containern>:<taggen>: not found` när taggen saknas, som `driftsatt.yml` förutsätter.
 
-**Inte kontrollerat**:
-
-- Att flytta taggen `aktuell` från en version till en annan i registret. Den första driftsättningen
-  satte den bara. Det prövas första gången containerns innehåll ändras, i fas 2.
+- Taggen `aktuell` flyttas till den nya versionen när innehållet ändras. Kontrollerat i test och prod
+  efter mergen av #98 (d7b2824): jobbets digest är den som taggen pekar på, och den förra versionen
+  finns kvar utan taggen.
 
 **Motivering**: Registret i ägarens modul löser ordningen första gången utan ett särskilt
 engångsläge i arbetsflödet, och CI slipper en administratörsroll. En tagg efter innehållet gör att

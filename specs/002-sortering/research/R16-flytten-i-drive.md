@@ -93,8 +93,11 @@ En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen
 det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
 
 **Scopet**: provkörningen begär bara `drive.readonly`. Listningen av enheten fungerar med det inne
-i jobbet i test (2026-12-30). Byteintervallen är inte provade med det scopet, eftersom testenheten
-saknade en fil att läsa. Körningen som flyttar filer behöver `drive` (PR D).
+i jobbet i test, och byteintervallen också (2026-12-30, provkörningen efter mergen av #98). Körningen som flyttar filer behöver `drive` (PR D).
+
+**Listningen kan dröja**: en nyss uppladdad fil saknades i `files.list` efter 12 sekunder och fanns med
+efter någon minut (2026-12-30). En körning kan alltså missa en ny fil, och nästa tar den. Röktestet
+i T082 måste räkna med det.
 
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan

@@ -17,6 +17,8 @@ export interface Forutsattningar {
   /** Körs när filens taggar läses, till exempel för att flytta fram klockan. */
   readonly vidLasning?: (id: string) => void;
   readonly konfiguration?: Portarna["konfiguration"];
+  /** Ersätter läsaren som ger `taggar`, till exempel med en `StyrdLasare`. */
+  readonly tagglasare?: Portarna["tagglasare"];
 }
 
 /** En klocka som testet flyttar fram. */
@@ -58,7 +60,7 @@ type Felposten = Parameters<Portarna["driftlogg"]["fel"]>[0];
 
 /** Kör provkörningen och svarar med slutkoden och det som skrevs i loggarna. */
 export const korProvkorningen = async (
-  { drive = driveMed(), taggar = {}, vidLasning, konfiguration }: Forutsattningar,
+  { drive = driveMed(), taggar = {}, vidLasning, konfiguration, tagglasare }: Forutsattningar,
   klocka = new StalldKlocka(),
 ) => {
   const rader: Rad[] = [];
@@ -72,7 +74,7 @@ export const korProvkorningen = async (
     drive,
     klocka,
     konfiguration: konfiguration ?? giltigKonfiguration,
-    tagglasare: {
+    tagglasare: tagglasare ?? {
       las: async ({ id }) => {
         lasta.push(id);
         await Promise.resolve();

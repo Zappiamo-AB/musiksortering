@@ -72,10 +72,53 @@ test.each(LJUDFORMATEN)("bara en liten del av en stor fil i %s läses", async (f
   expect(lasta).toBeLessThan(innehall.length / 10);
 });
 
-// Tolken söker ID3v1 i filens sista byte, och läser minst 64 KiB åt gången.
+const MINSTA_LASNING = 512 * 1024;
+
+test.each(LJUDFORMATEN)(
+  "varje läsning av en stor fil i %s är minst 512 KiB eller går till filens slut",
+  async (format) => {
+    const innehall = ljudfil(format, { egen: TAGGARNA, ljudbyte: 8_000_000 });
+
+    const { taggarna, intervallen } = enLasning({ namn: `natt.${format}`, innehall });
+    await taggarna;
+
+    expect(intervallen).not.toEqual([]);
+    const forSma = intervallen.filter(
+      ([start, slut]) => slut - start + 1 < MINSTA_LASNING && slut !== innehall.length - 1,
+    );
+    expect(forSma).toEqual([]);
+  },
+);
+
+/** Antalet anrop till Drive för en MP3 med en omslagsbild av storleken. */
+const antalAnrop = async (omslagsbyte: number): Promise<number> => {
+  const innehall = ljudfil("mp3", { egen: TAGGARNA, omslagsbyte, ljudbyte: 8_000_000 });
+  const { taggarna, intervallen } = enLasning({ namn: "natt.mp3", innehall });
+  expect(await taggarna).toEqual(LASTA);
+  return intervallen.length;
+};
+
+test.each([200_000, 400_000])(
+  "en omslagsbild på %i byte ryms i den första läsningen och kostar inget eget anrop",
+  async (omslagsbyte) => {
+    expect(await antalAnrop(omslagsbyte)).toBe(await antalAnrop(0));
+  },
+);
+
+test("en stor MP3 med ID3v2 och ett omslag på några hundra kB läses med högst 2 anrop", async () => {
+  expect(await antalAnrop(300_000)).toBeLessThanOrEqual(2);
+});
+
+test("en stor MP3 med bara ID3v1 ger taggarna", async () => {
+  const innehall = ljudfil("mp3", { id3v1: TAGGARNA, ljudbyte: 8_000_000 });
+
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(LASTA);
+});
+
+// Tolken söker ID3v1 i filens sista byte, och läser minst 512 KiB åt gången.
 const STORLEKARNA = [
-  { storleken: "under 64 KiB", ljudbyte: 4_000 },
-  { storleken: "över 64 KiB", ljudbyte: 1_000_000 },
+  { storleken: "under 512 KiB", ljudbyte: 4_000 },
+  { storleken: "över 512 KiB", ljudbyte: 1_000_000 },
 ];
 
 test.each(STORLEKARNA.flatMap((en) => LJUDFORMATEN.map((format) => ({ ...en, format }))))(

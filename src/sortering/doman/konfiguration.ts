@@ -79,15 +79,43 @@ const upprepade = (texterna: readonly string[]): readonly string[] => {
   return texterna.filter((en, nummer) => normaliserade.indexOf(normaliserad(en)) !== nummer);
 };
 
-const kanVaraMapp = (genre: string): boolean =>
-  genre !== "" && mappnamnet(genre) === genre.normalize("NFC");
+const kanVaraMapp = (namn: string): boolean =>
+  namn !== "" && mappnamnet(namn) === namn.normalize("NFC");
+
+/** Genren är en mapp, eller en mapp och en undermapp med `/` emellan. */
+const kanVaraMappar = (genre: string): boolean => {
+  const delarna = genre.split("/");
+  return delarna.length <= 2 && delarna.every(kanVaraMapp);
+};
+
+/** Genrerna vars yttre mapp själv är en genre, så att artister och genrer skulle ligga blandade. */
+const iEnGenresMapp = (genrer: readonly string[]): readonly string[] => {
+  const normaliserade = genrer.map(normaliserad);
+  return genrer.filter((genre) =>
+    normaliserade.some((en) => normaliserad(genre).startsWith(`${en}/`)),
+  );
+};
+
+/** Den yttre mappen för en genre i en undermapp, i NFC som mappen skrivs. */
+const yttreMappen = (genre: string): string => genre.slice(0, genre.indexOf("/")).normalize("NFC");
+
+/** Genrerna i samma yttre mapp, för varje yttre mapp som inte skrivs likadant i alla. */
+const medOlikaYttreMapp = (genrer: readonly string[]): readonly (readonly string[])[] => {
+  const iUndermappar = genrer.filter((genre) => genre.includes("/"));
+  const perMapp = Map.groupBy(iUndermappar, (genre) => normaliserad(yttreMappen(genre)));
+  return [...perMapp.values()].filter((iMappen) => new Set(iMappen.map(yttreMappen)).size > 1);
+};
 
 const genrernasFel = (genrer: readonly string[]): readonly string[] => [
   ...(genrer.length === 0 ? ["genrer ska ha minst en genre"] : []),
   ...upprepade(genrer).map((genre) => `genren "${genre}" står två gånger`),
   ...genrer
-    .filter((genre) => !kanVaraMapp(genre))
+    .filter((genre) => !kanVaraMappar(genre))
     .map((genre) => `genren "${genre}" går inte att använda som mappnamn (FR-008)`),
+  ...iEnGenresMapp(genrer).map((genre) => `genren "${genre}" ligger i en mapp som är en genre`),
+  ...medOlikaYttreMapp(genrer).map(
+    (iMappen) => `den yttre mappen skrivs olika i genrerna "${iMappen.join('", "')}"`,
+  ),
 ];
 
 const reglernasFel = ({ genrer, regler }: Genrelista): readonly string[] => {

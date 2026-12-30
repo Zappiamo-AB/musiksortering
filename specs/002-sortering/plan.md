@@ -71,7 +71,7 @@ driftsätter jobbet, kräver också #17 (ägarens beslut 2026-12-28).
 
 ## Vad användarna möter efter varje skiva
 
-En skiva är en PR, utom skiva 1, som delas i fem (ägarens beslut 2026-12-29, `tasks.md`, fas 2). När den är mergad är den driftsatt till test och prod (constitution I).
+En skiva är en PR, utom skiva 1, som delas i sex (A, B, B2, C, D och E, ägarens beslut 2026-12-29 och 2026-12-30, `tasks.md`, fas 2). När den är mergad är den driftsatt till test och prod (constitution I).
 Prods schema startas först efter skiva 1:s kontroller i [quickstart.md](./quickstart.md)
 avsnitt 3.
 
