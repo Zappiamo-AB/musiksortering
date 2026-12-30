@@ -338,9 +338,9 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       (beror på T194)
 - [X] T196 [US4] `SORTERING` är `begransad` i prod tills T104, i `infra/sortering/main.tf` (R15 punkt 10)
       (beror på T194) (huvudagenten)
-- [ ] T197 [US1] Röda tester för sökvägens längd i `tests/unit/sortering/doman/` och ett prov genom ingången
+- [X] T197 [US1] Röda tester för sökvägens längd i `tests/unit/sortering/doman/` och ett prov genom ingången
       i `tests/e2e/`: gränsen 140, utan artist, kortad titel, ingen titel ryms och en krock (FR-008b, #116)
-- [ ] T198 [US1] Sökvägens längd i `src/sortering/doman/` (FR-008b, R17 punkt 7, #116) (beror på T197)
+- [X] T198 [US1] Sökvägens längd i `src/sortering/doman/` (FR-008b, R17 punkt 7, #116) (beror på T197)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
