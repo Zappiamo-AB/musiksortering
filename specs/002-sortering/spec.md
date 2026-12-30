@@ -242,6 +242,22 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   R&B i Övriga genrer. Regler översätter DJ:arnas genretaggar, där det mest specifika ordet avgör
   och Radio annars ger Pop (FR-003e, FR-013, ägarens beslut 2026-12-30). Årtiondet och genrens
   delar som filtertaggar hör till #57.
+- Q: Den andra provkörningen i prod gick igenom alla 721 filer, och 31 hade en okänd genre. Vart ska
+  de genretaggarna? → A: Enligt tabellen (FR-003e, FR-013, ägarens beslut 2026-12-30). Mappen väljs
+  efter hur ägaren som DJ letar musik under ett set. Det går före principen att det mest specifika
+  ordet avgör, och är skälet till de två första raderna. `5 OTHER` får ingen regel, så de filerna
+  läggs i `Manuell hantering`.
+
+  | Genretagg | Genre |
+  |-----------|-------|
+  | `2 DANCE ELECTRONIC DISCO` | Dance |
+  | `2 DANCE REMIX HIP HOP` | Hip-hop |
+  | `R&B/Soul` | Övriga genrer/R&B |
+  | `Alternative` | Pop |
+  | `Electronic` | EDM |
+  | `2 DANCE BREAK BEAT`, `2 DANCE BIG BEAT` | Övriga genrer/Breakbeat (ny) |
+  | `2 RADIO LATIN`, `3 DANCE LATIN` | Övriga genrer/Latin (ny) |
+
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -420,8 +436,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   eftersom filerna flyttas därifrån. Det och rådet att göra Sorterat tillgänglig offline i Drive
   skrivs i README för DJ:arna (benchmark B5 och B10).
 - Tjänsten läser och skriver aldrig Seratos eller Rekordbox bibliotek (benchmark B6).
-- Genrelistan och reglerna från 2026-12-30 bygger på de första 104 filerna i provkörningen. Ägaren
-  kompletterar dem efter nästa provkörning. Att uppdatera
+- Genrelistan och reglerna från 2026-12-30 bygger på de två första provkörningarna i prod: de första
+  104 filerna, och sedan alla 721 filer som låg i Osorterat. Ägaren kompletterar dem när en körning
+  visar fler okända genrer. Att uppdatera
   listan smidigt, till exempel via Discord, utreds i #58.
 - Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.
 - Teknik och drift är beslutade i R1 och R13 och beskrivs inte här.
