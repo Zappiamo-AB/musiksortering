@@ -2,17 +2,12 @@
 // config/sortering/ (T079, specs/002-sortering/contracts/jobbet.md).
 import { expect, test } from "vitest";
 
-import { korJobbet } from "../../../src/ingangar/jobb.ts";
+import { beviset } from "../../hjalp/acceptans.ts";
 import { sparaBevis } from "../../hjalp/bevis.ts";
-import {
-  driftpost,
-  posterna,
-  revisionspost,
-  sammanstallningspost,
-} from "../../hjalp/driftposter.ts";
+import { driftpost, revisionspost, sammanstallningspost } from "../../hjalp/driftposter.ts";
 import { DriveIMinnet, ENHETEN, mappId } from "../../hjalp/driveIMinnet.ts";
+import { korIngangen } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
-import { NU } from "../../hjalp/sortering.ts";
 
 const PROVKORNINGEN = { korning: "sortering-abc12", prov: true };
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
@@ -36,31 +31,8 @@ const tvaFiler = (): DriveIMinnet =>
       skapad: new Date("2027-01-09T13:00:00Z"),
     });
 
-/** Kör jobbet mot en Drive i minnet och svarar med slutkoden, posterna och enheterna som lästes. */
-const korMot = async (
-  drive: DriveIMinnet,
-  argument: readonly string[],
-  miljon: Readonly<Record<string, string>> = {},
-) => {
-  const skrivet: string[] = [];
-  const enheter: string[] = [];
-  const slutkod = await korJobbet({
-    argument,
-    miljo: { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: PROVKORNINGEN.korning, ...miljon },
-    klocka: { nu: () => NU },
-    skriv: (text) => {
-      skrivet.push(text);
-    },
-    skapaDrive: (enhet) => {
-      enheter.push(enhet);
-      return drive;
-    },
-  });
-  return { slutkod, enheter, posterna: posterna(skrivet.join("")) };
-};
-
-const medLoggen = (alla: readonly unknown[], logg: string): unknown[] =>
-  alla.filter((post) => (post as { readonly logg: string }).logg === logg);
+/** Miljövariablerna som en provkörning behöver. */
+const MILJON = { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: PROVKORNINGEN.korning };
 
 /** Metoderna som anropades i Drive, utan fil-id. */
 const metoderna = ({ anropen }: DriveIMinnet): Set<string> =>
@@ -71,11 +43,16 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
   const drive = tvaFiler();
   const fore = drive.ogonblicksbild();
 
-  const korningen = await korMot(drive, ["--prov"]);
+  const korningen = await korIngangen({
+    skapaDrive: () => drive,
+    argument: ["--prov"],
+    miljo: MILJON,
+  });
 
-  expect(korningen).toEqual({
+  const { slutkod, skapat, posterna } = korningen;
+  expect({ slutkod, skapat, posterna }).toEqual({
     slutkod: 0,
-    enheter: [ENHETEN],
+    skapat: { lasbara: [ENHETEN], flyttande: [], korningar: [] },
     posterna: [
       driftpost(PROVKORNINGEN, { handelse: "start" }),
       revisionspost(PROVKORNINGEN, {
@@ -119,23 +96,5 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
   expect(metoderna(drive)).toEqual(new Set(["lista", "lasIntervall"]));
   expect(drive.ogonblicksbild()).toEqual(fore);
 
-  await sparaBevis("us4_s1", {
-    sammanstallning: medLoggen(korningen.posterna, "sammanstallning"),
-    revisionsrader: medLoggen(korningen.posterna, "revision"),
-  });
-});
-
-// Gäller tills sorteringen är byggd (PR D2), och tas bort tillsammans med testet i T060. Körningen
-// är tillåten, så att det inte är spärren (sparren.test.ts) som stoppar den.
-test("utan --prov rör jobbet inte Drive, också när den delade enheten är angiven", async () => {
-  const drive = tvaFiler();
-
-  const { slutkod, enheter, posterna: skrivna } = await korMot(drive, [], { SORTERING: "pa" });
-
-  expect({ slutkod, enheter, anropen: drive.anropen }).toEqual({
-    slutkod: 0,
-    enheter: [],
-    anropen: [],
-  });
-  expect(medLoggen(skrivna, "drift")).toEqual(skrivna);
+  await sparaBevis("us4_s1", beviset(korningen));
 });

@@ -1,0 +1,79 @@
+// Jobbet genom ingången, i samma process och med fabrikerna för Drive och Cloud Run utbytta, för
+// acceptanstesterna i tests/e2e/sortering/. Konfigurationen är den i config/sortering/.
+import { korJobbet, type Jobbet } from "../../src/ingangar/jobb.ts";
+import type { Drive } from "../../src/sortering/tillampning/portar.ts";
+import { posterna } from "./driftposter.ts";
+import { ENHETEN, type DriveIMinnet } from "./driveIMinnet.ts";
+import { JOBBET } from "./falskCloudRun.ts";
+import { NU } from "./sortering.ts";
+
+/** Miljövariablerna i contracts/konfiguration.md, i en miljö där sorteringen är påslagen. */
+export const MILJON = {
+  SORTERING: "pa",
+  DELAD_ENHET: ENHETEN,
+  GCP_PROJEKT: JOBBET.projekt,
+  GCP_REGION: JOBBET.region,
+  CLOUD_RUN_JOB: JOBBET.jobb,
+  CLOUD_RUN_EXECUTION: JOBBET.korning,
+};
+
+export interface Jobbkorningen {
+  readonly skapaDrive: (...argumenten: Parameters<Jobbet["skapaFlyttandeDrive"]>) => Drive;
+  readonly argument?: readonly string[];
+  readonly miljo?: Jobbet["miljo"];
+  readonly nu?: Date;
+  /** Om en annan körning pågår i Cloud Run. */
+  readonly annanPagar?: boolean;
+}
+
+const medLoggen = (alla: readonly unknown[], logg: string): unknown[] =>
+  alla.filter((post) => (post as { readonly logg: string }).logg === logg);
+
+/** Kör jobbet och svarar med slutkoden, posterna och det som ingången skapade. */
+export const korIngangen = async ({
+  skapaDrive,
+  argument = [],
+  miljo = MILJON,
+  nu = NU,
+  annanPagar = false,
+}: Jobbkorningen) => {
+  const skrivet: string[] = [];
+  /** Enheterna som en klient med läsrätt, och en med rätten att ändra, skapades för. */
+  const skapat = {
+    lasbara: [] as string[],
+    flyttande: [] as string[],
+    korningar: [] as object[],
+  };
+  const slutkod = await korJobbet({
+    argument,
+    miljo,
+    klocka: { nu: () => nu },
+    skriv: (text) => {
+      skrivet.push(text);
+    },
+    skapaDrive: (enhet, driftlogg) => {
+      skapat.lasbara.push(enhet);
+      return skapaDrive(enhet, driftlogg);
+    },
+    skapaFlyttandeDrive: (enhet, driftlogg) => {
+      skapat.flyttande.push(enhet);
+      return skapaDrive(enhet, driftlogg);
+    },
+    skapaKorningar: (jobbet) => {
+      skapat.korningar.push(jobbet);
+      return { annanPagar: () => Promise.resolve(annanPagar) };
+    },
+  });
+  const alla = posterna(skrivet.join(""));
+  return {
+    slutkod,
+    skapat,
+    posterna: alla,
+    revisionsrader: medLoggen(alla, "revision"),
+    sammanstallningar: medLoggen(alla, "sammanstallning"),
+  };
+};
+
+/** En vanlig körning mot en Drive i minnet. */
+export const korMotMinnet = (drive: DriveIMinnet, nu: Date = NU) =>
+  korIngangen({ skapaDrive: () => drive, nu });

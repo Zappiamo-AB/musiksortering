@@ -25,6 +25,10 @@ const filen = (id: string) => ({
 
 const SORTERAT = { ...MAPPEN, id: "mapp-sorterat", name: "Sorterat" };
 
+const anvandsInte = (): never => {
+  throw new Error("en provkörning ändrar inget och frågar inte efter andra körningar");
+};
+
 /** Kör en provkörning med filerna a och b, där b väntar på ett omförsök när svaret för a kommer. */
 const korMedVantandeLasning = async (svaretForA: (klocka: StalldKlocka) => Storning) => {
   const klocka = new StalldKlocka();
@@ -46,6 +50,8 @@ const korMedVantandeLasning = async (svaretForA: (klocka: StalldKlocka) => Storn
     },
     skapaDrive: (enhet, driftlogg) =>
       skapaDriveLasbar({ enhet, klient: api.klient(), vanta: vantan.vanta, driftlogg }),
+    skapaFlyttandeDrive: anvandsInte,
+    skapaKorningar: anvandsInte,
   });
 
   /** Antalet anrop till Drive och antalet poster i loggen just nu. */

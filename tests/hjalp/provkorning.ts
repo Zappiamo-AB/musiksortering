@@ -16,6 +16,8 @@ export interface Forutsattningar {
   readonly taggar?: Readonly<Record<string, Taggar | null>>;
   /** Körs när filens taggar läses, till exempel för att flytta fram klockan. */
   readonly vidLasning?: (id: string) => void;
+  /** Körs när en revisionsrad skrivs. */
+  readonly vidRad?: (raden: Rad) => void;
   readonly konfiguration?: Portarna["konfiguration"];
   /** Ersätter läsaren som ger `taggar`, till exempel med en `StyrdLasare`. */
   readonly tagglasare?: Portarna["tagglasare"];
@@ -58,10 +60,17 @@ type Rad = Parameters<Portarna["revisionslogg"]["rad"]>[0];
 type Sammanstallningen = Parameters<Portarna["revisionslogg"]["sammanstallning"]>[0];
 type Felposten = Parameters<Portarna["driftlogg"]["fel"]>[0];
 
-/** Kör provkörningen och svarar med slutkoden och det som skrevs i loggarna. */
-export const korProvkorningen = async (
-  { drive = driveMed(), taggar = {}, vidLasning, konfiguration, tagglasare }: Forutsattningar,
-  klocka = new StalldKlocka(),
+/** Portarna som en körning och en provkörning delar, och det som skrivs i loggarna. */
+export const portarnaMed = (
+  {
+    drive = driveMed(),
+    taggar = {},
+    vidLasning,
+    vidRad,
+    konfiguration,
+    tagglasare,
+  }: Forutsattningar,
+  klocka: StalldKlocka,
 ) => {
   const rader: Rad[] = [];
   const sammanstallningar: Sammanstallningen[] = [];
@@ -69,7 +78,7 @@ export const korProvkorningen = async (
   /** Id för filerna vars taggar lästes, i ordning. */
   const lasta: string[] = [];
 
-  const slutkod = await provkor({
+  const portarna = {
     enhet: ENHETEN,
     drive,
     klocka,
@@ -86,6 +95,7 @@ export const korProvkorningen = async (
     revisionslogg: {
       rad: (raden) => {
         rader.push(raden);
+        vidRad?.(raden);
       },
       sammanstallning: (posten) => {
         sammanstallningar.push(posten);
@@ -96,6 +106,15 @@ export const korProvkorningen = async (
         felposter.push(posten);
       },
     },
-  });
-  return { slutkod, rader, sammanstallningar, felposter, lasta };
+  } satisfies Portarna;
+  return { portarna, skrivet: { rader, sammanstallningar, felposter, lasta } };
+};
+
+/** Kör provkörningen och svarar med slutkoden och det som skrevs i loggarna. */
+export const korProvkorningen = async (
+  forutsattningarna: Forutsattningar,
+  klocka = new StalldKlocka(),
+) => {
+  const { portarna, skrivet } = portarnaMed(forutsattningarna, klocka);
+  return { slutkod: await provkor(portarna), ...skrivet };
 };

@@ -1,35 +1,23 @@
 // Spärren mot sortering utan --prov i en miljö där sorteringen inte är påslagen (T177, R15 punkt 10
 // och specs/002-sortering/contracts/jobbet.md). Varje fall försöker göra det förbjudna genom
 // ingången: en körning utan --prov, med den delade enheten angiven, och en Drive som registrerar
-// om en klient skapas. Bara värdet "pa" tillåter körningen (contracts/konfiguration.md).
+// om en klient skapas, för Drive eller Cloud Run. Bara värdet "pa" tillåter körningen (contracts/konfiguration.md).
 import { expect, test } from "vitest";
 
-import { korJobbet } from "../../../src/ingangar/jobb.ts";
-import { driftpost, posterna } from "../../hjalp/driftposter.ts";
+import { driftpost } from "../../hjalp/driftposter.ts";
 import { DriveIMinnet, ENHETEN } from "../../hjalp/driveIMinnet.ts";
-import { NU } from "../../hjalp/sortering.ts";
+import { korIngangen, MILJON } from "../../hjalp/jobbkorning.ts";
 
-const KORNINGEN = "sortering-abc12";
-const UTAN_PROV = { korning: KORNINGEN, prov: false };
+const UTAN_PROV = { korning: "sortering-abc12", prov: false };
+const INGET_SKAPAT = { lasbara: [], flyttande: [], korningar: [] };
 
-/** Kör jobbet och svarar med slutkoden, posterna och enheterna som en klient skapades för. */
-const korMed = async (sortering: string | undefined, argument: readonly string[]) => {
-  const skrivet: string[] = [];
-  const klienter: string[] = [];
-  const slutkod = await korJobbet({
+/** Kör jobbet med värdet i SORTERING, och med alla andra miljövariabler angivna. */
+const korMed = (sortering: string | undefined, argument: readonly string[]) =>
+  korIngangen({
+    skapaDrive: () => new DriveIMinnet().medMapparna(),
     argument,
-    miljo: { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: KORNINGEN, SORTERING: sortering },
-    klocka: { nu: () => NU },
-    skriv: (text) => {
-      skrivet.push(text);
-    },
-    skapaDrive: (enhet) => {
-      klienter.push(enhet);
-      return new DriveIMinnet().medMapparna();
-    },
+    miljo: { ...MILJON, SORTERING: sortering },
   });
-  return { slutkod, klienter, posterna: posterna(skrivet.join("")) };
-};
 
 test.each([
   { namn: "saknas", sortering: undefined },
@@ -47,11 +35,11 @@ test.each([
 ])(
   "utan --prov stannar jobbet med kod 1 utan klient för Drive när SORTERING $namn",
   async ({ sortering }) => {
-    const korningen = await korMed(sortering, []);
+    const { slutkod, skapat, posterna } = await korMed(sortering, []);
 
-    expect(korningen).toEqual({
+    expect({ slutkod, skapat, posterna }).toEqual({
       slutkod: 1,
-      klienter: [],
+      skapat: INGET_SKAPAT,
       posterna: [
         driftpost(UTAN_PROV, { handelse: "start" }),
         driftpost(UTAN_PROV, {
@@ -66,7 +54,10 @@ test.each([
 );
 
 test("spärren påverkar inte en provkörning när SORTERING är av", async () => {
-  const { slutkod, klienter } = await korMed("av", ["--prov"]);
+  const { slutkod, skapat } = await korMed("av", ["--prov"]);
 
-  expect({ slutkod, klienter }).toEqual({ slutkod: 0, klienter: [ENHETEN] });
+  expect({ slutkod, skapat }).toEqual({
+    slutkod: 0,
+    skapat: { ...INGET_SKAPAT, lasbara: [ENHETEN] },
+  });
 });

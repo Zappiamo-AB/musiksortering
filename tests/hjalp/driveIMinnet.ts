@@ -1,6 +1,7 @@
 // En Drive i minnet som uppfyller porten `Drive` i docs/doman/kontextkarta.md, utan nät (T069,
 // R22 punkt 5). Den antecknar varje anrop och kan kasta ett fel vid ett valt anrop. En flytt
-// svarar som den delade enheten i R16, tabellen Kontrollerat i testmiljön.
+// svarar som den delade enheten i R16, tabellen Kontrollerat i testmiljön. Testet kan ändra en fil
+// eller avbryta ett anrop medan en körning pågår, precis före eller efter att anropet har gjorts.
 import { createHash } from "node:crypto";
 
 import type { Musikfil } from "../../src/sortering/doman/musikfil.ts";
@@ -43,6 +44,15 @@ interface Uppslaget {
 /** Ett anrop till Drive, till exempel `lista` eller `lasIntervall fil-natt`. */
 type Anropet = string;
 
+/** Det som händer vid ett anrop. Kastar det ett fel blir felet anropets svar. */
+type Handelsen = () => void;
+
+/** En fil och dess sökväg från enhetens rot. */
+export interface FilPaPlats {
+  readonly sokvag: string;
+  readonly md5: string | null;
+}
+
 const LANGE_SEDAN = new Date("2014-06-01T12:00:00Z");
 
 /** Tiden för mapparna som tjänsten skapar. */
@@ -58,6 +68,9 @@ export class DriveIMinnet implements Drive {
   readonly anropen: Anropet[] = [];
   readonly #poster = new Map<string, Post>();
   readonly #felen = new Map<number, Error>();
+  readonly #fore = new Map<Anropet, Handelsen>();
+  readonly #efter = new Map<Anropet, Handelsen>();
+  readonly #papperskorgen = new Set<string>();
 
   laggFil({ innehall, ...filen }: NyFil): this {
     const fil: Musikfil = {
@@ -89,46 +102,94 @@ export class DriveIMinnet implements Drive {
     return this;
   }
 
+  /** Händer en gång, nästa gång anropet görs, innan Drive har gjort något. */
+  foreAnrop(anropet: Anropet, handelsen: Handelsen): this {
+    this.#fore.set(anropet, handelsen);
+    return this;
+  }
+
+  /** Händer en gång, nästa gång anropet görs, när Drive har gjort det men inte har svarat. */
+  efterAnrop(anropet: Anropet, handelsen: Handelsen): this {
+    this.#efter.set(anropet, handelsen);
+    return this;
+  }
+
+  /** Ändrar filen i Drive, som när en DJ byter namn på den eller flyttar den. */
+  andra(id: string, andringen: Partial<Musikfil>): void {
+    const { fil, innehall } = this.#posten({ id, anrop: "files.update" });
+    this.#poster.set(id, { fil: { ...fil, ...andringen }, innehall });
+  }
+
+  /** Lägger filen i papperskorgen. Den har kvar sin förälder. */
+  slang(id: string): void {
+    this.#papperskorgen.add(id);
+  }
+
   /** Allt som ligger i Drive, för att jämföra före och efter en körning. */
   ogonblicksbild(): readonly Musikfil[] {
     return [...this.#poster.values()].map(({ fil }) => structuredClone(fil));
   }
 
-  async lista(): Promise<readonly Musikfil[]> {
-    await this.#anteckna("lista");
-    return this.ogonblicksbild();
+  /** Alla filer utom mapparna, i ordning efter sökvägen. */
+  filerna(): readonly FilPaPlats[] {
+    return this.ogonblicksbild()
+      .filter(({ mimeTyp }) => mimeTyp !== MAPPTYPEN)
+      .map((fil) => ({ sokvag: this.#sokvagen(fil), md5: fil.md5 }))
+      .sort((a, b) => a.sokvag.localeCompare(b.sokvag, "sv"));
+  }
+
+  /** Mapparnas sökvägar, i ordning. En mapp som finns två gånger står två gånger. */
+  mapparna(): readonly string[] {
+    return this.ogonblicksbild()
+      .filter(({ mimeTyp }) => mimeTyp === MAPPTYPEN)
+      .map((mappen) => this.#sokvagen(mappen))
+      .sort((a, b) => a.localeCompare(b, "sv"));
+  }
+
+  lista(): Promise<readonly Musikfil[]> {
+    return this.#gor("lista", () =>
+      this.ogonblicksbild().filter(({ id }) => !this.#papperskorgen.has(id)),
+    );
   }
 
   /**
    * Byten från och med `start` till och med `slut`, som i rubriken `Range`. Ett intervall förbi
    * filens slut är ett fel, eftersom Drive då svarar med färre byte än adaptern godtar.
    */
-  async lasIntervall(id: string, start: number, slut: number): Promise<Uint8Array> {
-    await this.#anteckna(`lasIntervall ${id}`);
-    const posten = this.#poster.get(id);
-    if (posten === undefined || slut >= posten.innehall.length) {
-      throw new Error("Drive i minnet har inte intervallet");
-    }
-    return new Uint8Array(posten.innehall.subarray(start, slut + 1));
+  lasIntervall(id: string, start: number, slut: number): Promise<Uint8Array> {
+    return this.#gor(`lasIntervall ${id}`, () => {
+      const posten = this.#poster.get(id);
+      if (posten === undefined || slut >= posten.innehall.length) {
+        throw new Error("Drive i minnet har inte intervallet");
+      }
+      return new Uint8Array(posten.innehall.subarray(start, slut + 1));
+    });
   }
 
-  /** Filens uppgifter nu. Drive i minnet har ingen papperskorg, så svaret är aldrig null. */
-  async lasFil(id: string): Promise<Musikfil> {
-    await this.#anteckna(`lasFil ${id}`);
-    return structuredClone(this.#posten({ id, anrop: "files.get" }).fil);
+  /** Filens uppgifter nu, eller null när den ligger i papperskorgen. */
+  lasFil(id: string): Promise<Musikfil | null> {
+    return this.#gor(`lasFil ${id}`, () => {
+      const { fil } = this.#posten({ id, anrop: "files.get" });
+      return this.#papperskorgen.has(id) ? null : structuredClone(fil);
+    });
   }
 
   /** Skapar mappen och svarar med dess id. */
-  async skapaMapp({ namn, foralder }: NyMapp): Promise<string> {
-    await this.#anteckna(`skapaMapp ${namn}`);
-    const id = `ny-mapp-${this.anropen.length.toString()}`;
-    this.laggFil({ id, namn, foralder, mimeTyp: MAPPTYPEN, skapad: NYSS, andrad: NYSS });
-    return id;
+  skapaMapp({ namn, foralder }: NyMapp): Promise<string> {
+    return this.#gor(`skapaMapp ${namn}`, () => {
+      const id = `ny-mapp-${this.anropen.length.toString()}`;
+      this.laggFil({ id, namn, foralder, mimeTyp: MAPPTYPEN, skapad: NYSS, andrad: NYSS });
+      return id;
+    });
   }
 
-  /** Flyttar filen och svarar med dess uppgifter efteråt. Vid ett fel har inget ändrats. */
-  async flytta({ id, fran, till, namn, andrad, plats }: Flytt): Promise<Musikfil> {
-    await this.#anteckna(`flytta ${id}`);
+  /** Flyttar filen och svarar med dess uppgifter efteråt. */
+  flytta(flytten: Flytt): Promise<Musikfil> {
+    return this.#gor(`flytta ${flytten.id}`, () => this.#flytta(flytten));
+  }
+
+  /** Vid ett fel har inget ändrats. */
+  #flytta({ id, fran, till, namn, andrad, plats }: Flytt): Musikfil {
     const { fil, innehall } = this.#posten({ id, anrop: "files.update" });
     if (fil.foralder !== fran) {
       throw new Drivefel({ anrop: "files.update", status: 403 });
@@ -147,9 +208,28 @@ export class DriveIMinnet implements Drive {
     return posten;
   }
 
-  #anteckna(anropet: Anropet): Promise<void> {
+  #sokvagen({ namn, foralder }: Musikfil): string {
+    const mappen = this.#poster.get(foralder);
+    return mappen === undefined ? namn : `${this.#sokvagen(mappen.fil)}/${namn}`;
+  }
+
+  /** Antecknar anropet och gör det, med det som testet har bestämt ska hända före och efter. */
+  async #gor<Svaret>(anropet: Anropet, utfor: () => Svaret): Promise<Svaret> {
     this.anropen.push(anropet);
+    await Promise.resolve();
     const felet = this.#felen.get(this.anropen.length);
-    return felet === undefined ? Promise.resolve() : Promise.reject(felet);
+    if (felet !== undefined) {
+      throw felet;
+    }
+    this.#hand(this.#fore, anropet);
+    const svaret = utfor();
+    this.#hand(this.#efter, anropet);
+    return svaret;
+  }
+
+  #hand(handelserna: Map<Anropet, Handelsen>, anropet: Anropet): void {
+    const handelsen = handelserna.get(anropet);
+    handelserna.delete(anropet);
+    handelsen?.();
   }
 }

@@ -1,4 +1,4 @@
-// Koden når Drive bara med anropen som läser, skapar en mapp och flyttar, och aldrig med ett som
+// Koden når Drive bara med anropen som läser, hämtar ett id, skapar en mapp och flyttar, och aldrig med ett som
 // raderar (R16 punkt 3 i specs/002-sortering). Provkörningens klient begär bara läsrätten, och
 // klienten som flyttar begär `drive` (R16, avsnittet Scopet).
 import { auth } from "@googleapis/drive";
@@ -10,7 +10,13 @@ import {
 } from "../../../src/sortering/adaptrar/drive.ts";
 import { Kodlasaren } from "../../hjalp/driveanrop.ts";
 
-const TILLATNA_METODER = ["files.create", "files.get", "files.list", "files.update"];
+const TILLATNA_METODER = [
+  "files.create",
+  "files.generateIds",
+  "files.get",
+  "files.list",
+  "files.update",
+];
 const LASRATTEN = "https://www.googleapis.com/auth/drive.readonly";
 const RATTEN_ATT_FLYTTA = "https://www.googleapis.com/auth/drive";
 /** För frågan om pågående körningar (R15 punkt 4). */

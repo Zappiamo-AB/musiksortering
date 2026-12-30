@@ -1,7 +1,7 @@
-// Jobbet körs med kommandot i specs/002-sortering/contracts/jobbet.md och skriver driftposterna
-// för start och slut i formatet i contracts/revisionslogg.md (T060). Utan --prov skriver jobbet
-// bara dem, och bara när SORTERING är pa (T177). Spärrens alla värden prövas i
-// tests/e2e/sortering/sparren.test.ts och provkörningens utfall i provkorning.test.ts där.
+// Jobbet i en egen process, med kommandot i specs/002-sortering/contracts/jobbet.md: slutkoderna
+// och driftposterna när det stannar innan körningen har börjat (T078). Spärrens alla värden prövas i
+// tests/e2e/sortering/sparren.test.ts, miljövariablerna i miljon.test.ts och körningarna i de andra
+// testerna där.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -12,48 +12,18 @@ import { driftpost, posterna } from "../hjalp/driftposter.ts";
 const REPOT = fileURLToPath(new URL("../../", import.meta.url));
 
 interface Fall {
-  readonly namn: string;
   readonly argument: readonly string[];
   readonly miljon: NodeJS.ProcessEnv;
-  readonly korning: string;
-  readonly prov: boolean;
 }
 
-const FALLEN: readonly Fall[] = [
-  {
-    namn: "utan argument",
-    argument: [],
-    miljon: { SORTERING: "pa" },
-    korning: "lokal",
-    prov: false,
-  },
-  {
-    namn: "i Cloud Run",
-    argument: [],
-    miljon: { SORTERING: "pa", CLOUD_RUN_EXECUTION: "sortering-abc12" },
-    korning: "sortering-abc12",
-    prov: false,
-  },
-];
-
 /** Kör jobbet i en egen process, utan testkörningens miljövariabler. */
-const korJobbet = ({ argument, miljon }: Pick<Fall, "argument" | "miljon">) =>
+const korJobbet = ({ argument, miljon }: Fall) =>
   spawnSync(process.execPath, ["src/ingangar/jobb.ts", ...argument], {
     cwd: REPOT,
     env: miljon,
     encoding: "utf8",
     timeout: 4_000,
   });
-
-test.each(FALLEN)("jobbet skriver start och slut och avslutas med kod 0 $namn", (fallet) => {
-  const svar = korJobbet(fallet);
-
-  expect(svar.status, svar.stderr).toBe(0);
-  expect(posterna(svar.stdout)).toEqual([
-    driftpost(fallet, { handelse: "start" }),
-    driftpost(fallet, { handelse: "slut", slutkod: 0 }),
-  ]);
-});
 
 // Larmet räknar misslyckade körningar, så processen själv måste avslutas med kod 1.
 test("utan --prov och utan SORTERING avslutas processen med kod 1", () => {
@@ -73,22 +43,24 @@ test("ett felskrivet --prov ger slutkod 1 och ingen post, så att det inte blir 
   expect(svar.stdout).toBe("");
 });
 
-// Provet når aldrig Drive, eftersom jobbet inte vet vilken enhet det gäller.
-test("--prov utan DELAD_ENHET avslutas som ett fel med slutkod 1", () => {
-  const korningen = { korning: "lokal", prov: true };
+// Provet når aldrig Drive eller Cloud Run, eftersom jobbet inte vet vilken enhet det gäller. CI kör
+// containern på samma sätt (R22 punkt 4), så felet ska säga vilken variabel som saknas.
+test.each([
+  { fall: "--prov", argument: ["--prov"], miljon: {}, prov: true },
+  { fall: "en vanlig körning", argument: [], miljon: { SORTERING: "pa" }, prov: false },
+])("$fall utan DELAD_ENHET avslutas som ett fel med slutkod 1", ({ argument, miljon, prov }) => {
+  const korningen = { korning: "lokal", prov };
 
-  const svar = korJobbet({ argument: ["--prov"], miljon: {} });
+  const svar = korJobbet({ argument, miljon });
 
   expect(svar.status, svar.stderr).toBe(1);
-  const skrivna = posterna(svar.stdout);
-  expect(skrivna[0]).toEqual(driftpost(korningen, { handelse: "start" }));
-  expect(skrivna).toContainEqual(
+  expect(posterna(svar.stdout)).toEqual([
+    driftpost(korningen, { handelse: "start" }),
     driftpost(korningen, {
       severity: "ERROR",
       handelse: "fel",
-      fel: expect.stringMatching(/\S/) as unknown,
+      fel: expect.stringContaining("DELAD_ENHET") as unknown,
     }),
-  );
-  expect(skrivna).not.toContainEqual(expect.objectContaining({ logg: "sammanstallning" }));
-  expect(skrivna.at(-1)).toEqual(driftpost(korningen, { handelse: "slut", slutkod: 1 }));
+    driftpost(korningen, { handelse: "slut", slutkod: 1 }),
+  ]);
 });

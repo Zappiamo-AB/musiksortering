@@ -1,6 +1,7 @@
 // Drive-adapterns läsning mot ett falskt nät: listningen, fälten, byteintervallen och omförsöken
 // (T077, FR-007, R15 punkt 6 och R16 punkt 3, 6 och 7 i specs/002-sortering). Omförsöken prövas för
-// alla anrop, också de som ändrar Drive. Resten av flytten prövas i driveflytten.test.ts.
+// alla anrop, också de som ändrar Drive. Resten av flytten prövas i driveflytten.test.ts, och det som
+// görs mellan omförsöken av en ändring i driveomforsok.test.ts.
 import { expect, test } from "vitest";
 
 import {
@@ -38,6 +39,8 @@ const enAdapter = (api: FalsktDriveApi) => ({
 const lasFyraByte = (miljon: Drivemiljo): Promise<unknown> =>
   skapaDriveLasbar(miljon).lasIntervall("fil-natt", 0, 3);
 
+const BYTEINTERVALLET = { anrop: "files.get", gor: lasFyraByte };
+
 /** Adaptrarnas anrop, med namnen på metoderna i Drives API. */
 const ANROPEN = [
   {
@@ -45,11 +48,17 @@ const ANROPEN = [
     anrop: "files.list",
     gor: (miljon: Drivemiljo): Promise<unknown> => skapaDriveLasbar(miljon).lista(),
   },
-  { vad: "byteintervallet", anrop: "files.get", gor: lasFyraByte },
+  { vad: "byteintervallet", ...BYTEINTERVALLET },
   {
     vad: "filens uppgifter",
     anrop: "files.get",
     gor: (miljon: Drivemiljo): Promise<unknown> => skapaDrive(miljon).lasFil("fil-natt"),
+  },
+  {
+    vad: "id:t till den nya mappen",
+    anrop: "files.generateIds",
+    gor: (miljon: Drivemiljo): Promise<unknown> =>
+      skapaDrive(miljon).skapaMapp({ namn: "House", foralder: "mapp-sorterat" }),
   },
   {
     vad: "den nya mappen",
@@ -64,13 +73,16 @@ const ANROPEN = [
   },
 ];
 
-/** Kör anropet när de första svaren är störningen. */
-const korStord = async (gor: (miljon: Drivemiljo) => Promise<unknown>, storningar: Storning[]) => {
+type Provet = Pick<(typeof ANROPEN)[number], "anrop" | "gor">;
+
+/** Kör anropet när de första svaren på det är störningarna, och räknar bara de anropen. */
+const korStord = async ({ anrop, gor }: Provet, storningar: Storning[]) => {
   const api = new FalsktDriveApi([LJUDFILEN], INNEHALLET);
-  api.storningar.push(...storningar);
+  api.storningarPerMetod.set(anrop, storningar);
   const { miljon, vantat, omforsoken } = enDrivemiljo(api);
   const [utfallet] = await Promise.allSettled([Promise.resolve(miljon).then(gor)]);
-  return { utfallet, vantat, omforsoken, antal: api.anropen.length };
+  const antal = api.metoderna().filter((metoden) => metoden === anrop).length;
+  return { utfallet, vantat, omforsoken, antal };
 };
 
 test("den läsbara adaptern har bara metoder som läser", () => {
@@ -190,7 +202,7 @@ const medAllaAnropen = <Fallet extends object>(fallen: readonly Fallet[]) =>
 test.each(medAllaAnropen(GORS_OM))(
   "$anrop för $vad görs om efter $fall",
   async ({ anrop, gor, storning, status }) => {
-    const { utfallet, omforsoken, antal } = await korStord(gor, [storning]);
+    const { utfallet, omforsoken, antal } = await korStord({ anrop, gor }, [storning]);
 
     expect(utfallet).toMatchObject({ status: "fulfilled" });
     expect(antal).toBe(2);
@@ -203,7 +215,7 @@ test.each(ANROPEN)(
   async ({ anrop, gor }) => {
     const storningar = Array<Storning>(7).fill(drivesvar(503));
 
-    const { utfallet, vantat, omforsoken, antal } = await korStord(gor, storningar);
+    const { utfallet, vantat, omforsoken, antal } = await korStord({ anrop, gor }, storningar);
 
     expect(antal).toBe(7);
     expect(vantat).toHaveLength(6);
@@ -231,7 +243,7 @@ const GORS_INTE_OM = [
 test.each(medAllaAnropen(GORS_INTE_OM))(
   "$anrop för $vad görs inte om efter $fall",
   async ({ anrop, gor, storning, status }) => {
-    const { utfallet, vantat, omforsoken, antal } = await korStord(gor, [storning]);
+    const { utfallet, vantat, omforsoken, antal } = await korStord({ anrop, gor }, [storning]);
 
     expect(antal).toBe(1);
     expect(vantat).toEqual([]);
@@ -243,7 +255,7 @@ test.each(medAllaAnropen(GORS_INTE_OM))(
 test.each(ANROPEN)(
   "felet från $anrop för $vad har varken id, adress eller svarets text",
   async ({ anrop, gor }) => {
-    const { utfallet } = await korStord(gor, [drivesvar(404)]);
+    const { utfallet } = await korStord({ anrop, gor }, [drivesvar(404)]);
 
     kontrolleraDrivefelet(utfallet, anrop);
   },
@@ -253,7 +265,7 @@ test.each(ANROPEN)(
 const avkortat: Storning = () => new Response("01", { status: 206 });
 
 test("ett avkortat svar på ett byteintervall görs om", async () => {
-  const { utfallet, omforsoken, antal } = await korStord(lasFyraByte, [avkortat]);
+  const { utfallet, omforsoken, antal } = await korStord(BYTEINTERVALLET, [avkortat]);
 
   expect(utfallet).toEqual({ status: "fulfilled", value: new Uint8Array(Buffer.from("0123")) });
   expect(antal).toBe(2);
@@ -261,7 +273,7 @@ test("ett avkortat svar på ett byteintervall görs om", async () => {
 });
 
 test("svar som fortsätter att vara avkortade ger ett Drivefel efter 6 omförsök", async () => {
-  const { utfallet, antal } = await korStord(lasFyraByte, Array<Storning>(7).fill(avkortat));
+  const { utfallet, antal } = await korStord(BYTEINTERVALLET, Array<Storning>(7).fill(avkortat));
 
   expect(antal).toBe(7);
   kontrolleraDrivefelet(utfallet, "files.get");

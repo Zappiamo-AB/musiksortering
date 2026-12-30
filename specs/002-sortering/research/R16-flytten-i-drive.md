@@ -59,7 +59,7 @@ i Drive och vad som händer när Drive slutar svara.
    |-------|-------|
    | Ligger i målmappen med det nya namnet | Flytten är gjord, och uppgifterna från läsningen är svaret |
    | Ligger kvar i mappen den flyttas från | Flytten görs om, som ett omförsök i ordningen ovan |
-   | Ligger någon annanstans eller i papperskorgen | Fel som avslutar körningen |
+   | Annars, till exempel i en annan mapp, i papperskorgen eller i målmappen med ett annat namn | Fel som avslutar körningen |
 
    En ny mapp får ett id som hämtas först med `files.generateIds`. Omförsöken använder samma id, och
    409 `fileIdInUse` på ett omförsök betyder att mappen redan är skapad.

@@ -66,6 +66,28 @@ test.each([
   expect(drive.ogonblicksbild()).toEqual(fore);
 });
 
+test("en fil i papperskorgen läses som null och är inte med i listningen", async () => {
+  const drive = medFilen();
+
+  drive.slang("fil-natt");
+
+  expect(await drive.lasFil("fil-natt")).toBeNull();
+  expect((await drive.lista()).map(({ id }) => id)).not.toContain("fil-natt");
+});
+
+test("ett fel efter en flytt kastas en gång, när filen redan är flyttad", async () => {
+  const felet = new Drivefel({ anrop: "files.update" });
+  const drive = medFilen().efterAnrop("flytta fil-natt", () => {
+    throw felet;
+  });
+
+  await expect(drive.flytta(FLYTTEN_HAR)).rejects.toBe(felet);
+  expect(await drive.lasFil("fil-natt")).toMatchObject({ foralder: mappId("Sorterat") });
+  await expect(drive.flytta({ ...FLYTTEN_HAR, fran: mappId("Sorterat") })).resolves.toMatchObject({
+    id: "fil-natt",
+  });
+});
+
 test("felet vid ett valt anrop kastas innan flytten har ändrat något", async () => {
   const felet = new Drivefel({ anrop: "files.update", status: 503 });
   const drive = medFilen().felVidAnrop(1, felet);
