@@ -1,4 +1,5 @@
-"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153, T084, T177).
+"""Containern för jobbet och stegen i CI som kör den och `make e2e` (T152, T153, T084, T094, T095,
+T177).
 
 `Dockerfile` prövas som text mot R22 punkt 4 och kommandot i
 `specs/002-sortering/contracts/jobbet.md`. Ägaren startar en provkörning med `--args=--prov`, och
@@ -6,8 +7,10 @@ argumenten i Cloud Run ersätter `CMD` men inte `ENTRYPOINT`. Kommandot måste d
 `ENTRYPOINT`, utan argument i `CMD`.
 
 Steget i `ci.yml` körs på riktigt med en påhittad `docker` först i PATH. Den skriver sina
-argument i en fil och avslutar `docker run` med den slutkod som provet väljer. Då syns det att
-steget fallerar när containern gör det, och att inget publiceras.
+argument i en fil och svarar på `docker run` med den slutkod och utskrift som provet väljer, en för
+konfigurationens kontroll och en för jobbet. Då syns det att steget bara är grönt när kontrollen ger
+slutkod 0 och jobbet stannar med slutkod 1 och felposten om `DELAD_ENHET` (R22 punkt 4, *CI-steget
+utan Drive*), och att inget publiceras.
 
 `.dockerignore` prövas utan docker, med reglerna i `tests/hjalp/dockerignore.py`: bara det som
 `Dockerfile` kopierar når bygget, också när repot får nya filer.
@@ -21,6 +24,7 @@ import json
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -41,9 +45,14 @@ FAR_KOPIERAS = {"package.json", "package-lock.json", "src", "config/sortering"}
 # Sekunder. Steget kör bara den påhittade docker.
 STEGETS_GRANS = 30
 
+KONTROLLEN = "src/ingangar/konfigurationskontroll.ts"
+
 FALSK_DOCKER = """#!/bin/sh
 echo "$*" >> "@LOGGEN@"
-if [ "$1" = run ]; then exit @SLUTKOD@; fi
+case "$*" in
+  run*konfigurationskontroll*) exit @KONTROLLENS_SLUTKOD@ ;;
+  run*) cat "@UTSKRIFTEN@"; exit @JOBBETS_SLUTKOD@ ;;
+esac
 """
 
 Steg = dict[str, Any]
@@ -239,11 +248,51 @@ def _containerns_jobb_och_steg() -> tuple[Jobb, Steg]:
     return traffar[0]
 
 
-def _kor_steget(tmp_path: Path, slutkod: int) -> tuple[int, list[str]]:
-    """Stegets slutkod och argumenten i varje anrop av docker, när containern ger slutkoden."""
+def _utskriften(fel: str) -> str:
+    """Jobbets poster på standard ut när det stannar med felet (contracts/revisionslogg.md)."""
+    gemensamma = {"logg": "drift", "tid": "2027-01-10T08:00:00Z", "korning": "lokal", "prov": False}
+    poster = [
+        {**gemensamma, "severity": "INFO", "handelse": "start"},
+        {**gemensamma, "severity": "ERROR", "handelse": "fel", "fel": fel},
+        {**gemensamma, "severity": "INFO", "handelse": "slut", "slutkod": 1},
+    ]
+    return "".join(
+        json.dumps(post, ensure_ascii=False, separators=(",", ":")) + "\n" for post in poster
+    )
+
+
+RATT_FEL = _utskriften("miljövariabeln DELAD_ENHET saknas eller är tom")
+SPARREN = _utskriften(
+    "sorteringen är avstängd i miljön, miljövariabeln SORTERING är inte pa",
+)
+# En krasch vid starten ger också slutkod 1, och Node visar raden i koden.
+KRASCHEN = """file:///app/src/ingangar/jobb.ts:29
+  const enhet = miljo["DELAD_ENHET"] ?? "";
+                ^
+ReferenceError: miljo is not defined
+"""
+
+
+@dataclass(frozen=True)
+class Containern:
+    """Vad den påhittade containern svarar. Förvalet är det som R22 punkt 4 kräver."""
+
+    kontrollens_slutkod: int = 0
+    jobbets_slutkod: int = 1
+    utskriften: str = RATT_FEL
+
+
+def _kor_steget(tmp_path: Path, containern: Containern | None = None) -> tuple[int, list[str]]:
+    """Stegets slutkod och argumenten i varje anrop av docker."""
+    containern = containern or Containern()
     _, steget = _containerns_jobb_och_steg()
     loggen = skriv(tmp_path, "docker.log", "")
-    falsk = FALSK_DOCKER.replace("@LOGGEN@", str(loggen)).replace("@SLUTKOD@", str(slutkod))
+    falsk = (
+        FALSK_DOCKER.replace("@LOGGEN@", str(loggen))
+        .replace("@UTSKRIFTEN@", str(skriv(tmp_path, "utskriften", containern.utskriften)))
+        .replace("@KONTROLLENS_SLUTKOD@", str(containern.kontrollens_slutkod))
+        .replace("@JOBBETS_SLUTKOD@", str(containern.jobbets_slutkod))
+    )
     skriv(tmp_path, "bin/docker", falsk).chmod(0o755)
     skript = skriv(tmp_path, "steget.sh", re.sub(r"\$\{\{.*?\}\}", "uttryck", _kommandona(steget)))
     svar = subprocess.run(
@@ -259,23 +308,54 @@ def _kor_steget(tmp_path: Path, slutkod: int) -> tuple[int, list[str]]:
     return svar.returncode, loggen.read_text(encoding="utf-8").splitlines()
 
 
-def test_ci_bygger_containern_och_kor_den(tmp_path: Path) -> None:
-    slutkoden, anropen = _kor_steget(tmp_path, slutkod=0)
+def _korningarna(tmp_path: Path) -> list[str]:
+    """Argumenten i varje `docker run`."""
+    _, anropen = _kor_steget(tmp_path)
+    return [anropet for anropet in anropen if anropet.startswith("run ")]
+
+
+def test_ci_steget_ar_gront_nar_kontrollen_lyckas_och_jobbet_stannar_utan_delad_enhet(
+    tmp_path: Path,
+) -> None:
+    slutkoden, anropen = _kor_steget(tmp_path)
     assert slutkoden == 0
-    assert [anropet.split()[0] for anropet in anropen] == ["build", "run"]
+    assert [anropet.split()[0] for anropet in anropen] == ["build", "run", "run"]
 
 
-def test_ci_kor_containern_med_sorteringen_tillaten(tmp_path: Path) -> None:
-    """Utan `SORTERING=pa` stannar jobbet på spärren med kod 1 (R15 punkt 10)."""
-    _, anropen = _kor_steget(tmp_path, slutkod=0)
-    assert re.search(r" (?:-e|--env)[ =]SORTERING=pa .*\bsortering$", anropen[-1]), anropen[-1]
+def test_ci_kor_konfigurationens_kontroll_i_containern(tmp_path: Path) -> None:
+    """Kommandot står i ENTRYPOINT, så kontrollen kräver en egen ingång."""
+    traffar = [rad for rad in _korningarna(tmp_path) if KONTROLLEN in rad]
+    assert len(traffar) == 1, traffar
+    assert re.search(rf"--entrypoint[ =]node .*\bsortering {KONTROLLEN}$", traffar[0]), traffar[0]
 
 
-@pytest.mark.parametrize("slutkod", [1, 137])
-def test_ci_steget_fallerar_nar_containerns_slutkod_inte_ar_0(tmp_path: Path, slutkod: int) -> None:
-    stegets_slutkod, _ = _kor_steget(tmp_path, slutkod)
+def test_ci_kor_jobbet_med_sorteringen_tillaten_men_utan_delad_enhet(tmp_path: Path) -> None:
+    """Utan `SORTERING=pa` stannar jobbet på spärren, som också ger kod 1 (R15 punkt 10)."""
+    jobbet = [rad for rad in _korningarna(tmp_path) if KONTROLLEN not in rad]
+    assert len(jobbet) == 1, jobbet
+    assert re.search(r" (?:-e|--env)[ =]SORTERING=pa .*\bsortering$", jobbet[0]), jobbet[0]
+    assert "DELAD_ENHET" not in jobbet[0]
+
+
+@pytest.mark.parametrize(
+    "containern",
+    [
+        pytest.param(Containern(kontrollens_slutkod=1), id="kontrollen underkänner"),
+        pytest.param(Containern(jobbets_slutkod=0), id="jobbet lyckas"),
+        pytest.param(Containern(jobbets_slutkod=137), id="jobbet avbryts"),
+        pytest.param(Containern(utskriften=""), id="jobbet skriver inget"),
+        pytest.param(Containern(utskriften=KRASCHEN), id="jobbet kraschar"),
+        pytest.param(Containern(utskriften=SPARREN), id="jobbet stannar på spärren"),
+    ],
+)
+def test_ci_steget_fallerar_nar_containern_gor_nagot_annat(
+    tmp_path: Path, containern: Containern
+) -> None:
+    ratt, _ = _kor_steget(tmp_path / "ratt")
+    fel, _ = _kor_steget(tmp_path / "fel", containern)
     _, steget = _containerns_jobb_och_steg()
-    assert stegets_slutkod != 0
+    assert ratt == 0, "steget är rött också när containern svarar rätt"
+    assert fel != 0
     assert "continue-on-error" not in steget
 
 
@@ -286,14 +366,14 @@ def test_ci_jobbet_med_containern_har_bara_lasratt() -> None:
 
 def test_ci_jobbet_med_containern_loggar_inte_in_och_publicerar_inget(tmp_path: Path) -> None:
     jobbet, _ = _containerns_jobb_och_steg()
-    _, anropen = _kor_steget(tmp_path, slutkod=0)
+    _, anropen = _kor_steget(tmp_path)
     assert not re.search(r"\bpush\b|\blogin\b|type=registry", "\n".join(anropen))
     actions = " ".join(str(steget.get("uses", "")) for steget in jobbet["steps"])
     assert not re.search(r"login|auth|build-push", actions)
     assert "secrets." not in json.dumps(jobbet)
 
 
-# --- make e2e i ci.yml (T153) ------------------------------------------------------------
+# --- make e2e i ci.yml (T153, T095) ------------------------------------------------------------
 
 
 def _platsen(stegen: list[Steg], kommandot: str) -> int:
@@ -308,3 +388,18 @@ def test_ci_kor_make_e2e_fore_matten_sa_att_e2e_tackningen_kommer_med() -> None:
     e2e = _platsen(stegen, "make e2e")
     assert e2e < _platsen(stegen, "scripts/matt_insamling.py")
     assert "continue-on-error" not in stegen[e2e]
+
+
+def test_ci_sparar_acceptanstesternas_bevis_som_artefakt_ocksa_nar_de_ar_roda() -> None:
+    """R22 punkt 6: `make e2e` skriver bevisen i `bevis/` (tests/hjalp/bevis.ts)."""
+    stegen = _ci()["jobs"]["projekt"]["steps"]
+    platserna = [
+        i
+        for i, steget in enumerate(stegen)
+        if str(steget.get("uses", "")).startswith("actions/upload-artifact@")
+        and str(steget["with"]["path"]).strip().rstrip("/") == "bevis"
+    ]
+    assert len(platserna) == 1, f"{len(platserna)} steg sparar bevis/ (T095)"
+    assert platserna[0] > _platsen(stegen, "make e2e")
+    villkoret = str(stegen[platserna[0]].get("if"))
+    assert re.search(r"always\(\)|!\s*cancelled\(\)", villkoret), "hoppas över efter röda tester"

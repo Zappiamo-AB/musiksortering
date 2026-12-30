@@ -1,7 +1,7 @@
 // Röktestets steg i testmiljön (specs/001-arbetssatt/research/R23, punkt 1, 6 och 7, och
-// specs/002-sortering/research/R24, punkt 8): filen i den delade enheten och körningen av jobbet.
-// tests/rok/ kör dem mot testmiljön, och tests/integration/rok/ mot en falsk Drive och ett falskt
-// moln utan nät.
+// specs/002-sortering/research/R24, punkt 8 och 12): filen i den delade enheten, körningarna av jobbet,
+// platsen i Sorterat och posterna i loggen. tests/rok/ kör dem mot testmiljön, och
+// tests/integration/rok/ mot en falsk Drive och ett falskt moln utan nät.
 import { createHash } from "node:crypto";
 
 import { Roktestfel } from "./anrop.ts";
@@ -10,29 +10,50 @@ import {
   laddaUpp,
   laggIPapperskorgen,
   lasFilen,
+  lasSokvagen,
   type Atkomsten,
   type FilenIDrive,
+  type NyFil,
 } from "./drive.ts";
-import { driftposternaFinns, korJobbet, type Molnet } from "./moln.ts";
+import { ljudfil } from "./ljudfiler.ts";
+import { korJobbet, lasPosterna, type Korningen, type Molnet, type Posterna } from "./moln.ts";
 
 const OSORTERAT = "Osorterat";
 const SORTERAT = "Sorterat";
-const SAMPLINGAR_PER_SEKUND = 8_000;
-const BYTE_PER_SAMPLING = 2;
-/** Väntan på jobbet och posterna avbryts då, räknat från testets start (R24 punkt 8 i spec 002). */
-const VANTAN_SENAST_MS = 90_000;
+const GENREN = "House";
+/** Samma påhittade artist varje gång, så att testmiljön bara får en artistmapp. */
+const ARTISTEN = "Ture Turbot";
+const ARTISTMAPPEN = `${SORTERAT}/${GENREN}/${ARTISTEN}`;
+/** Mapparna som får synas i beviset. */
+const KANDA_MAPPAR = [ARTISTMAPPEN, OSORTERAT, "Manuell hantering", "Dubbletter"];
+/** Filen är så gammal att jobbet tar den direkt (FR-002a). */
+const FILENS_ALDER_MS = 600_000;
+const HOGST_ANTAL_KORNINGAR = 3;
+const MELLAN_KORNINGARNA_MS = 30_000;
+/** Så mycket av väntan ska återstå när en ny körning startar. */
+const KORNINGEN_BEHOVER_MS = 80_000;
+/** All väntan avbryts då, räknat från testets start. */
+const VANTAN_SENAST_MS = 270_000;
 
 /** Beviset som blir en publik artefakt. Inga id (R23 punkt 7). */
 export interface Bevis {
+  /** Namnet i Osorterat. */
   readonly filnamn: string;
-  /** Mappen som filen låg i enligt Drive, eller null när det inte var Osorterat eller inte lästes. */
+  /**
+   * Mappen som filen låg i efter den sista körningen, eller null när det var en annan än
+   * artistmappen, Osorterat, Manuell hantering och Dubbletter, eller när filen inte lästes.
+   */
   readonly mapp: string | null;
   /** Null när filen inte lästes. */
   readonly md5Stammer: boolean | null;
-  /** Jobbets utfall, eller null när körningen inte startades eller inte blev klar i tid. */
+  /** Null när filen inte lästes. */
+  readonly andringsdatumStammer: boolean | null;
+  /** Den sista körningens utfall, eller null när den inte startades eller inte blev klar i tid. */
   readonly jobb: "lyckad" | "misslyckad" | null;
   /** Om driftposterna för start och slut fanns, eller null när de inte lästes. */
   readonly driftposter: boolean | null;
+  /** Om revisionsraden för filen fanns och stämde, eller null när posterna inte lästes. */
+  readonly revisionsrad: boolean | null;
   readonly tid: string;
   readonly utfall: "godkänt" | "underkänt";
 }
@@ -48,30 +69,33 @@ export interface Uppdraget {
   readonly filnamn: string;
 }
 
-type Filiakttagelsen = Pick<Bevis, "mapp" | "md5Stammer">;
-type Jobbiakttagelsen = Pick<Bevis, "jobb" | "driftposter">;
+type Filiakttagelsen = Pick<Bevis, "mapp" | "md5Stammer" | "andringsdatumStammer">;
+type Postiakttagelsen = Pick<Bevis, "driftposter" | "revisionsrad">;
+type Iakttagelsen = Filiakttagelsen & Postiakttagelsen & Pick<Bevis, "jobb">;
 
-const INTE_LAST: Filiakttagelsen = { mapp: null, md5Stammer: null };
-const INGET_JOBB: Jobbiakttagelsen = { jobb: null, driftposter: null };
+const INTE_LAST: Filiakttagelsen = { mapp: null, md5Stammer: null, andringsdatumStammer: null };
+const INGA_POSTER: Postiakttagelsen = { driftposter: null, revisionsrad: null };
+const INGENTING: Iakttagelsen = { ...INTE_LAST, ...INGA_POSTER, jobb: null };
 
-/** En sekunds tystnad som WAV: PCM, en kanal och 16 bitar. */
-export const tystWav = (): Buffer => {
-  const ljudet = Buffer.alloc(SAMPLINGAR_PER_SEKUND * BYTE_PER_SAMPLING);
-  const huvudet = Buffer.alloc(44);
-  huvudet.write("RIFF", 0, "ascii");
-  huvudet.writeUInt32LE(36 + ljudet.length, 4);
-  huvudet.write("WAVEfmt ", 8, "ascii");
-  huvudet.writeUInt32LE(16, 16);
-  huvudet.writeUInt16LE(1, 20);
-  huvudet.writeUInt16LE(1, 22);
-  huvudet.writeUInt32LE(SAMPLINGAR_PER_SEKUND, 24);
-  huvudet.writeUInt32LE(SAMPLINGAR_PER_SEKUND * BYTE_PER_SAMPLING, 28);
-  huvudet.writeUInt16LE(BYTE_PER_SAMPLING, 32);
-  huvudet.writeUInt16LE(BYTE_PER_SAMPLING * 8, 34);
-  huvudet.write("data", 36, "ascii");
-  huvudet.writeUInt32LE(ljudet.length, 40);
-  return Buffer.concat([huvudet, ljudet]);
-};
+/** Filen som är uppladdad, och det som stegen efter uppladdningen behöver. */
+interface Provet {
+  readonly uppdraget: Uppdraget;
+  readonly filen: NyFil;
+  readonly titel: string;
+  readonly id: string;
+  /** All väntan avbryts då, i millisekunder sedan 1970. */
+  readonly sistaTiden: number;
+  readonly felen: Roktestfel[];
+}
+
+/** En körning som är klar, och filen som den lästes efteråt, eller undefined när den inte lästes. */
+interface Utfallet {
+  readonly korningen: Korningen;
+  readonly filen: FilenIDrive | undefined;
+}
+
+/** En WAV-fil med tystnad och utan taggar, för proven av läsningen av taggar. */
+export const tystWav = (): Buffer => ljudfil("wav");
 
 const somRoktestfel = (fel: unknown): Roktestfel =>
   fel instanceof Roktestfel ? fel : new Roktestfel("okänt", "ett oväntat fel i röktestet");
@@ -93,65 +117,146 @@ const kontrolleraMapparna = async (atkomsten: Atkomsten): Promise<string> => {
   return osorterat;
 };
 
-const iaktta = (filen: FilenIDrive, osorterat: string, innehall: Buffer): Filiakttagelsen => ({
-  mapp: filen.parents?.includes(osorterat) === true ? OSORTERAT : null,
-  md5Stammer: filen.md5Checksum === createHash("md5").update(innehall).digest("hex"),
-});
+/** Titeln är unik för varje körning av röktestet, så att en fil som blev kvar inte ger en krock. */
+const titelnUr = (filnamn: string): string => filnamn.replace(/\.wav$/, "");
 
-const avvikelserna = ({ mapp, md5Stammer }: Filiakttagelsen): Roktestfel[] => [
-  ...(mapp === null
-    ? [new Roktestfel("kontrollera mappen", `filen ligger inte i ${OSORTERAT}`)]
-    : []),
-  ...(md5Stammer === true ? [] : [new Roktestfel("kontrollera MD5", "MD5 stämmer inte")]),
-];
+const namnetISorterat = ({ titel }: Provet): string => `${ARTISTEN} - ${titel}.wav`;
 
-/** Kör jobbet och läser driftposterna för körningen. Posterna läses bara när körningen lyckades. */
-const provaJobbet = async (
-  molnet: Molnet,
-  sistaTiden: number,
-  felen: Roktestfel[],
-): Promise<Jobbiakttagelsen> => {
-  const korningen = await forsok(felen, () => korJobbet(molnet, sistaTiden));
-  if (korningen === undefined) {
-    return INGET_JOBB;
-  }
-  if (!korningen.lyckad) {
-    felen.push(new Roktestfel("köra jobbet", "körningen lyckades inte"));
-    return { jobb: "misslyckad", driftposter: null };
-  }
-  const finns = await forsok(felen, () => driftposternaFinns(molnet, korningen.namn, sistaTiden));
-  if (finns === false) {
-    felen.push(
-      new Roktestfel("läsa driftposterna", "start och slut med slutkod 0 fanns inte i tid"),
-    );
-  }
-  return { jobb: "lyckad", driftposter: finns ?? null };
+const nuMs = ({ molnet }: Uppdraget): number => molnet.klocka.nu().getTime();
+
+/** Om jobbet ska köras igen: filen ligger kvar i Osorterat, och körningar och tid återstår. */
+const skaKorasIgen = (
+  { uppdraget, filen, sistaTiden }: Provet,
+  iDrive: FilenIDrive | undefined,
+  nummer: number,
+): boolean => {
+  const liggerKvar = iDrive?.parents?.includes(filen.mappId) === true;
+  const hinner = nuMs(uppdraget) + MELLAN_KORNINGARNA_MS + KORNINGEN_BEHOVER_MS <= sistaTiden;
+  return liggerKvar && nummer < HOGST_ANTAL_KORNINGAR && hinner;
 };
 
-/** Lägger filen i Osorterat, kör jobbet och lägger till sist filen i papperskorgen. */
-const provaKedjan = async (
-  { drive, molnet, filnamn }: Uppdraget,
-  felen: Roktestfel[],
-): Promise<Filiakttagelsen & Jobbiakttagelsen> => {
-  const sistaTiden = molnet.klocka.nu().getTime() + VANTAN_SENAST_MS;
-  const innehall = tystWav();
-  const osorterat = await kontrolleraMapparna(drive);
-  const id = await laddaUpp(drive, { namn: filnamn, mappId: osorterat, innehall });
-  const filen = await forsok(felen, () => lasFilen(drive, id));
-  const iakttagelsen = filen === undefined ? INTE_LAST : iaktta(filen, osorterat, innehall);
-  felen.push(...(filen === undefined ? [] : avvikelserna(iakttagelsen)));
-  const jobbet = await provaJobbet(molnet, sistaTiden, felen);
+/**
+ * Kör jobbet tills filen har lämnat Osorterat, eftersom en ny fil kan saknas i Drives listning i
+ * någon minut (R16). En misslyckad körning avslutar direkt.
+ */
+const sortera = async (provet: Provet, nummer = 1): Promise<Utfallet> => {
+  const { uppdraget, id, sistaTiden, felen } = provet;
+  const korningen = await korJobbet(uppdraget.molnet, sistaTiden);
+  if (!korningen.lyckad) {
+    return { korningen, filen: undefined };
+  }
+  const filen = await forsok(felen, () => lasFilen(uppdraget.drive, id, sistaTiden));
+  if (!skaKorasIgen(provet, filen, nummer)) {
+    return { korningen, filen };
+  }
+  await uppdraget.molnet.klocka.vanta(MELLAN_KORNINGARNA_MS);
+  return sortera(provet, nummer + 1);
+};
+
+/** Ett fel för varje kontroll av filen som inte håller. */
+const avvikelserna = (
+  { mapp, md5Stammer, andringsdatumStammer }: Filiakttagelsen,
+  namnetStammer: boolean,
+): Roktestfel[] =>
+  [
+    {
+      haller: mapp === ARTISTMAPPEN,
+      fel: new Roktestfel("kontrollera platsen", `filen ligger inte i ${ARTISTMAPPEN}`),
+    },
+    {
+      haller: namnetStammer,
+      fel: new Roktestfel("kontrollera platsen", "filnamnet stämmer inte"),
+    },
+    {
+      haller: md5Stammer === true,
+      fel: new Roktestfel("kontrollera MD5", "MD5 stämmer inte"),
+    },
+    {
+      haller: andringsdatumStammer === true,
+      fel: new Roktestfel("kontrollera ändringsdatumet", "ändringsdatumet stämmer inte"),
+    },
+  ].flatMap(({ haller, fel }) => (haller ? [] : [fel]));
+
+/** Jämför filen med den som laddades upp. Namnet kontrolleras bara när filen är flyttad. */
+const provaFilen = async (provet: Provet, iDrive: FilenIDrive): Promise<Filiakttagelsen> => {
+  const { uppdraget, filen, sistaTiden, felen } = provet;
+  const sokvagen = await lasSokvagen(uppdraget.drive, iDrive, sistaTiden);
+  const iakttagelsen = {
+    mapp: KANDA_MAPPAR.find((mappen) => mappen === sokvagen) ?? null,
+    md5Stammer: iDrive.md5Checksum === createHash("md5").update(filen.innehall).digest("hex"),
+    andringsdatumStammer: Date.parse(iDrive.modifiedTime ?? "") === filen.tid.getTime(),
+  };
+  const namnetStammer =
+    iakttagelsen.mapp !== ARTISTMAPPEN || iDrive.name === namnetISorterat(provet);
+  felen.push(...avvikelserna(iakttagelsen, namnetStammer));
+  return iakttagelsen;
+};
+
+const posternasFel = ({ driftposter, revisionsrad }: Posterna): Roktestfel[] => [
+  ...(driftposter
+    ? []
+    : [new Roktestfel("läsa posterna", "start och slut med slutkod 0 fanns inte i tid")]),
+  ...(revisionsrad ? [] : [new Roktestfel("läsa posterna", "rätt revisionsrad fanns inte i tid")]),
+];
+
+/** Läser körningens driftposter och revisionsraden som filen ska ha (contracts/revisionslogg.md). */
+const provaPosterna = async (provet: Provet, korningen: Korningen): Promise<Posterna> => {
+  const { uppdraget, filen, titel, id, sistaTiden, felen } = provet;
+  const raden = {
+    prov: false,
+    handelse: "flytt",
+    status: "klar",
+    filId: id,
+    namnFore: filen.namn,
+    namnEfter: namnetISorterat(provet),
+    mappFore: OSORTERAT,
+    mappEfter: ARTISTMAPPEN,
+    taggar: { genre: GENREN, artist: ARTISTEN, titel },
+  };
+  const posterna = await lasPosterna(uppdraget.molnet, korningen, raden, sistaTiden);
+  felen.push(...posternasFel(posterna));
+  return posterna;
+};
+
+/** Kör jobbet och kontrollerar filen och posterna. De läses bara när körningen lyckades. */
+const provaSorteringen = async (provet: Provet): Promise<Iakttagelsen> => {
+  const { felen } = provet;
+  const utfallet = await forsok(felen, () => sortera(provet));
+  if (utfallet === undefined) {
+    return INGENTING;
+  }
+  const { korningen, filen } = utfallet;
+  if (!korningen.lyckad) {
+    felen.push(new Roktestfel("köra jobbet", "körningen lyckades inte"));
+    return { ...INGENTING, jobb: "misslyckad" };
+  }
+  const iakttagen = filen && (await forsok(felen, () => provaFilen(provet, filen)));
+  const posterna = await forsok(felen, () => provaPosterna(provet, korningen));
+  return { ...(iakttagen ?? INTE_LAST), ...(posterna ?? INGA_POSTER), jobb: "lyckad" };
+};
+
+/** Lägger filen i Osorterat, låter jobbet sortera den och lägger den till sist i papperskorgen. */
+const provaKedjan = async (uppdraget: Uppdraget, felen: Roktestfel[]): Promise<Iakttagelsen> => {
+  const { drive, filnamn } = uppdraget;
+  const starten = nuMs(uppdraget);
+  const titel = titelnUr(filnamn);
+  const filen: NyFil = {
+    namn: filnamn,
+    mappId: await kontrolleraMapparna(drive),
+    innehall: ljudfil("wav", { egen: { genre: GENREN, artist: ARTISTEN, titel } }),
+    tid: new Date(starten - FILENS_ALDER_MS),
+  };
+  const id = await laddaUpp(drive, filen);
+  const sistaTiden = starten + VANTAN_SENAST_MS;
+  const iakttagelsen = await provaSorteringen({ uppdraget, filen, titel, id, sistaTiden, felen });
   await forsok(felen, () => laggIPapperskorgen(drive, id));
-  return { ...iakttagelsen, ...jobbet };
+  return iakttagelsen;
 };
 
 /** Kör hela röktestet. Kastar aldrig, så att beviset kan sparas också när det är rött. */
 export const korRoktestet = async (uppdraget: Uppdraget): Promise<Resultatet> => {
   const felen: Roktestfel[] = [];
-  const iakttagelsen = (await forsok(felen, () => provaKedjan(uppdraget, felen))) ?? {
-    ...INTE_LAST,
-    ...INGET_JOBB,
-  };
+  const iakttagelsen = (await forsok(felen, () => provaKedjan(uppdraget, felen))) ?? INGENTING;
   const { filnamn, molnet } = uppdraget;
   const tid = molnet.klocka.nu().toISOString();
   const utfall = felen.length === 0 ? "godkänt" : "underkänt";

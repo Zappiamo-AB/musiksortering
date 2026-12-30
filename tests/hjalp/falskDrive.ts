@@ -9,6 +9,10 @@ export const TOKEN = "pahittad-token";
 export const ENHET = "pahittad-enhet";
 export const OSORTERAT_ID = "pahittat-id-osorterat";
 export const SORTERAT_ID = "pahittat-id-sorterat";
+export const MANUELL_ID = "pahittat-id-manuell";
+export const HOUSE_ID = "pahittat-id-house";
+/** Artistmappen under House i Sorterat, som röktestets fil ska till. */
+export const ARTISTMAPPEN_ID = "pahittat-id-artistmappen";
 export const ANNAN_FIL_ID = "pahittat-id-annan-fil";
 export const NY_FIL_ID = "pahittat-id-ny-fil";
 export const SVARSTEXT = "pahittad svarstext";
@@ -17,6 +21,8 @@ const FILERNA = "/drive/v3/files";
 const MAPPTYPEN = "application/vnd.google-apps.folder";
 /** Fälten som Drive svarar med när frågan saknar `fields`. */
 const FORVALDA_FALT = "id,name,mimeType";
+/** Tiden som Drive ger en fil som laddas upp utan egna tider: testets start. */
+const UPPLADDNINGENS_TID = "2027-01-10T08:00:00.000Z";
 
 export type Atgard = "sök" | "ladda upp" | "läs" | "ändra";
 
@@ -24,6 +30,8 @@ export interface Post {
   readonly name: string;
   readonly mimeType: string;
   readonly parents: readonly string[];
+  readonly createdTime: string;
+  readonly modifiedTime: string;
   readonly innehall: Buffer;
   readonly trashed: boolean;
 }
@@ -41,6 +49,8 @@ const post = (name: string, mimeType: string, mapp: string): Post => ({
   name,
   mimeType,
   parents: [mapp],
+  createdTime: UPPLADDNINGENS_TID,
+  modifiedTime: UPPLADDNINGENS_TID,
   innehall: Buffer.alloc(0),
   trashed: false,
 });
@@ -101,13 +111,16 @@ export class FalskDrive {
   readonly poster = new Map<string, Post>([
     [OSORTERAT_ID, post("Osorterat", MAPPTYPEN, ENHET)],
     [SORTERAT_ID, post("Sorterat", MAPPTYPEN, ENHET)],
+    [MANUELL_ID, post("Manuell hantering", MAPPTYPEN, ENHET)],
+    [HOUSE_ID, post("House", MAPPTYPEN, SORTERAT_ID)],
+    [ARTISTMAPPEN_ID, post("Ture Turbot", MAPPTYPEN, HOUSE_ID)],
     [ANNAN_FIL_ID, post("annan.wav", "audio/wav", OSORTERAT_ID)],
   ]);
   /** Metoden och sökvägen för varje anrop, i ordning. */
   readonly anropen: string[] = [];
   /** Åtgärder som svarar med ett fel, eller kastar, i stället för att utföras. */
   readonly storningar = new Map<Atgard, Storningen>();
-  /** Uppgifter som Drive svarar med i stället för de rätta när en fil läses. */
+  /** Uppgifter som Drive svarar med i stället för de rätta när röktestets fil läses. */
   falskaUppgifter: object = {};
 
   readonly #utfor: Readonly<Record<Atgard, (begaran: Begaran) => Response>> = {
@@ -130,6 +143,14 @@ export class FalskDrive {
   /** Id för det som ligger i papperskorgen. */
   papperskorgen(): string[] {
     return [...this.poster].filter(([, { trashed }]) => trashed).map(([id]) => id);
+  }
+
+  /** Jobbets flytt av röktestets fil. Bara en fil som ligger i Osorterat flyttas. */
+  flytta(mappId: string, name: string): void {
+    const filen = this.poster.get(NY_FIL_ID);
+    if (filen?.trashed === false && filen.parents.join() === OSORTERAT_ID) {
+      this.poster.set(NY_FIL_ID, { ...filen, name, parents: [mappId] });
+    }
   }
 
   #svara(begaran: Begaran): Response {
@@ -155,9 +176,17 @@ export class FalskDrive {
 
   #laddaUpp(begaran: Begaran): Response {
     const [uppgifterna = "{}", innehallet = ""] = delarna(begaran);
-    const { name, parents } = JSON.parse(uppgifterna) as Pick<Post, "name" | "parents">;
+    const { name, parents, ...tiderna } = JSON.parse(uppgifterna) as Pick<
+      Post,
+      "name" | "parents"
+    > &
+      Partial<Post>;
     const innehall = Buffer.from(innehallet, "latin1");
-    this.poster.set(NY_FIL_ID, { name, mimeType: "audio/wav", parents, innehall, trashed: false });
+    this.poster.set(NY_FIL_ID, {
+      ...post(name, "audio/wav", parents.join()),
+      ...tiderna,
+      innehall,
+    });
     return json(valdaFalt(begaran.adress, { id: NY_FIL_ID, name, parents }));
   }
 
@@ -167,11 +196,10 @@ export class FalskDrive {
     if (filen === undefined) {
       return driveFel(404)(adress.href);
     }
-    const md5Checksum = createHash("md5").update(filen.innehall).digest("hex");
-    const { name, mimeType, parents } = filen;
-    return json(
-      valdaFalt(adress, { id, name, mimeType, parents, md5Checksum, ...this.falskaUppgifter }),
-    );
+    const { innehall, ...uppgifterna } = filen;
+    const md5Checksum = createHash("md5").update(innehall).digest("hex");
+    const falska = id === NY_FIL_ID ? this.falskaUppgifter : {};
+    return json(valdaFalt(adress, { id, ...uppgifterna, md5Checksum, ...falska }));
   }
 
   #andra({ adress, kropp }: Begaran): Response {

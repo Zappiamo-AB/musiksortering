@@ -13,7 +13,8 @@ SC-003 i [spec.md](../spec.md). R10 punkt 6 och 7 bestämmer innehåll, lagrings
 2. **Sammanställningen** (FR-023, FR-023a) är en post med `logg="sammanstallning"` i slutet av
    varje körning, också en provkörning och en körning som avbryts av ett fel efter
    genomgången. Den ligger i `_Default` i 30 dagar. Ägaren läser den i Logs Explorer eller med
-   `make sammanstallning`, som kör `gcloud logging read` på ägarens maskin. En agentsession
+   `make sammanstallning MILJO=test` eller `prod`, som kör `gcloud logging read` på ägarens maskin.
+   Projektet läses ur den lokala `infra/ci/<miljö>.tfvars`, så att miljön och projektet alltid hör ihop. En agentsession
    läser den aldrig (R10 punkt 3).
 3. **Provkörningen** (FR-022) startas med `gcloud run jobs execute` och argumentet `--prov`. Den
    gör genomgången och besluten men anropar aldrig något som ändrar Drive, och dess poster har

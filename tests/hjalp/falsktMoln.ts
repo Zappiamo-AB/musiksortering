@@ -2,17 +2,17 @@
 // klocka som bara går när röktestet väntar eller ett anrop tar tid. De svarar som Cloud Run Admin
 // API v2 och Cloud Logging API v2 (underlaget i specs/002-sortering/research/R24): 401 utan rätt
 // token, 404 för något annat än jobbet `sortering` i projektet och bara de poster som filtret väljer.
-// En annan körning av jobbet är redan klar och har sina driftposter i loggen.
-import type { Hamta } from "./anrop.ts";
+// En annan körning av jobbet är redan klar och har sina driftposter i loggen. Varje start ger en ny
+// körning med egna poster. Ett anrop vars tidsgräns har gått ut får inget svar.
+import type { Hamta, Klockan } from "./anrop.ts";
 import { SVARSTEXT } from "./falskDrive.ts";
-import type { Klockan } from "./moln.ts";
 
 export const MOLN_TOKEN = "pahittad-molntoken";
 export const PROJEKT = "pahittat-projekt";
 export const TESTETS_START = "2027-01-10T08:00:00.000Z";
 
 const JOBBET = `projects/${PROJEKT}/locations/europe-north2/jobs/sortering`;
-const KORNINGEN = "sortering-pahittad-korning";
+const KORNINGEN = "sortering-pahittad-korning-";
 const ANNAN_KORNING = "sortering-pahittad-annan";
 const CLOUD_RUN = "https://run.googleapis.com/v2/";
 const CLOUD_LOGGING = "https://logging.googleapis.com/v2/entries:list";
@@ -50,6 +50,12 @@ export class FalskKlocka implements Klockan {
     return this.#gangen;
   }
 
+  /** Millisekunder tills anropet avbryts. Utan en gräns från klockan avbryts det aldrig. */
+  kvar(signal: AbortSignal | null | undefined): number {
+    const gransen = signal ? this.#granser.get(signal) : undefined;
+    return (gransen ?? Number.POSITIVE_INFINITY) - this.#gangen;
+  }
+
   /** Ett anrop utan svar: klockan går till anropets gräns, och sedan avbryts anropet. */
   hang(signal: AbortSignal | null | undefined): never {
     const gransen = signal ? this.#granser.get(signal) : undefined;
@@ -61,10 +67,13 @@ export class FalskKlocka implements Klockan {
   }
 }
 
-/** Samma svar, men varje anrop tar så här lång tid. */
+/** Samma svar, men varje anrop tar så här lång tid och avbryts vid sin tidsgräns. */
 export const langsam =
   (klocka: FalskKlocka, ms: number, hamta: Hamta): Hamta =>
   async (adress, installningar) => {
+    if (klocka.kvar(installningar.signal) < ms) {
+      return klocka.hang(installningar.signal);
+    }
     await klocka.vanta(ms);
     return hamta(adress, installningar);
   };
@@ -78,7 +87,14 @@ export const molnfel =
 interface Loggpost {
   readonly timestamp: string;
   readonly korning: string;
-  readonly handelsen: Handelsen;
+  readonly handelsen: object;
+}
+
+interface Korningen {
+  readonly namn: string;
+  /** Millisekunder sedan testets start. */
+  readonly startad: number;
+  readonly revisionsrader: readonly object[];
 }
 
 const loggpost = ({ timestamp, korning, handelsen }: Loggpost): object => ({
@@ -113,6 +129,14 @@ const uppfyller = (posten: object, villkoret: string): boolean => {
   return jamforelsen === ">=" ? Date.parse(faktiskt) >= Date.parse(varde) : faktiskt === varde;
 };
 
+/** Ett villkor, eller flera inom parentes med OR emellan. */
+const uppfyllerNagot = (posten: object, villkoren: string): boolean =>
+  villkoren
+    .trim()
+    .replace(/^\((.*)\)$/, "$1")
+    .split(/\s+OR\s+/)
+    .some((villkoret) => uppfyller(posten, villkoret));
+
 export class FalsktMoln {
   readonly klocka = new FalskKlocka();
   /** Åtgärderna i ordning. */
@@ -128,7 +152,9 @@ export class FalsktMoln {
   handelserna: readonly Handelsen[] = [START, SLUT];
   /** Körs när jobbet startas. */
   vidStart: () => void = () => undefined;
-  #startad = Number.POSITIVE_INFINITY;
+  /** Körningens arbete, med dess nummer från 1. Svarar med revisionsraderna som den skriver. */
+  sortera: (nummer: number) => readonly object[] = () => [];
+  readonly #korningarna: Korningen[] = [];
 
   readonly #utfor: Readonly<Record<Molnatgard, (fragan: Request) => Promise<Response>>> = {
     starta: () => Promise.resolve(this.#starta()),
@@ -146,39 +172,51 @@ export class FalsktMoln {
       return molnfel(404)(adress);
     }
     this.anropen.push(atgard);
-    if (this.hanger.has(atgard)) {
+    if (this.hanger.has(atgard) || this.klocka.kvar(installningar.signal) <= 0) {
       return this.klocka.hang(installningar.signal);
     }
     return this.storningar.get(atgard)?.(adress) ?? this.#utfor[atgard](fragan);
   };
 
+  /** När varje körning startades, i millisekunder sedan testets start. */
+  starterna(): number[] {
+    return this.#korningarna.map(({ startad }) => startad);
+  }
+
   #atgarden({ method, url }: Request): Molnatgard | undefined {
+    const korningarna = [ANNAN_KORNING, ...this.#korningarna.map(({ namn }) => namn)];
     const atgarderna: Readonly<Record<string, Molnatgard>> = {
       [`POST ${CLOUD_RUN}${JOBBET}:run`]: "starta",
-      [`GET ${CLOUD_RUN}${JOBBET}/executions/${KORNINGEN}`]: "läs körningen",
-      [`GET ${CLOUD_RUN}${JOBBET}/executions/${ANNAN_KORNING}`]: "läs körningen",
+      ...Object.fromEntries(
+        korningarna.map((namn) => [
+          `GET ${CLOUD_RUN}${JOBBET}/executions/${namn}`,
+          "läs körningen" as const,
+        ]),
+      ),
       [`POST ${CLOUD_LOGGING}`]: "läs loggen",
     };
     return atgarderna[`${method} ${url}`];
   }
 
-  /** Millisekunder sedan jobbet startades, negativt oändligt innan dess. */
-  #sedanStart(): number {
-    return this.klocka.gangen() - this.#startad;
-  }
-
   #starta(): Response {
     this.vidStart();
-    this.#startad = this.klocka.gangen();
+    const nummer = this.#korningarna.length + 1;
+    const namn = `${KORNINGEN}${String(nummer)}`;
+    this.#korningarna.push({
+      namn,
+      startad: this.klocka.gangen(),
+      revisionsrader: this.sortera(nummer),
+    });
     return Response.json({
       name: `projects/${PROJEKT}/locations/europe-north2/operations/pahittad-operation`,
-      metadata: { name: `${JOBBET}/executions/${KORNINGEN}`, taskCount: 1 },
+      metadata: { name: `${JOBBET}/executions/${namn}`, taskCount: 1 },
     });
   }
 
   #lasKorningen(adress: string): Response {
     const name = adress.slice(CLOUD_RUN.length);
-    if (name.endsWith(ANNAN_KORNING)) {
+    const korningen = this.#korningarna.find(({ namn }) => name.endsWith(`/${namn}`));
+    if (korningen === undefined) {
       return Response.json({
         name,
         taskCount: 1,
@@ -186,7 +224,7 @@ export class FalsktMoln {
         succeededCount: 1,
       });
     }
-    const klar = this.#sedanStart() >= this.korningenTar;
+    const klar = this.klocka.gangen() - korningen.startad >= this.korningenTar;
     const utfallet = {
       completionTime: this.klocka.nu().toISOString(),
       ...(this.lyckas ? { succeededCount: 1 } : { failedCount: 1 }),
@@ -204,20 +242,24 @@ export class FalsktMoln {
     }
     const villkoren = filter.split(/\s+AND\s+|\n/);
     const entries = this.#loggen().filter((posten) =>
-      villkoren.every((villkoret) => uppfyller(posten, villkoret)),
+      villkoren.every((villkoret) => uppfyllerNagot(posten, villkoret)),
     );
     return Response.json(entries.length === 0 ? {} : { entries });
   }
 
   #loggen(): object[] {
-    const syns = this.#sedanStart() >= this.korningenTar + this.posternaDrojer;
     const timestamp = this.klocka.nu().toISOString();
-    const korningens = this.handelserna.map((handelsen) =>
-      loggpost({ timestamp, korning: KORNINGEN, handelsen }),
-    );
+    const drojer = this.korningenTar + this.posternaDrojer;
+    const korningarnas = this.#korningarna
+      .filter(({ startad }) => this.klocka.gangen() - startad >= drojer)
+      .flatMap(({ namn, revisionsrader }) =>
+        [...this.handelserna, ...revisionsrader].map((handelsen) =>
+          loggpost({ timestamp, korning: namn, handelsen }),
+        ),
+      );
     const annans = [START, SLUT].map((handelsen) =>
       loggpost({ timestamp, korning: ANNAN_KORNING, handelsen }),
     );
-    return [...annans, ...(syns ? korningens : [])];
+    return [...annans, ...korningarnas];
   }
 }

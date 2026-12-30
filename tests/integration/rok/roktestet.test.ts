@@ -1,10 +1,13 @@
 // Röktestets steg mot en falsk Drive, utan nät: filen, städningen och det som syns publikt
-// (specs/001-arbetssatt/research/R23, punkt 1, 6 och 7).
+// (specs/001-arbetssatt/research/R23, punkt 1, 6 och 7, och specs/002-sortering/research/R24, punkt 12).
 import { expect, test } from "vitest";
 
 import {
+  ARTISTMAPPEN_ID,
   driveFel,
   FalskDrive,
+  HOUSE_ID,
+  MANUELL_ID,
   mappIPapperskorgen,
   NY_FIL_ID,
   OSORTERAT_ID,
@@ -13,15 +16,30 @@ import {
   type Atgard,
 } from "../../hjalp/falskDrive.ts";
 import { FalsktMoln } from "../../hjalp/falsktMoln.ts";
-import { tystWav } from "../../hjalp/roktest.ts";
-import { FILNAMN, forvantaIngetHemligt, GODKANT, kor, texterna } from "../../hjalp/roktestprov.ts";
+import { ljudfil } from "../../hjalp/ljudfiler.ts";
+import {
+  FILNAMN,
+  forvantaIngetHemligt,
+  GODKANT,
+  kor,
+  NAMNET_I_SORTERAT,
+  TAGGARNA,
+  texterna,
+  type Sorteringen,
+} from "../../hjalp/roktestprov.ts";
 
 /** Filen gick inte att läsa ur Drive, men jobbet kördes. */
-const INTE_LAST = { ...GODKANT, mapp: null, md5Stammer: null, utfall: "underkänt" };
+const INTE_LAST = {
+  ...GODKANT,
+  mapp: null,
+  md5Stammer: null,
+  andringsdatumStammer: null,
+  utfall: "underkänt",
+};
 /** Ingen fil laddades upp, så jobbet startades inte. */
-const INGET_JOBB = { ...INTE_LAST, jobb: null, driftposter: null };
+const INGET_JOBB = { ...INTE_LAST, jobb: null, driftposter: null, revisionsrad: null };
 
-test("filen läggs i Osorterat med rätt innehåll och beviset har bara de publika uppgifterna", async () => {
+test("filen sorteras till artistens mapp och beviset har bara de publika uppgifterna", async () => {
   const drive = new FalskDrive();
 
   const resultatet = await kor({ drive });
@@ -29,11 +47,31 @@ test("filen läggs i Osorterat med rätt innehåll och beviset har bara de publi
   expect(texterna(resultatet)).toEqual([]);
   expect(resultatet.bevis).toEqual(GODKANT);
   expect(drive.poster.get(NY_FIL_ID)).toMatchObject({
-    name: FILNAMN,
-    parents: [OSORTERAT_ID],
-    innehall: tystWav(),
+    name: NAMNET_I_SORTERAT,
+    parents: [ARTISTMAPPEN_ID],
   });
   forvantaIngetHemligt(resultatet);
+});
+
+test("filen läggs i Osorterat med taggar, en titel för körningen och tider 10 minuter bakåt", async () => {
+  const drive = new FalskDrive();
+  const moln = new FalsktMoln();
+  const vidStart: unknown[] = [];
+  moln.vidStart = () => vidStart.push(drive.poster.get(NY_FIL_ID));
+
+  await kor({ drive, moln });
+
+  expect(vidStart).toEqual([
+    {
+      name: FILNAMN,
+      mimeType: "audio/wav",
+      parents: [OSORTERAT_ID],
+      createdTime: "2027-01-10T07:50:00.000Z",
+      modifiedTime: "2027-01-10T07:50:00.000Z",
+      innehall: ljudfil("wav", { egen: TAGGARNA }),
+      trashed: false,
+    },
+  ]);
 });
 
 test("bara röktestets egen fil läggs i papperskorgen, och inget raderas för gott", async () => {
@@ -45,17 +83,15 @@ test("bara röktestets egen fil läggs i papperskorgen, och inget raderas för g
   expect(drive.anropen.filter((anrop) => anrop.startsWith("DELETE"))).toEqual([]);
 });
 
-test("ljudfilen är en WAV-fil med tystnad", () => {
-  const filen = tystWav();
+interface Avvikelsen {
+  readonly namn: string;
+  readonly uppgifter?: object;
+  readonly sorteringen?: Sorteringen;
+  readonly iakttaget: object;
+  readonly fel: string;
+}
 
-  expect(filen.toString("ascii", 0, 4)).toBe("RIFF");
-  expect(filen.readUInt32LE(4)).toBe(filen.length - 8);
-  expect(filen.toString("ascii", 8, 12)).toBe("WAVE");
-  expect(filen.subarray(44).length).toBeGreaterThan(0);
-  expect(filen.subarray(44).every((byte) => byte === 0)).toBe(true);
-});
-
-test.each([
+const AVVIKELSERNA: readonly Avvikelsen[] = [
   {
     namn: "fel MD5",
     uppgifter: { md5Checksum: "0".repeat(32) },
@@ -63,18 +99,38 @@ test.each([
     fel: "MD5 stämmer inte",
   },
   {
-    namn: "fel mapp",
-    uppgifter: { parents: [SORTERAT_ID] },
-    iakttaget: { mapp: null },
-    fel: "filen ligger inte i Osorterat",
+    namn: "ett nytt ändringsdatum",
+    uppgifter: { modifiedTime: "2027-01-10T08:00:10.000Z" },
+    iakttaget: { andringsdatumStammer: false },
+    fel: "ändringsdatumet stämmer inte",
   },
-])(
+  {
+    namn: "en annan mapp i Sorterat",
+    sorteringen: { mappId: HOUSE_ID },
+    iakttaget: { mapp: null },
+    fel: "filen ligger inte i Sorterat/House/Ture Turbot",
+  },
+  {
+    namn: "Manuell hantering",
+    sorteringen: { mappId: MANUELL_ID },
+    iakttaget: { mapp: "Manuell hantering" },
+    fel: "filen ligger inte i Sorterat/House/Ture Turbot",
+  },
+  {
+    namn: "fel filnamn",
+    sorteringen: { namn: FILNAMN },
+    iakttaget: {},
+    fel: "filnamnet stämmer inte",
+  },
+];
+
+test.each(AVVIKELSERNA)(
   "$namn underkänner röktestet, och filen läggs ändå i papperskorgen",
-  async ({ uppgifter, iakttaget, fel }) => {
+  async ({ uppgifter = {}, sorteringen = {}, iakttaget, fel }) => {
     const drive = new FalskDrive();
     drive.falskaUppgifter = uppgifter;
 
-    const resultatet = await kor({ drive });
+    const resultatet = await kor({ drive, sorteringen });
 
     expect(texterna(resultatet)).toEqual([expect.stringContaining(fel)]);
     expect(resultatet.bevis).toEqual({ ...GODKANT, ...iakttaget, utfall: "underkänt" });
