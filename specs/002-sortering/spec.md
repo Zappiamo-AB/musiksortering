@@ -335,6 +335,13 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
   ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
   255 byte; blir det längre kortas titeln (efter beets förval, benchmark B4).
+- **FR-008b**: Sökvägen från och med `Sorterat/`, med genremapp, artistmapp, filnamn och ändelse, MUST
+  vara högst 140 tecken, eftersom Rekordbox inte importerar en låt vars hela sökväg på datorn är
+  längre än 255 tecken. Är den längre MUST artisten utelämnas ur filnamnet: `<titel>.<ändelse>`. Är den
+  fortfarande längre MUST titeln kortas från slutet tills sökvägen är 140 tecken eller kortare. Ryms
+  ingen titel går filen till `Manuell hantering`. Artistmappen kortas inte av den här regeln, och
+  taggarna ändras aldrig. Får två låtar samma plats gäller regeln för krockar (ägarens beslut
+  2026-12-30, #116).
 - **FR-008a**: Tjänsten MUST aldrig konvertera ljudformat. Filändelsen behålls och skrivs med
   gemener (benchmark B3).
 
@@ -358,7 +365,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   skiftläge och blanksteg i början och slutet, som i FR-003e. En regel som pekar på en genre utanför
   listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
 - **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
-  huvudartistens mapp och behålla hela artistfältet i filnamnet. "&" är inte en avgränsare: "Ture
+  huvudartistens mapp och behålla hela artistfältet i filnamnet, utom när sökvägen blir för lång
+  (FR-008b). "&" är inte en avgränsare: "Ture
   & Stig" ger mappen `Ture & Stig`. Har taggen flera artistvärden MUST filnamnet få alla, med
   kommatecken emellan, och det första avgör mappen: "Ture Turbot" och "Stig Spigg" ger
   `Ture Turbot/Ture Turbot, Stig Spigg - Natt.flac`.
