@@ -231,7 +231,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
       (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
-- [ ] T193 [US1] Röktestet väntar 60 sekunder efter uppladdningen innan det startar den första
+- [X] T193 [US1] Röktestet väntar 60 sekunder efter uppladdningen innan det startar den första
       körningen, inom samma gränser (R24 punkt 12) (beror på T082)
 - [X] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
       `config/sortering/genrer.json` har en regel som pekar på en genre utanför listan
