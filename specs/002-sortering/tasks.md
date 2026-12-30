@@ -297,13 +297,13 @@ blir klara i PR D.
 - [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
       gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
       (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
-- [ ] T167 [US1] Röda tester för läsningen av taggarna: högst 16 filer samtidigt, besluten i ordning,
+- [X] T167 [US1] Röda tester för läsningen av taggarna: högst 16 filer samtidigt, besluten i ordning,
       samma tid för läsningen och beslutet, ett fel från Drive och tidsbudgeten (R15 punkt 3), och
       antalet anrop per fil (R17)
-- [ ] T168 [US2] Röda tester för genrereglerna och undermapparna i `Genre.namn` och deras kontroll
+- [X] T168 [US2] Röda tester för genrereglerna och undermapparna i `Genre.namn` och deras kontroll
       (`contracts/konfiguration.md`, avsnittet *genrer.json*, FR-003e, FR-013)
-- [ ] T169 [US1] Läsningen och genrereglerna i `src/sortering/` (beror på T167 och T168)
-- [ ] T170 [US2] Ägarens genrer och regler i `config/sortering/genrer.json` (beror på T169). De
+- [X] T169 [US1] Läsningen och genrereglerna i `src/sortering/` (beror på T167 och T168)
+- [X] T170 [US2] Ägarens genrer och regler i `config/sortering/genrer.json` (beror på T169). De
       kompletteras i T118 efter nästa provkörning i prod
 - [ ] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
