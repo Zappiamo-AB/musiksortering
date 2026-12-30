@@ -74,5 +74,9 @@ Måttet hör till resurstypen `cloud_run_job`, med etiketterna `job_name`, `loca
 dagar, och det lägsta värdet är 30 minuter. Under tiden öppnas ingen ny incident för samma tidsserie.
 `evaluation_missing_data` används inte när `duration` är 0. Måttet samplas var 60:e sekund, och larmet
 kan dröja ytterligare drygt 5 minuter (docs.cloud.google.com/monitoring/alerts/concepts-indepth och
-`incidents-events`, docs.cloud.google.com/monitoring/api/metrics_gcp_p_z). Mejlet och stängningen
-prövas i T102.
+`incidents-events`, docs.cloud.google.com/monitoring/api/metrics_gcp_p_z). Mejlet prövas
+i T102.
+
+**Kontrollerat i testmiljön 2026-12-30** (T102): mejlet kom ungefär 3,5 minuter efter en misslyckad
+körning, och ett nytt fel 6,5 minuter efter det första gav inget nytt mejl. Att larmet stängs och
+därefter ger ett nytt mejl är inte kontrollerat än. Utfallet skrivs i `docs/drift.md`.
