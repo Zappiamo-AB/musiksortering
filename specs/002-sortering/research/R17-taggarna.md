@@ -82,8 +82,8 @@ samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
 - `parseFromTokenizer` tar emot tokenizern från `@tokenizer/range` direkt, när klientens
   `getHeadInfo` ger filens storlek.
 - Biblioteket behövde 1,5–33 kB av en fil på 20 MB, utom i Ogg där det blev ungefär 1,2 MB. Det
-  mättes utan någon minsta läsning. Adaptern läser minst 64 KiB per anrop, för att anropen till
-  Drive ska bli få, så den hämtar något mer.
+  mättes utan någon minsta läsning. Adaptern läser minst 512 KiB per anrop, så att de flesta filer
+  klaras med få anrop. Ett anrop tar lika lång tid för 512 KiB som för 64 KiB (R15 punkt 3).
 - Biblioteket delar som förval artisten på `/` i ID3v2.3. Adaptern stänger av det med
   `id3v23Separator: ""`.
 - Biblioteket kan svälja ett läsfel och svara med det det hann läsa (sett i M4A). Adaptern minns

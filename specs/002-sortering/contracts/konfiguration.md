@@ -16,12 +16,12 @@ R20). `make check` och jobbets start kontrollerar dem. Ett okänt fält underkä
 
 | Fält | Regel |
 |------|-------|
-| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring |
+| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring. Ett `/` delar namnet i en mapp och en undermapp, som `Övriga genrer/Punk`. Högst ett `/`, och varje del följer FR-008 för sig. Den yttre mappen får inte själv vara en genre i listan, eftersom artister och genrer då skulle ligga blandade |
 | `regler[].tagg` | En genretagg. Matchas efter normaliseringen. Ingen tagg två gånger. Får inte vara en genre i listan |
 | `regler[].genre` | Måste finnas i `genrer`, skriven som där (FR-013) |
 
-US1 levereras med de fem genrerna och utan regler. Reglerna kommer med US2, efter att ägaren
-har konsoliderat listan (specens Assumptions).
+Genrerna och reglerna är ägarens beslut 2026-12-30, efter provkörningen i prod. De kompletteras när
+en provkörning visar fler okända genrer. Delningen på `;` och artistreglerna kommer med US2.
 
 ## `artister.json` (US2)
 

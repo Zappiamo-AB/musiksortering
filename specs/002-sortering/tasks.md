@@ -139,13 +139,14 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Fem PR:er** (ägarens beslut 2026-12-29), i den här ordningen, så att inget läge före T104 kan
+**Sex PR:er** (ägarens beslut 2026-12-29, B2 tillagd 2026-12-30), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod:
 
 | PR | Uppgifter | Läget i prod efter mergen |
 |----|-----------|---------------------------|
 | A. Underlaget | T096 | Oförändrat |
 | B. Provkörningen (US4 s1) | T068, T070–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
+| B2. Farten och genrereglerna | T167–T170 | `--prov` går igenom hela Osorterat och använder genrereglerna. Fortfarande inget anrop som ändrar Drive |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D. Sorteringen | T069, T075–T078, T082, T089, T090, T093–T095, T102, T133, T134 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
@@ -296,6 +297,14 @@ blir klara i PR D.
 - [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
       gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
       (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
+- [ ] T167 [US1] Röda tester för läsningen av taggarna: högst 16 filer samtidigt, besluten i ordning,
+      samma tid för läsningen och beslutet, ett fel från Drive och tidsbudgeten (R15 punkt 3), och
+      antalet anrop per fil (R17)
+- [ ] T168 [US2] Röda tester för genrereglerna och undermapparna i `Genre.namn` och deras kontroll
+      (`contracts/konfiguration.md`, avsnittet *genrer.json*, FR-003e, FR-013)
+- [ ] T169 [US1] Läsningen och genrereglerna i `src/sortering/` (beror på T167 och T168)
+- [ ] T170 [US2] Ägarens genrer och regler i `config/sortering/genrer.json` (beror på T169). De
+      kompletteras i T118 efter nästa provkörning i prod
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
@@ -354,7 +363,7 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 
 ## Phase 5: Skiva 4, samma genre och artist i samma mapp (US2)
 
-**Mål**: mappningsregler för genrer och artister och flera genrer i ett fält, så att varianter
+**Mål**: mappningsregler för artister (genrereglerna finns från T169) och flera genrer i ett fält, så att varianter
 hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4). Huvudartisten och us2_s2 finns redan
 från fas 2 (ägarens beslut 2026-12-27).
 
@@ -363,16 +372,16 @@ från fas 2 (ägarens beslut 2026-12-27).
 **Klart när**: `make check` och `make e2e` är gröna, us2_s1–s5 finns i kravmatrisen, nya begrepp
 står i `docs/doman/ordlista.md` och demon är gjord.
 
-- [ ] T118 [US2] Genrelistan och genrereglerna som ägaren har konsoliderat i
-      `config/sortering/genrer.json` (`contracts/konfiguration.md:23-24`)
+- [ ] T118 [US2] Genrelistan och genrereglerna från T170 kompletterade med det som provkörningarna
+      visar, i `config/sortering/genrer.json` (`contracts/konfiguration.md`)
 - [ ] T119 [P] [US2] Enhetstester för delningen av `data-model.md` `Taggar.genrer`
-      (R17 punkt 4), genrereglerna (FR-013),
+      (R17 punkt 4),
       artistreglerna och deras kontroll (`contracts/konfiguration.md:26-37`, R20 punkt 3) och
       förslagen (FR-023a)
 - [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s3, us2_s4 och us2_s5 (us2_s2 finns från T134)
-- [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer`, genrereglerna och
+- [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer` och
       artistreglerna i `Sorteringsplats.artistmapp` i `src/sortering/doman/`. Huvudartisten
-      finns redan från T085
+      finns redan från T085 och genrereglerna från T169
 - [ ] T122 [US2] `config/sortering/artister.json`, konfigurationsadaptern läser den och
       kontrollen omfattar den
 - [ ] T123 [US2] Fältet `forslag` i sammanställningen med källan `taggar`

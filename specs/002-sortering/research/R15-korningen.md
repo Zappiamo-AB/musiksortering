@@ -27,6 +27,13 @@ godkända med planen):
    beståndet sorterat på ungefär 11 körningar, under två timmar (SC-004). Filerna i Osorterat
    behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
    kvar. Körtiden är alltså genomgången, filerna i Osorterat och kontrollen i Sorterat.
+   **Farten** (2026-12-30): den första provkörningen i prod tog 4,6 sekunder per fil. Ett anrop till
+   Drive tar ungefär en sekund, oavsett om det hämtar 64 KiB eller 2 MiB, och 16 anrop samtidigt tar
+   lika lång tid som ett (mätt i jobbet i test). Taggarna läses därför för högst 16 filer samtidigt,
+   medan besluten fattas en fil i taget i ordningen i punkt 5. Tiden som avgör väntetiden (punkt 8)
+   tas när filens läsning börjar och gäller också för beslutet, så att en fil inte bedöms utan sina
+   taggar. Ett fel från Drive avbryter körningen när filens tur kommer, som förut. Läsningar som
+   pågår när tidsbudgeten tar slut används inte.
 4. **Ingen överlappning**: tidsgränsen är kortare än intervallet och schemat gör inga omförsök.
    En manuell körning kan ändå starta medan en schemalagd pågår. Jobbet frågar därför först
    Cloud Run efter andra körningar av samma jobb som pågår (`executions.list`, en körning utan
