@@ -313,7 +313,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       kompletteras i T118 efter nästa provkörning i prod
 - [X] T172 [US2] Ägarens genrer och regler efter den andra provkörningen i prod, i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T170)
-- [ ] T184 [US2] Ägarens regler för taggarna `Latin` och `Breakbeat`, i
+- [X] T184 [US2] Ägarens regler för taggarna `Latin` och `Breakbeat`, i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T172)
 - [X] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
