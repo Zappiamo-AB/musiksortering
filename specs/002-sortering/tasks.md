@@ -309,7 +309,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
       gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
       (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
-- [ ] T191 [US1] Mätt i testmiljön hur länge en flyttad fil och en ny mapp saknas i Drives listning, och
+- [X] T191 [US1] Mätt i testmiljön hur länge en flyttad fil och en ny mapp saknas i Drives listning, och
       utfallet i R16, med ett förslag om marginalen mellan två körningar inte räcker (R15 punkt 3 och 5).
       Görs före T104 och #109 (huvudagenten)
 - [X] T167 [US1] Röda tester för läsningen av taggarna: högst 16 filer samtidigt, besluten i ordning,
@@ -331,12 +331,12 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `infra/sortering/`, med ett värde i koden som styr både den och `paused` (R15 punkt 10,
       `contracts/jobbet.md`, *Slutkoder*, `contracts/konfiguration.md`, *Miljövariabler på jobbet*).
       CI-steget som kör containern (T152) sätter variabeln. Tester först
-- [ ] T194 [US4] Röda tester för den begränsade körningen: us4_s5 och us4_s6 i `tests/e2e/`, ordningen,
+- [X] T194 [US4] Röda tester för den begränsade körningen: us4_s5 och us4_s6 i `tests/e2e/`, ordningen,
       vad som räknas och `kvar`, tabellen över `SORTERING` och ogiltiga antal (FR-022a, R15 punkt 11,
       `contracts/jobbet.md`), och provet av värdet i `infra/sortering/`
-- [ ] T195 [US4] Argumentet `--hogst` i `src/sortering/` och `src/ingangar/jobb.ts` (R15 punkt 11)
+- [X] T195 [US4] Argumentet `--hogst` i `src/sortering/` och `src/ingangar/jobb.ts` (R15 punkt 11)
       (beror på T194)
-- [ ] T196 [US4] `SORTERING` är `begransad` i prod tills T104, i `infra/sortering/main.tf` (R15 punkt 10)
+- [X] T196 [US4] `SORTERING` är `begransad` i prod tills T104, i `infra/sortering/main.tf` (R15 punkt 10)
       (beror på T194) (huvudagenten)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
