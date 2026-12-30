@@ -53,8 +53,8 @@ godkända med planen):
    (support.google.com/drive/answer/12178485), och en symbolisk länk hjälpte inte. I provkörningen av
    680 låtar var 19 längre än 147 tecken och 25 längre än 140. Utan artisten i filnamnet var 2 längre
    än 140. Tecknen räknas i NFC som i JavaScripts `length`. Gränsen 255 byte per namn gäller också:
-   namnet byggs först enligt FR-008, och sedan mäts sökvägen. Får titeln inte plats inom 255 byte
-   gäller regeln ovan, även om sökvägen är kort.
+   namnet byggs först enligt FR-008, och sedan mäts sökvägen. Får ingen titel
+   plats inom 255 byte med artisten utelämnas artisten, även om sökvägen är kort.
 8. **Ändelsen** (FR-008a): tas från filnamnet, med gemener. Ljudformaten känns igen på
    ändelsen och kontrolleras mot det `music-metadata` läser ut. Säger de olika går filen till
    `Manuell hantering` med skälet "går inte att tolka".
