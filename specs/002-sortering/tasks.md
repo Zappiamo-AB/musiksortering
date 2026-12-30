@@ -139,7 +139,7 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Sju PR:er** (ägarens beslut 2026-12-29, B2 tillagd och D delad i D1 och D2 2026-12-30), i den här ordningen, så att inget läge före T104 kan
+**Åtta PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar (D3, ägarens beslut 2026-12-30):
 
 | PR | Uppgifter | Läget i prod efter mergen |
@@ -461,7 +461,7 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 - [ ] T130 [US3] Biblioteket för att skriva taggar valt och motiverat som nytt beroende
       (constitution III, R21 punkt 4) (huvudagenten)
 - [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md:105-133`, FR-017–FR-021
-      och `quickstart.md:59-62`, med kontexten `taggning` (`docs/doman/kontextkarta.md`), och
+      och `quickstart.md` avsnitt 4, med kontexten `taggning` (`docs/doman/kontextkarta.md`), och
       `/speckit-analyze` körd (huvudagenten)
 - [ ] T132 [US3] `docs/information-till-djs.md` uppdaterad innan US3 driftsätts (FR-017)
       (huvudagenten)

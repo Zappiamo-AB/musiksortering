@@ -85,7 +85,8 @@ godkända med planen):
       Ingen klient för Drive skapas.
     - **Ordningen** är MD5 av filens id i Drive, stigande, och sedan id:t. Den ser slumpmässig ut men
       är likadan varje gång, så provkörningen visar samma filer som körningen tar, om inget ändras
-      däremellan. Utan `--hogst` gäller ordningen i punkt 5.
+      däremellan. En fil som väntade i provkörningen (FR-002a) kan ha väntat klart i körningen, och
+      då tränga undan en av de visade. Utan `--hogst` gäller ordningen i punkt 5.
     - Bara beslutet att flytta till Sorterat räknas. En fil som väntar, eller som hoppas över före
       flytten (R16 punkt 2), räknas inte. Filer till `Manuell hantering` flyttas på vägen.
     - Körningen slutar direkt när antalet är nått, med utfallet `klar` och resten i `kvar`.

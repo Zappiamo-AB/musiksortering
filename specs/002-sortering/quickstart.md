@@ -60,9 +60,16 @@ körningen gör samma sak.
 
 Kommandona står i [contracts/jobbet.md](./contracts/jobbet.md), avsnittet *Kommandot*. Ägaren kör dem.
 
-1. `Manuell hantering` och `Dubbletter` finns i enheten.
-2. Provkörningen med `--hogst=20`. Ägaren läser listan med `make sammanstallning MILJO=prod` och i
-   revisionsraderna.
+1. Steg 1 och 2 i avsnitt 3 är klara, också påminnelsen till DJ:arna, och `Manuell hantering` och
+   `Dubbletter` finns i enheten. Ingen fil har lagts i Osorterat de senaste 5 minuterna.
+2. Provkörningen med `--hogst=20`. Ägaren läser vilka låtar det blir och vart de skulle hamna i
+   revisionsraderna:
+
+   ```fish
+   gcloud logging read 'resource.labels.job_name="sortering" AND jsonPayload.logg="revision" AND NOT jsonPayload.status="klar"' --project=$GCP_PROJEKT --freshness=1h --order=asc --format='table(jsonPayload.korning,jsonPayload.prov,jsonPayload.namnFore,jsonPayload.mappEfter,jsonPayload.namnEfter)'
+   ```
+
+   `make sammanstallning MILJO=prod` visar bara antalen och filerna till `Manuell hantering`.
 3. Körningen med `--hogst=20`. Ägaren tittar på låtarna i Sorterat och i Rekordbox eller Serato.
 4. Fler omgångar, minst 2 minuter efter att den förra är klar (R16), eller starten (T104).
 

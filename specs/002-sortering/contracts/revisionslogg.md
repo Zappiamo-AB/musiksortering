@@ -53,8 +53,9 @@ Exempel (US1 scenario 1 och 2):
 ## Sammanställning (`logg: "sammanstallning"`)
 
 En post i slutet av varje körning (FR-023, FR-023a), också när genomgången misslyckas. Den saknas
-bara när jobbet stannar innan körningen har börjat: ett okänt argument, en underkänd konfiguration,
-en miljövariabel som saknas eller att sorteringen är avstängd i miljön (R15 punkt 10). Den saknas också när Cloud Run avbryter jobbet vid tidsgränsen,
+bara när jobbet stannar innan körningen har börjat: ett okänt argument eller ett ogiltigt antal i `--hogst`, en
+underkänd konfiguration, en miljövariabel som saknas eller att sorteringen är avstängd i miljön, eller
+begränsad och `--hogst` saknas (R15 punkt 10 och 11). Den saknas också när Cloud Run avbryter jobbet vid tidsgränsen,
 till exempel när Drive slutar svara sent i körningen och omförsöken inte hinner bli klara. Larmet
 går då ändå. `severity` är `ERROR` när `utfall` är `avbruten`, annars `INFO`.
 
