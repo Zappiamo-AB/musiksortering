@@ -31,8 +31,9 @@ const rymsISokvagen = (plats: Sorteringsplats): boolean =>
   antalTecken(nyckeln(plats)) <= NYCKELNS_GRANS;
 
 /**
- * Platsen, eller null när låten inte kan få ett filnamn med titel. Är sökvägen för lång utelämnas
- * artisten ur filnamnet, och räcker inte det kortas titeln (FR-008b).
+ * Platsen, eller null när låten inte kan få ett filnamn med titel. Artisten utelämnas ur filnamnet
+ * när sökvägen är för lång, och när ingen titel ryms i filnamnets 255 byte tillsammans med den.
+ * Är sökvägen för lång också utan artisten kortas titeln (FR-008b).
  */
 export const skapaSorteringsplats = (genre: Genre, laten: Laten): Sorteringsplats | null => {
   const mappen = { genre, artistmapp: artistmappenFor(laten.artister) };
