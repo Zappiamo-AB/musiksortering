@@ -346,15 +346,15 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T199 [US2] Röda tester för genremapparna i Osorterat: us2_s6 och us2_s7 i `tests/e2e/`, och reglerna i
       FR-013a och tabellen i *Clarifications* i `tests/unit/sortering/doman/` (FR-013a, R17 punkt 6, #117)
 - [X] T200 [US2] Genremapparna i `src/sortering/` (FR-013a, R17 punkt 6, #117) (beror på T199)
-- [ ] T201 [US2] Röda tester för den nya strukturen i Sorterat: us2_s8 i `tests/e2e/`, platsen utan
+- [X] T201 [US2] Röda tester för den nya strukturen i Sorterat: us2_s8 i `tests/e2e/`, platsen utan
       artistmapp, titeln som kortas i stället för att artisten utelämnas, den yttre mappen som själv är en
       genre och den djupaste genremappen (`spec.md`, FR-001, FR-003e, FR-008b, FR-013a och FR-014, R17
       punkt 5–7, `contracts/konfiguration.md`). Befintliga tester följer beteendet. Acceptanstesterna får
       en egen genrelista (R20 punkt 3), och röktestet genretaggen i R24 punkt 12
-- [ ] T202 [US2] Den nya strukturen i `src/sortering/` (`data-model.md` `Filnamn.namn`,
+- [X] T202 [US2] Den nya strukturen i `src/sortering/` (`data-model.md` `Filnamn.namn`,
       `Sorteringsplats.genre`, `Sorteringsplats.filnamn` och nyckeln), och konfigurationen som en port in i
       `src/ingangar/jobb.ts` (R20 punkt 3) (beror på T201)
-- [ ] T203 [US2] Ägarens genrer och regler från 2026-12-31 i `config/sortering/genrer.json` (`spec.md`,
+- [X] T203 [US2] Ägarens genrer och regler från 2026-12-31 i `config/sortering/genrer.json` (`spec.md`,
       *Clarifications*, FR-003e, FR-013) (beror på T202)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
