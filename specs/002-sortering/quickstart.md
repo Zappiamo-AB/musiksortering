@@ -60,11 +60,11 @@ körningen gör samma sak.
 
 Kommandona står i [contracts/jobbet.md](./contracts/jobbet.md), avsnittet *Kommandot*. Ägaren kör dem.
 
-1. `Manuell hantering` och `Dubbletter` finns i enheten, och T191 är mätt.
+1. `Manuell hantering` och `Dubbletter` finns i enheten.
 2. Provkörningen med `--hogst=20`. Ägaren läser listan med `make sammanstallning MILJO=prod` och i
    revisionsraderna.
 3. Körningen med `--hogst=20`. Ägaren tittar på låtarna i Sorterat och i Rekordbox eller Serato.
-4. Fler omgångar, eller starten (T104).
+4. Fler omgångar, minst 2 minuter efter att den förra är klar (R16), eller starten (T104).
 
 ## 4. Serato (US3, SC-006)
 

@@ -150,8 +150,8 @@ sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar 
 | C. Schemat, loggen och larmet | T080, T081, T099–T101, T172 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
 | D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
-| D3. Den begränsade körningen (#109) | T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
-| E. Starten | T098, T103, T135, T166, T191, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
+| D3. Den begränsade körningen (#109) | T191, T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
+| E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
 konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna

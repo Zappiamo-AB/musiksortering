@@ -118,11 +118,23 @@ som flyttar filer behöver `drive`. Klienten som begär den finns från PR D1 oc
 efter någon minut (2026-12-30). En körning kan alltså missa en ny fil, och nästa tar den. Röktestet
 i T082 måste räkna med det.
 
-**Inte kontrollerat**: hur länge en flyttad fil eller en ny mapp kan saknas på sin nya plats i
-listningen. Startar en körning innan dess kan den missa en krock, eller skapa samma genre- eller
-artistmapp en gång till. Det mäts i T191, före T104 och före den begränsade körningen (#109).
-`Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
-mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
+**Hur länge listningen dröjer** (T191, 2026-12-30), mätt i jobbet i testmiljön med samma `files.list`
+som sorteringen, var annan sekund, vid ett tillfälle:
+
+| Vad | Antal | Syns i listningen |
+|-----|-------|-------------------|
+| Nya filer och nya mappar | 4 filer och 4 mappar | Efter 60–62 sekunder |
+| Flytt och nytt namn på en fil eller mapp som redan syns | 4 filer och 4 mappar | I nästa listning, högst 2 sekunder senare. Den gamla platsen visades aldrig |
+
+- En flyttad fil syns alltså direkt, men ligger den i en ny genre- eller artistmapp känns platsen
+  inte igen förrän mappen syns, ungefär en minut senare. En körning som startar innan dess kan missa
+  en krock eller skapa samma mapp en gång till.
+- **Schemat** har marginal: en körning tar inga nya filer efter 8 minuter och avbryts efter 9, och nästa
+  startar efter 10 (R15 punkt 2 och 3).
+- **Körningar för hand**: vänta minst 2 minuter efter att en körning är klar innan nästa startas,
+  också mellan två omgångar med `--hogst`. En provkörning räknas inte, eftersom den inte ändrar något.
+- `Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
+  mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
 
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
