@@ -96,7 +96,7 @@ beslut 2026-12-27).
 | Kantfall (spec.md, Edge Cases) | Avgörs i | Beslut i korthet |
 |--------------------------------|----------|------------------|
 | Zip i zip, lösenordsskyddad eller trasig | R18 punkt 4–5 | Inre zip packas inte upp. Lösenord eller trasig: orörd till `Manuell hantering` |
-| Otillåtna tecken i namn | FR-008, R17 punkt 7 | Beets förval, 255 byte i UTF-8, titeln kortas, tomt namn räknas som saknad tagg |
+| Otillåtna tecken i namn | FR-008, FR-008b, R17 punkt 7 | Beets förval, 255 byte i UTF-8 per namn och 140 tecken från `Sorterat/`, artisten utelämnas först och sedan kortas titeln, tomt namn räknas som saknad tagg |
 | Två filer med samma taggar i samma körning | R15 punkt 5 | Den som skapades först får platsen, den andra är en krock. Samma vid omkörning |
 | Undermapp i Osorterat | R15 punkt 6 | Filerna sorteras, mappen ligger kvar |
 | Fil under uppladdning | FR-002a, R15 punkt 8 | 5 minuters väntetid från den senaste av `createdTime` och `modifiedTime` |
