@@ -1,11 +1,16 @@
 """Kontrollen att agentens PR:er har ägarens godkännande (beslut R6)."""
 
+import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hjalp"))
 
 import agarens_godkannande as skript
+from falskt_gh import FalsktGh, lagg_gh_i_path
 
 AGARE = frozenset({"hangvar"})
 AGENT = "exempel-agent[bot]"
@@ -55,6 +60,10 @@ def test_agarens_pr_blir_rod_nar_agenten_har_pushat_till_grenen() -> None:
     assert skript.bedom(_pr(pushare=("hangvar", AGENT)), AGARE).lage == skript.ROD
 
 
+def test_agentens_pr_ar_rod_nar_bara_agaren_har_pushat_till_grenen() -> None:
+    assert skript.bedom(_pr(AGENT, ("hangvar",)), AGARE).lage == skript.ROD
+
+
 def test_agarens_pr_som_agenten_pushat_till_blir_gron_efter_godkannande() -> None:
     pr = _pr(pushare=("hangvar", AGENT), granskningar=(_granskning("hangvar", "APPROVED"),))
     assert skript.bedom(pr, AGARE).lage == skript.GRON
@@ -84,6 +93,11 @@ def test_en_kommentar_efter_godkannandet_tar_inte_bort_det() -> None:
 def test_ett_avfart_godkannande_raknas_inte() -> None:
     pr = _pr(AGENT, (AGENT,), (_granskning("hangvar", "DISMISSED"),))
     assert skript.bedom(pr, AGARE).lage == skript.ROD
+
+
+def test_ett_godkannande_som_avfardas_efterat_raknas_inte() -> None:
+    granskningar = (_granskning("hangvar", "APPROVED"), _granskning("hangvar", "DISMISSED"))
+    assert skript.bedom(_pr(AGENT, (AGENT,), granskningar), AGARE).lage == skript.ROD
 
 
 def test_okand_pushare_ar_rod() -> None:
@@ -127,3 +141,61 @@ def test_inblandade_ar_forfattare_pushare_och_granskare() -> None:
 def test_beskrivningen_ryms_i_githubs_status() -> None:
     for pr in (_pr(), _pr(AGENT, (AGENT,)), _pr(fran_repot=False), _pr(pushare=())):
         assert len(skript.bedom(pr, AGARE).beskrivning) <= 140
+
+
+# --- Hela körningen, med ett påhittat `gh` ---
+
+REPOT = "repos/{owner}/{repo}"
+
+
+def _svaren(forfattare: str, roller: dict[str, str]) -> dict[str, str]:
+    """Svaren för PR 57, som bara författaren har pushat till, och kontonas roller i repot."""
+    pr = {
+        "user": {"login": forfattare},
+        "head": {"sha": HUVUD, "ref": "gren", "repo": {"full_name": "Zappiamo-AB/exempel"}},
+        "base": {"repo": {"full_name": "Zappiamo-AB/exempel"}},
+    }
+    aktivitet = [[{"actor": {"login": forfattare}}]]
+    rollsvar = {
+        f"api {REPOT}/collaborators/{namn}/permission": json.dumps({"permission": roll})
+        for namn, roll in roller.items()
+    }
+    return {
+        f"api {REPOT}/pulls/57": json.dumps(pr),
+        f"api --paginate --slurp {REPOT}/activity?ref=refs/heads/gren": json.dumps(aktivitet),
+        f"api --paginate --slurp {REPOT}/pulls/57/reviews": "[[]]",
+        f"api -X POST {REPOT}/statuses/{HUVUD}": "{}",
+        **rollsvar,
+    }
+
+
+def _kor(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, svaren: dict[str, str]) -> FalsktGh:
+    gh = lagg_gh_i_path(monkeypatch, tmp_path, svaren)
+    monkeypatch.setattr(sys, "argv", ["agarens_godkannande.py", "57"])
+    skript.main()
+    return gh
+
+
+def _statusen(gh: FalsktGh) -> list[str]:
+    """Läget och namnet i den enda status som sattes på PR:ens senaste commit."""
+    (anropet,) = gh.anropen("api", "-X", "POST", f"{REPOT}/statuses/{HUVUD}")
+    return [ordet for ordet in anropet if ordet.startswith(("state=", "context="))]
+
+
+@pytest.mark.parametrize(
+    ("roll", "lage"),
+    [("admin", "success"), ("write", "failure"), ("read", "failure"), ("none", "failure")],
+)
+def test_bara_en_administrator_raknas_som_agare(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, roll: str, lage: str
+) -> None:
+    gh = _kor(monkeypatch, tmp_path, _svaren("hangvar", {"hangvar": roll}))
+    assert _statusen(gh) == [f"state={lage}", "context=Ägarens godkännande"]
+
+
+def test_ett_konto_utan_roll_i_repot_raknas_inte_som_agare(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """GitHub svarar med ett fel när rollen för en app efterfrågas."""
+    gh = _kor(monkeypatch, tmp_path, _svaren(AGENT, roller={}))
+    assert _statusen(gh) == ["state=failure", "context=Ägarens godkännande"]

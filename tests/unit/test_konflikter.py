@@ -1,13 +1,16 @@
 """Skriptet som märker PR:er med konflikt mot main (beslut R5)."""
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hjalp"))
 
 import konflikter as skript
+from falskt_gh import FalsktGh, lagg_gh_i_path
 
 ETIKETT = skript.ETIKETT
 
@@ -228,3 +231,115 @@ def test_tomt_nummer_betyder_alla_pr() -> None:
     assert skript.las_nummer([""]) is None
     assert skript.las_nummer([]) is None
     assert skript.las_nummer(["51"]) == 51
+
+
+# --- Hela körningen, med ett påhittat `gh` och `main` utcheckad i `tmp_path` ---
+
+SATT_ETIKETTEN = ["pr", "edit", "1", "--add-label", "konflikt"]
+TA_BORT_ETIKETTEN = ["pr", "edit", "1", "--remove-label", "konflikt"]
+
+
+def _i_listan(nummer: int, mergeable: str, *etiketter: str) -> dict[str, object]:
+    """PR:en som `gh pr list` visar den."""
+    namnen = [{"name": namn} for namn in etiketter]
+    return {"number": nummer, "mergeable": mergeable, "labels": namnen}
+
+
+def _svaren(*pr_lista: dict[str, object]) -> dict[str, str]:
+    """Svaren på alla kommandon, med en tom diff för varje PR."""
+    return {
+        "label create": "",
+        "pr list": json.dumps(pr_lista),
+        "pr diff": "",
+        "pr edit": "",
+        "pr comment": "",
+    }
+
+
+def _kor(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, svaren: dict[str, str], *argument: str
+) -> FalsktGh:
+    """Kör skriptet i en katalog där `main` har T223, utan att vänta mellan försöken."""
+    tasks = tmp_path / TASKS_FIL
+    tasks.parent.mkdir(parents=True)
+    tasks.write_text(_tasks(ANNAN_SESSIONS_T223), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["konflikter.py", *argument])
+    monkeypatch.setattr(skript.time, "sleep", lambda _sekunder: None)
+    gh = lagg_gh_i_path(monkeypatch, tmp_path, svaren)
+    skript.main()
+    return gh
+
+
+def _andringarna(gh: FalsktGh) -> list[list[str]]:
+    """Kommandona som ändrar en PR, i ordning."""
+    return [anropet for anropet in gh.anropen("pr") if anropet[1] not in ("list", "diff")]
+
+
+def test_korningen_satter_etiketten_och_kommenterar_vid_konflikt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    gh = _kor(monkeypatch, tmp_path, _svaren(_i_listan(1, "CONFLICTING")))
+    kommentaren = ["pr", "comment", "1", "--body", skript.KOMMENTAR]
+    assert _andringarna(gh) == [SATT_ETIKETTEN, kommentaren]
+
+
+def test_korningen_tar_bort_etiketten_utan_kommentar_nar_konflikten_ar_lost(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    gh = _kor(monkeypatch, tmp_path, _svaren(_i_listan(1, "MERGEABLE", "konflikt")))
+    assert _andringarna(gh) == [TA_BORT_ETIKETTEN]
+
+
+def test_korningen_andrar_inget_nar_etiketten_redan_stammer(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pr_lista = [_i_listan(1, "CONFLICTING", "konflikt"), _i_listan(2, "MERGEABLE")]
+    assert _andringarna(_kor(monkeypatch, tmp_path, _svaren(*pr_lista))) == []
+
+
+def test_korningen_skapar_etiketten_och_hamtar_de_oppna_pr_erna(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """`--force` gör att kommandot lyckas också när etiketten redan finns i repot."""
+    gh = _kor(monkeypatch, tmp_path, _svaren())
+    (skapad,) = gh.anropen("label", "create", "konflikt")
+    assert "--force" in skapad
+    falten = "number,mergeable,labels"
+    assert gh.anropen("pr") == [["pr", "list", "--state", "open", "--json", falten]]
+
+
+def test_korningen_med_ett_nummer_ror_bara_den_pr_en(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pr_lista = [_i_listan(1, "MERGEABLE", "konflikt"), _i_listan(2, "CONFLICTING")]
+    gh = _kor(monkeypatch, tmp_path, _svaren(*pr_lista), "1")
+    assert _andringarna(gh) == [TA_BORT_ETIKETTEN]
+
+
+def test_korningen_markerar_en_id_krock_ur_pr_ens_diff(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    pr_lista = [_i_listan(1, "MERGEABLE"), _i_listan(2, "MERGEABLE")]
+    svaren = {"pr diff 1": DIFF_MED_NYA_ID, **_svaren(*pr_lista)}
+    etiketten, kommentaren = _andringarna(_kor(monkeypatch, tmp_path, svaren))
+    assert etiketten == SATT_ETIKETTEN
+    assert kommentaren[:3] == ["pr", "comment", "1"]
+    assert "T223" in kommentaren[-1]
+
+
+def test_korningen_fortsatter_med_en_varning_nar_diffen_inte_gar_att_hamta(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    svaren = _svaren(_i_listan(1, "CONFLICTING"))
+    del svaren["pr diff"]
+    assert SATT_ETIKETTEN in _andringarna(_kor(monkeypatch, tmp_path, svaren))
+    assert "Varning: #1" in capsys.readouterr().err
+
+
+def test_korningen_fragar_igen_medan_laget_ar_okant_och_andrar_sedan_inget(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    gh = _kor(monkeypatch, tmp_path, _svaren(_i_listan(1, "UNKNOWN", "konflikt")))
+    assert len(gh.anropen("pr", "list")) == skript.FORSOK
+    assert _andringarna(gh) == []
