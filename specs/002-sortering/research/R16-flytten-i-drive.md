@@ -23,7 +23,9 @@ i Drive och vad som händer när Drive slutar svara.
    genomgången. Annars
    hoppar körningen över filen och går vidare: ingen revisionsrad skrivs, filen räknas i `vantar`, och
    nästa körning bedömer den på nytt om den ligger kvar (ägarens beslut 2026-12-30). En fil i
-   papperskorgen har kvar sin förälder i Drive men räknas inte som kvar i Osorterat. Efter flytten
+   papperskorgen har kvar sin förälder i Drive men räknas inte som kvar i Osorterat. En fil som jobbet
+   inte längre når, till exempel för att den har flyttats ut ur enheten, väntas ge 404 och avslutar
+   körningen (punkt 6). Efter flytten
    kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
    oförändrat (FR-005), och `modifiedTime` är oförändrad (FR-005a). Ett Google-dokument har ingen
    `md5Checksum`, varken före eller efter, och det räknas som oförändrat. En avvikelse avbryter körningen som ett fel (larm, FR-024).
@@ -115,6 +117,12 @@ som flyttar filer behöver `drive`. Klienten som begär den finns från PR D1 oc
 **Listningen kan dröja**: en nyss uppladdad fil saknades i `files.list` efter 12 sekunder och fanns med
 efter någon minut (2026-12-30). En körning kan alltså missa en ny fil, och nästa tar den. Röktestet
 i T082 måste räkna med det.
+
+**Inte kontrollerat**: hur länge en flyttad fil eller en ny mapp kan saknas på sin nya plats i
+listningen. Startar en körning innan dess kan den missa en krock, eller skapa samma genre- eller
+artistmapp en gång till. Det mäts i T191, före T104 och före den begränsade körningen (#109).
+`Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
+mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
 
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan

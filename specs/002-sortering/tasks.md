@@ -150,7 +150,7 @@ sortera riktiga filer i prod:
 | C. Schemat, loggen och larmet | T080, T081, T099–T101, T172 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
 | D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
-| E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
+| E. Starten | T098, T103, T135, T166, T191, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
 konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
@@ -306,6 +306,9 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
       gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
       (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
+- [ ] T191 [US1] Mätt i testmiljön hur länge en flyttad fil och en ny mapp saknas i Drives listning, och
+      utfallet i R16, med ett förslag om marginalen mellan två körningar inte räcker (R15 punkt 3 och 5).
+      Görs före T104 och #109 (huvudagenten)
 - [X] T167 [US1] Röda tester för läsningen av taggarna: högst 16 filer samtidigt, besluten i ordning,
       samma tid för läsningen och beslutet, ett fel från Drive och tidsbudgeten (R15 punkt 3), och
       antalet anrop per fil (R17)
