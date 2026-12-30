@@ -59,8 +59,8 @@ godkända med planen):
 8. **Väntetiden** (FR-002a, ägarens beslut 2026-12-29) räknas från den senaste av `createdTime`
    och `modifiedTime`. En tid som ligger längre fram än väntetiden räknas inte, eftersom den
    kommer från en dator med fel klocka. Annars skulle filen vänta tills den tiden har passerat.
-9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar värdet, så
-   att starten är ägarens merge.
+9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar
+   `local.sorteringen_startad` (punkt 10), så att starten är ägarens merge.
 10. **Spärren** (ägarens beslut 2026-12-30): pausen hindrar bara schemat, inte en körning för hand.
     En körning utan `--prov` kräver därför miljövariabeln `SORTERING` med värdet `pa`. Annars skriver
     jobbet driftposterna för start, fel och slut och avslutas med kod 1, utan att skapa någon klient

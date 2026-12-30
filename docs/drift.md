@@ -114,8 +114,9 @@ tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[
 
 ### Schemat i prod
 
-Schemat är pausat i kod (`paused`) tills T104, och startas av en PR som ändrar värdet (R15 punkt 9
-i spec 002). Pausen hindrar bara de schemalagda körningarna:
+Schemat är pausat i kod tills T104, och startas av en PR som ändrar `local.sorteringen_startad` i
+`infra/sortering/main.tf` till `true`. Värdet styr både `paused` och spärren `SORTERING` (R15 punkt 9
+och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
 
 - En körning för hand utan `--prov` är en riktig körning. När PR D1 är driftsatt stoppas den i prod
   av spärren `SORTERING` fram till T104 (R15 punkt 10 i spec 002), med slutkod 1 och ett larmmejl.

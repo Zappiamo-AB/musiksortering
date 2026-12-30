@@ -94,7 +94,8 @@ En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen
 det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
 
 **Scopet**: provkörningen begär bara `drive.readonly`. Listningen av enheten fungerar med det inne
-i jobbet i test, och byteintervallen också (2026-12-30, provkörningen efter mergen av #98). Körningen som flyttar filer behöver `drive` (PR D).
+i jobbet i test, och byteintervallen också (2026-12-30, provkörningen efter mergen av #98). Körningen
+som flyttar filer behöver `drive`. Klienten som begär den finns från PR D1 och kopplas in i D2.
 
 **Listningen kan dröja**: en nyss uppladdad fil saknades i `files.list` efter 12 sekunder och fanns med
 efter någon minut (2026-12-30). En körning kan alltså missa en ny fil, och nästa tar den. Röktestet
