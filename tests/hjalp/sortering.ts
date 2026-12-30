@@ -40,7 +40,6 @@ export const KONFIGURATION: Konfiguration = {
 /** Sorteringsplatsen i US1 scenario 1. */
 export const PLATSEN: Sorteringsplats = {
   genre: { namn: "House" },
-  artistmapp: "Ture Turbot",
   filnamn: { namn: "Ture Turbot - Natt i Linköping.mp3", andelse: "mp3" },
 };
 

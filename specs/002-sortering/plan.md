@@ -78,25 +78,24 @@ avsnitt 3.
 | Skiva | Story | Scenarier | Vad DJ:arna möter |
 |-------|-------|-----------|-------------------|
 | 0 | Uppstart #15–#17 | Tom ändring genom kedjan | Inget. Jobbet finns men gör inget |
-| 1. Spårljus | US1, US2, US4 | US1 s1–s7, s10–s12, US2 s2 (huvudartisten, ägarens beslut 2026-12-27) och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart, låtar med medverkande artister i huvudartistens mapp. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den. Tills skiva 3 ligger zip-filer kvar i Osorterat |
+| 1. Spårljus | US1, US2, US4 | US1 s1–s7, s10–s12, US2 s2 (artistfältet i filnamnet) och s8 (en genre med undermappar) och US4 s1 (provkörning), s4 (larm) | README:n i Drive. Filer med fullständiga taggar och en genre i listan hamnar i Sorterat inom en kvart, med hela artistfältet i filnamnet. Annat hamnar i `Manuell hantering`. Tills skiva 2 går en fil med samma innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. En fil med samma innehåll men andra taggar får en annan plats och flyttas till Sorterat, där den ligger kvar också efter skiva 2 (FR-003d). Den syns inte som dubblett förrän ägaren ser den. Tills skiva 3 ligger zip-filer kvar i Osorterat |
 | 2 | US1 | s8 | Dubbletter går till `Dubbletter` |
 | 3 | US1 | s9 | Zip-filer packas upp. Demo av US1 med DJ:s |
-| 4 | US2 | s1, s3–s5 | Fler filer sorteras, varianter av genre och artist hamnar i samma mapp. Ägaren ser förslag på genrer. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
+| 4 | US2 | s1, s3–s5 | Fler filer sorteras, varianter av en genre hamnar i samma mapp. Ägaren ser förslag på genrer. Börjar när ägaren har konsoliderat genrelistan (specens Assumptions) |
 | 5 | US4 | s2, s3 | Inget nytt för DJ:arna. Ägaren ser skäl och felplacerade filer |
 | 6 | US3 | s1–s5 | Filer utan genre får den från den externa källan. Börjar när R14 är beslutat. Texten till DJ:arna uppdateras innan |
 
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en
-provkörning innan prod körs och eftersom jobbet körs utan att någon tittar. Huvudartisten
-(US2 s2) ligger också i skiva 1, eftersom en fil aldrig flyttas ur Sorterat (FR-003d): annars
-skulle låtar med medverkande artister få egna mappar som ligger kvar efter skiva 4 (ägarens
-beslut 2026-12-27).
+provkörning innan prod körs och eftersom jobbet körs utan att någon tittar. Platsens form
+(US2 s2 och s8) ligger också i skiva 1, eftersom en fil aldrig flyttas ur Sorterat (FR-003d).
+Artistmapparna togs bort före starten (ägarens beslut 2026-12-31).
 
 ## Kantfallen i specen
 
 | Kantfall (spec.md, Edge Cases) | Avgörs i | Beslut i korthet |
 |--------------------------------|----------|------------------|
 | Zip i zip, lösenordsskyddad eller trasig | R18 punkt 4–5 | Inre zip packas inte upp. Lösenord eller trasig: orörd till `Manuell hantering` |
-| Otillåtna tecken i namn | FR-008, FR-008b, R17 punkt 7 | Beets förval, 255 byte i UTF-8 per namn och 140 tecken från `Sorterat/`, artisten utelämnas först och sedan kortas titeln, tomt namn räknas som saknad tagg |
+| Otillåtna tecken i namn | FR-008, FR-008b, R17 punkt 7 | Beets förval, 255 byte i UTF-8 per namn och 140 tecken från `Sorterat/`, titeln kortas och artisten står kvar, tomt namn räknas som saknad tagg |
 | Två filer med samma taggar i samma körning | R15 punkt 5 | Den som skapades först får platsen, den andra är en krock. Samma vid omkörning |
 | Undermapp i Osorterat | R15 punkt 6, FR-013a | Filerna sorteras, mappen ligger kvar. En genremapp avgör genren |
 | Fil under uppladdning | FR-002a, R15 punkt 8 | 5 minuters väntetid från den senaste av `createdTime` och `modifiedTime` |
@@ -118,7 +117,7 @@ fråga 2–6 och gav ett eget svar på fråga 1. Svaren står i besluten.
 |----|-------|---------|------------|
 | 1 | Hur ofta ska jobbet köras? | **Besvarad 2026-12-26**: var 10:e minut, utom mellan 03:00 och 07:00. Körningarna ryms i gratisnivån (R15) | — |
 | 2 | Vilka tecken delar flera genrer i ett fält? | **Besvarad**: flera värden och `;` (R17 punkt 4) | Också `/` och `,` |
-| 3 | Vilka varianter markerar medverkande artister? | **Besvarad**: ` feat. ` och ` ft. ` oavsett skiftläge, också inom parentes (R17 punkt 5) | Också `featuring`, `feat` utan punkt, `with` |
+| 3 | Vilka varianter markerar medverkande artister? | **Besvarad**: ` feat. ` och ` ft. ` oavsett skiftläge, också inom parentes (R17 punkt 5). Inaktuell sedan 2026-12-31: artisten ger ingen mapp | Också `featuring`, `feat` utan punkt, `with` |
 | 4 | Gränserna för zip-filer | **Besvarad**: 2 GiB packat, 4 GiB uppackat, 500 poster (R18 punkt 6) | Andra värden |
 | 5 | Provkörningen och larmet i första skivan, före US4 | **Besvarad**: ja (se ovan) | Följa prioriteringen och vänta till US4 |
 | 6 | FR-020, taggar i filer i Sorterat | **Besvarad**: byggs inte i spec 002 (R21 punkt 3) | Bygga efter Serato-provet |
@@ -173,14 +172,14 @@ docs/information-till-djs.md                          # avsnittet "Så använder
 src/
 ├── sortering/
 │   ├── index.ts                 # publicerad modul
-│   ├── doman/                   # taggar, genre, huvudartist, filnamn, sorteringsplats,
+│   ├── doman/                   # taggar, genre, filnamn, sorteringsplats,
 │   │                            # beslut, index, sammanställning, konfigurationens kontroll
 │   ├── tillampning/             # körningen, portarna
 │   └── adaptrar/                # drive, taggar, zip, logg, korningar, konfiguration, klocka
 ├── taggning/                    # US3, efter R14
 └── ingangar/
     └── jobb.ts                  # kompositionsroten för Cloud Run-jobbet
-config/sortering/                # genrer.json, artister.json (US2), installningar.json
+config/sortering/                # genrer.json, installningar.json
 tests/
 ├── unit/        # *.test.ts: doman och tillampning
 ├── integration/ # *.test.ts: adaptrarna

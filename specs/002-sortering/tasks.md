@@ -118,15 +118,16 @@ kod 0, röktestet är grönt i testmiljön, #15–#17 är stängda och nya begre
 annat i `Manuell hantering`, varje flytt får revisionsrader, ägaren kan provköra och
 driftgruppen får ett larm när en körning misslyckas (plan.md, skiva 1).
 
-**Scenarier**: US1 s1–s7, s10–s12, US2 s2, US4 s1 och s4. Tills fas 3 går en fil med samma
+**Scenarier**: US1 s1–s7, s10–s12, US2 s2 och s8, US4 s1 och s4. Tills fas 3 går en fil med samma
 innehåll och samma taggar som en sorterad fil till `Manuell hantering` som en krock. Tills fas 4
 ligger en zip-fil kvar i Osorterat och räknas i `vantar` (ägarens beslut 2026-12-29), och tills
-fas 5 delas genren inte och artistreglerna saknas.
+fas 5 delas genren inte.
 
 **Ägarens beslut 2026-12-27** (analysen, fynd F1): artistmappen är huvudartisten, texten före
 ` feat. ` eller ` ft. ` (FR-014, R17 punkt 5), redan i den här fasen, så att inga mappar med
 medverkande artister uppstår i Sorterat före fas 5. Föreslår en senare fas en annan sortering
-tas diskussionen då.
+tas diskussionen då. **Ersatt 2026-12-31**: artistmapparna tas bort i hela Sorterat före T104
+(T201–T203, `spec.md`, *Clarifications*).
 
 **Sammanställningen** har i den här fasen fälten `flyttade`, `vantar`, `kvar`, `utfall` och
 `fel` (`contracts/revisionslogg.md:53-68`). Skälen per fil står i revisionsraderna. Fälten
@@ -139,7 +140,7 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Åtta PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30), i den här ordningen, så att inget läge före T104 kan
+**Nio PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30, D4 tillagd 2026-12-31), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar (D3, ägarens beslut 2026-12-30):
 
 | PR | Uppgifter | Läget i prod efter mergen |
@@ -151,6 +152,7 @@ sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar 
 | D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
 | D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
 | D3. Den begränsade körningen (#109) | T191, T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
+| D4. Den nya strukturen (#121) | T201–T203 | Sorterat får två genrenivåer och inga artistmappar. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -344,6 +346,16 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T199 [US2] Röda tester för genremapparna i Osorterat: us2_s6 och us2_s7 i `tests/e2e/`, och reglerna i
       FR-013a och tabellen i *Clarifications* i `tests/unit/sortering/doman/` (FR-013a, R17 punkt 6, #117)
 - [X] T200 [US2] Genremapparna i `src/sortering/` (FR-013a, R17 punkt 6, #117) (beror på T199)
+- [ ] T201 [US2] Röda tester för den nya strukturen i Sorterat: us2_s8 i `tests/e2e/`, platsen utan
+      artistmapp, titeln som kortas i stället för att artisten utelämnas, den yttre mappen som själv är en
+      genre och den djupaste genremappen (`spec.md`, FR-001, FR-003e, FR-008b, FR-013a och FR-014, R17
+      punkt 5–7, `contracts/konfiguration.md`). Befintliga tester följer beteendet. Acceptanstesterna får
+      en egen genrelista (R20 punkt 3), och röktestet genretaggen i R24 punkt 12
+- [ ] T202 [US2] Den nya strukturen i `src/sortering/` (`data-model.md` `Filnamn.namn`,
+      `Sorteringsplats.genre`, `Sorteringsplats.filnamn` och nyckeln), och konfigurationen som en port in i
+      `src/ingangar/jobb.ts` (R20 punkt 3) (beror på T201)
+- [ ] T203 [US2] Ägarens genrer och regler från 2026-12-31 i `config/sortering/genrer.json` (`spec.md`,
+      *Clarifications*, FR-003e, FR-013) (beror på T202)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
@@ -387,12 +399,14 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 - [ ] T112 [P] [US1] Integrationstester för zipadaptern med byteintervall (R18 punkt 1 och 5),
       också det som R18 *Inte kontrollerat* tar upp
 - [ ] T113 [P] [US1] Acceptanstest us1_s9, avbrott efter uppackningen följt av en ny körning
-      (`quickstart.md:27`), zip i zip, trasig och för stor (R18 punkt 2, 4–6)
+      (`quickstart.md:27`), zip i zip, trasig och för stor (R18 punkt 2, 4–6), och en zip-fil i och
+      utanför en genremapp (FR-013a, tabellen i `spec.md`, *Clarifications*, #121)
 - [ ] T114 [US1] `PackaUpp`, `zip i zip` och undantaget från väntetiden i `besluta` i
       `src/sortering/doman/`, i stället för att zip-filen ligger kvar (fas 2)
 - [ ] T115 [P] [US1] `src/sortering/adaptrar/zip.ts` (R18 punkt 1 och 5) och Drive-adapterns
       uppladdning och sökning på `urZip` (R18 punkt 1 och 2)
-- [ ] T116 [US1] Uppackningen i körningen: frågan efter redan uppackade poster, uppladdade filer
+- [ ] T116 [US1] Uppackningen i körningen: frågan efter redan uppackade poster, uppladdningen till
+      zip-filens mapp så att en genremapp gäller (R18 punkt 1, FR-013a, #121), uppladdade filer
       sist i kön och revisionsraden `uppackad` (R15 punkt 6, R18 punkt 1–3,
       `contracts/revisionslogg.md:29`)
 - [ ] T117 [US1] Demo av US1 med DJ:s, med datum i `docs/drift.md` (`quickstart.md:57`)
@@ -402,9 +416,9 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 
 ## Phase 5: Skiva 4, samma genre och artist i samma mapp (US2)
 
-**Mål**: mappningsregler för artister (genrereglerna finns från T169) och flera genrer i ett fält, så att varianter
-hamnar i samma mapp (FR-013–FR-016, plan.md skiva 4). Huvudartisten och us2_s2 finns redan
-från fas 2 (ägarens beslut 2026-12-27).
+**Mål**: flera genrer i ett fält och förslag på genrer (FR-015, FR-023a, plan.md skiva 4).
+Genrereglerna finns från T169, och us2_s2 från fas 2. Reglerna för artister och T122
+(`artister.json`) utgår, eftersom artisten inte ger någon mapp (ägarens beslut 2026-12-31).
 
 **Förutsätter**: ägaren har konsoliderat genrelistan (`spec.md`, avsnittet *Assumptions*).
 
@@ -414,15 +428,10 @@ står i `docs/doman/ordlista.md` och demon är gjord.
 - [ ] T118 [US2] Genrelistan och genrereglerna från T170 kompletterade med det som provkörningarna
       visar, i `config/sortering/genrer.json` (`contracts/konfiguration.md`)
 - [ ] T119 [P] [US2] Enhetstester för delningen av `data-model.md` `Taggar.genrer`
-      (R17 punkt 4),
-      artistreglerna och deras kontroll (`contracts/konfiguration.md:26-37`, R20 punkt 3) och
-      förslagen (FR-023a)
+      (R17 punkt 4) och förslagen (FR-023a)
 - [ ] T120 [P] [US2] Acceptanstester us2_s1, us2_s3, us2_s4 och us2_s5 (us2_s2 finns från T134)
-- [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer` och
-      artistreglerna i `Sorteringsplats.artistmapp` i `src/sortering/doman/`. Huvudartisten
-      finns redan från T085 och genrereglerna från T169
-- [ ] T122 [US2] `config/sortering/artister.json`, konfigurationsadaptern läser den och
-      kontrollen omfattar den
+- [ ] T121 [US2] Delningen av `data-model.md` `Taggar.genrer` i `src/sortering/doman/`.
+      Genrereglerna finns från T169
 - [ ] T123 [US2] Fältet `forslag` i sammanställningen med källan `taggar`
       (`contracts/revisionslogg.md:66`)
 - [ ] T136 [US2] Demo av US2 med DJ:s innan fas 6 påbörjas, med datum i `docs/drift.md`

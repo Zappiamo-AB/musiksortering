@@ -15,19 +15,23 @@ export const matchaGenre = (genretagg: string, genrer: readonly string[]): Genre
   return namn === undefined ? null : { namn: namn.normalize("NFC") };
 };
 
+const antalNivaer = (genre: string): number => genre.split("/").length;
+
 /**
  * Genren för en fil i en genremapp, eller null när filen inte ligger i en (FR-013a). `undermappar`
  * är mapparna från Osorterat ner till filen, den yttersta först. Genrens namn jämförs nivå för nivå
- * med början av listan, så ett `/` i en mapps namn blir aldrig två nivåer.
+ * med början av listan, så ett `/` i en mapps namn blir aldrig två nivåer. Passar flera genrer
+ * gäller den djupaste.
  */
 export const genremappensGenre = (
   undermappar: readonly string[],
   genrer: readonly string[],
 ): Genre | null => {
   const mapparna = undermappar.map(normaliserad);
-  const namn = genrer.find((genre) =>
+  const passande = genrer.filter((genre) =>
     genre.split("/").every((nivan, djup) => normaliserad(nivan) === mapparna[djup]),
   );
+  const [namn] = passande.toSorted((en, annan) => antalNivaer(annan) - antalNivaer(en));
   return namn === undefined ? null : { namn: namn.normalize("NFC") };
 };
 

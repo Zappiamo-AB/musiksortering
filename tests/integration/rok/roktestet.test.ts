@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 
 import {
-  ARTISTMAPPEN_ID,
+  GENREMAPPEN_ID,
   driveFel,
   FalskDrive,
   HOUSE_ID,
@@ -39,7 +39,7 @@ const INTE_LAST = {
 /** Ingen fil laddades upp, så jobbet startades inte. */
 const INGET_JOBB = { ...INTE_LAST, jobb: null, driftposter: null, revisionsrad: null };
 
-test("filen sorteras till artistens mapp och beviset har bara de publika uppgifterna", async () => {
+test("filen sorteras till genremappen och beviset har bara de publika uppgifterna", async () => {
   const drive = new FalskDrive();
 
   const resultatet = await kor({ drive });
@@ -48,7 +48,7 @@ test("filen sorteras till artistens mapp och beviset har bara de publika uppgift
   expect(resultatet.bevis).toEqual(GODKANT);
   expect(drive.poster.get(NY_FIL_ID)).toMatchObject({
     name: NAMNET_I_SORTERAT,
-    parents: [ARTISTMAPPEN_ID],
+    parents: [GENREMAPPEN_ID],
   });
   forvantaIngetHemligt(resultatet);
 });
@@ -108,13 +108,13 @@ const AVVIKELSERNA: readonly Avvikelsen[] = [
     namn: "en annan mapp i Sorterat",
     sorteringen: { mappId: HOUSE_ID },
     iakttaget: { mapp: null },
-    fel: "filen ligger inte i Sorterat/House/Ture Turbot",
+    fel: "filen ligger inte i Sorterat/House/Electro",
   },
   {
     namn: "Manuell hantering",
     sorteringen: { mappId: MANUELL_ID },
     iakttaget: { mapp: "Manuell hantering" },
-    fel: "filen ligger inte i Sorterat/House/Ture Turbot",
+    fel: "filen ligger inte i Sorterat/House/Electro",
   },
   {
     namn: "fel filnamn",

@@ -1,7 +1,7 @@
 # Musiksortering
 
 Sorterar musikfiler i Google Drive. Filerna flyttas från en osorterad mapp till en sorterad mapp
-med en hierarki för genre, artist och låt.
+med en mapp per genre.
 
 Sorteringen är till för DJ:s som spelar för DJ Piggvar. Med en fast struktur kan de synka ned
 filerna till sina datorer och dela cue points. De kan också skapa spellistor inför spelningar

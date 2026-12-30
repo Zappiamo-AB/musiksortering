@@ -8,6 +8,7 @@ import { posterna } from "../../hjalp/driftposter.ts";
 import { ENHETEN } from "../../hjalp/driveIMinnet.ts";
 import { LJUDFILEN, MAPPEN, StyrdVantan } from "../../hjalp/drivemiljo.ts";
 import { drivesvar, FalsktDriveApi, type Storning } from "../../hjalp/falsktDriveApi.ts";
+import { KONFIGURATIONEN } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
 import { StalldKlocka } from "../../hjalp/provkorning.ts";
 import { tillsDetArLugnt } from "../../hjalp/styrdLasare.ts";
@@ -45,6 +46,7 @@ const korMedVantandeLasning = async (svaretForA: (klocka: StalldKlocka) => Storn
     argument: ["--prov"],
     miljo: { DELAD_ENHET: ENHETEN, CLOUD_RUN_EXECUTION: "sortering-abc12" },
     klocka,
+    konfiguration: KONFIGURATIONEN,
     skriv: (text) => {
       skrivet.push(text);
     },

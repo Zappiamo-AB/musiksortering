@@ -11,7 +11,8 @@ godkända med planen):
    `fromRandomAccessReader`, där adaptern hämtar byteintervall från Drive som i R17 punkt 1.
    Varje post packas upp som en ström och skickas direkt till en uppladdning i Drive, så
    minnet stannar på 512 MiB (R15 punkt 2) oavsett zip-filens storlek. Varje fil i arkivet
-   laddas upp som en ny fil i Osorterat, med namnet utan arkivets mappar. Den nya filen får `appProperties` `urZip` (zip-filens id) och `zipPost` (ett
+   laddas upp som en ny fil i samma mapp som zip-filen, med namnet utan arkivets mappar. Ligger
+   zip-filen i en genremapp får låtarna alltså den genren (FR-013a, ägarens beslut 2026-12-30, #121). Den nya filen får `appProperties` `urZip` (zip-filens id) och `zipPost` (ett
    hashvärde av sökvägen i arkivet). Därefter flyttas zip-filen orörd till
    `Manuell hantering` med skälet "uppackad". Varje uppladdad fil får en revisionsrad
    `uppackad` med zip-filens id och den nya filens id.
@@ -27,7 +28,7 @@ godkända med planen):
    uppackad fil som en DJ senare lägger i Osorterat igen väntar som andra filer. De läggs sist i körningens ordning (R15 punkt 5),
    eftersom de skapades under körningen, och hinns de inte med inom tidsbudgeten tas de av nästa
    körning.
-4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp till Osorterat som de
+4. **Zip i zip**: en zip-fil i arkivet packas inte upp. Den laddas upp till zip-filens mapp som de
    andra posterna, med märkningen `urZip`. Domänens beslut ger en zip med `urZip` beslutet
    `ManuellHantering("zip i zip")` före beslutet `PackaUpp` (datamodellen), så den packas aldrig
    upp i en senare körning.

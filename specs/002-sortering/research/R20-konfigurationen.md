@@ -6,8 +6,7 @@ inte finns i genrelistan.
 
 **Beslut** (godkänt med planen):
 
-1. **Filerna**: `config/sortering/genrer.json` (genrelistan och mappningsreglerna för genrer),
-   `config/sortering/artister.json` (mappningsreglerna för artister, från US2) och
+1. **Filerna**: `config/sortering/genrer.json` (genrelistan och mappningsreglerna för genrer) och
    `config/sortering/installningar.json` (mappnamnen, väntetiden i FR-002a, tidsbudgeten och
    gränserna för zip). Formatet står i
    [contracts/konfiguration.md](../contracts/konfiguration.md). JSON, eftersom Node läser det
@@ -20,6 +19,8 @@ inte finns i genrelistan.
    (efter samma normalisering som i R17 punkt 6) och ett okänt fält. Samma kontroll körs när
    jobbet startar, och ett fel där avslutar körningen innan något flyttas. Kontrollen är en ren
    funktion i domänen med tester.
+   Acceptanstesterna kör ingången med en egen påhittad genrelista, så att ägaren kan ändra
+   `genrer.json` utan att de ändras (2026-12-31).
 4. **Miljöns värden** (den delade enhetens id, projektet, jobbets namn) står i miljövariabler
    på jobbet, som OpenTofu sätter. I CI kommer värdena från miljöhemligheter (R15 punkt 6 i
    001-arbetssatt, R24 punkt 4) och lokalt från filer som git ignorerar (R13 punkt 6). Larmets

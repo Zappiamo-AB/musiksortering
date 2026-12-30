@@ -25,11 +25,9 @@ godkända med planen):
 4. **Flera genrer** (FR-015): ett fält med flera värden, eller ett värde med `;`, delas, och
    den första icke-tomma genren gäller. `/` och `,` delar inte (de förekommer i genrenamn).
    Ägarens beslut 2026-12-26.
-5. **Medverkande artister** (FR-014): huvudartisten är texten före den första förekomsten av
-   ` feat. ` eller ` ft. `, oavsett skiftläge, med blanksteg borttagna. Inom parentes
-   (`Ture Turbot (feat. Stig Spigg)`) räknas också. `featuring` och `&` delar inte.
-   Har taggen flera artistvärden är huvudartisten den i det första, och filnamnet får alla med
-   `, ` emellan (ägarens beslut 2026-12-30). Tomma värden och upprepningar av samma värde tas
+5. **Artisterna** (FR-014): filnamnet får hela artistfältet, också medverkande artister.
+   Har taggen flera artistvärden får filnamnet alla med `, ` emellan (ägarens beslut 2026-12-30).
+   Artisten ger ingen mapp, så huvudartisten räknas inte ut (ägarens beslut 2026-12-31). Tomma värden och upprepningar av samma värde tas
    bort. Två värden är samma när de är lika i NFC utan blanksteg i början och slutet. Det första
    behålls, och skillnader i skiftläge räknas som olika värden. Ett kommatecken inne i ett värde delar inte. Flera värden förekommer i Vorbis-kommentarer,
    ID3v2.4 och `ilst`.
@@ -38,27 +36,28 @@ godkända med planen):
    Mappen får genrens namn som i listan.
    **Genremappen i Osorterat** (FR-013a, ägarens beslut 2026-12-30, #117) går före genretaggen.
    Mappnamnen jämförs på samma sätt, nivå för nivå från Osorterat, och ett namn med `/` i en
-   Drive-mapp är ett enda namn, inte två nivåer. Avvalda alternativ: att skriva om genretaggen,
+   Drive-mapp är ett enda namn, inte två nivåer. Passar flera genrer gäller den med flest nivåer
+   (ägarens beslut 2026-12-31, när en genre får vara den yttre mappen för andra). Avvalda alternativ: att skriva om genretaggen,
    eftersom det ändrar ljudfilen, och en rättelselista i ett kalkylark, eftersom det är en källa till.
 7. **Namnen** (FR-008): reglerna gäller varje mapp- och filnamn för sig. Gränsen 255 byte
    räknas i UTF-8 på hela filnamnet med ändelsen. Blir namnet för långt kortas titeln tecken för
-   tecken från slutet tills namnet ryms, utan att ett tecken delas. En artistmapp längre än
-   255 byte kortas på samma sätt. Blir ett namn tomt efter reglerna (till exempel en titel som
+   tecken från slutet tills namnet ryms, utan att ett tecken delas. Blir ett namn tomt efter reglerna (till exempel en titel som
    bara är blanksteg) räknas taggen som saknad, och filen går till `Manuell hantering`. Reglerna
    för tecken, punkt och blanksteg gäller namnet före ändelsen, som i beets: titeln "Natt." ger
    `Natt_.mp3`. Blir titeln tom av kortningen räknas den som saknad, så ett namn utan
    titel uppstår aldrig. Det kontrolleras när platsen byggs, alltså när genren är känd.
    Blanksteg i början och slutet av artisten och titeln tas bort innan namnet sätts ihop. Mapp-
    och filnamnen skrivs med Unicode-normalisering NFC, och nycklarna i indexet jämförs i NFC, så
-   att "Björn" i NFC och NFD ger samma mapp och en krock.
+   att "Björn" i NFC och NFD ger samma plats och en krock.
    **Hela sökvägen** (FR-008b, ägarens beslut 2026-12-30, #116): Rekordbox nekade 2 av de 20 första
    låtarna i prod, med sökvägar på 278 och 269 tecken på en DJ:s Mac. Google Drive tog 108 tecken före
    `Sorterat/`, så 147 var kvar. Platsen under `~/Library/CloudStorage` går inte att ändra
    (support.google.com/drive/answer/12178485), och en symbolisk länk hjälpte inte. I provkörningen av
    680 låtar var 19 längre än 147 tecken och 25 längre än 140. Utan artisten i filnamnet var 2 längre
    än 140. Tecknen räknas i NFC som i JavaScripts `length`. Gränsen 255 byte per namn gäller också:
-   namnet byggs först enligt FR-008, och sedan mäts sökvägen. Får ingen titel
-   plats inom 255 byte med artisten utelämnas artisten, även om sökvägen är kort.
+   titeln kortas tills båda gränserna hålls. När artistmapparna togs bort (ägarens beslut 2026-12-31)
+   ändrades regeln: artisten står bara i filnamnet, så den utelämnas aldrig, och ryms ingen titel går
+   filen till `Manuell hantering`. Hur många titlar som kortas räknas i nästa provkörning.
 8. **Ändelsen** (FR-008a): tas från filnamnet, med gemener. Ljudformaten känns igen på
    ändelsen och kontrolleras mot det `music-metadata` läser ut. Säger de olika går filen till
    `Manuell hantering` med skälet "går inte att tolka".

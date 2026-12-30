@@ -20,12 +20,13 @@ import { korJobbet, lasPosterna, type Korningen, type Molnet, type Posterna } fr
 
 const OSORTERAT = "Osorterat";
 const SORTERAT = "Sorterat";
-const GENREN = "House";
-/** Samma påhittade artist varje gång, så att testmiljön bara får en artistmapp. */
+/** Genretaggen har en regel i config/sortering/genrer.json, som ger genren House/Electro. */
+const GENRETAGGEN = "1 HOUSE ELECTRO";
+const GENREMAPPEN = `${SORTERAT}/House/Electro`;
+/** Samma påhittade artist varje gång. */
 const ARTISTEN = "Ture Turbot";
-const ARTISTMAPPEN = `${SORTERAT}/${GENREN}/${ARTISTEN}`;
 /** Mapparna som får synas i beviset. */
-const KANDA_MAPPAR = [ARTISTMAPPEN, OSORTERAT, "Manuell hantering", "Dubbletter"];
+const KANDA_MAPPAR = [GENREMAPPEN, OSORTERAT, "Manuell hantering", "Dubbletter"];
 /** Filen är så gammal att jobbet tar den direkt (FR-002a). */
 const FILENS_ALDER_MS = 600_000;
 /** Från uppladdningen till den första körningen, så att filen hinner synas i Drives listning (R16). */
@@ -43,7 +44,7 @@ export interface Bevis {
   readonly filnamn: string;
   /**
    * Mappen som filen låg i efter den sista körningen, eller null när det var en annan än
-   * artistmappen, Osorterat, Manuell hantering och Dubbletter, eller när filen inte lästes.
+   * genremappen, Osorterat, Manuell hantering och Dubbletter, eller när filen inte lästes.
    */
   readonly mapp: string | null;
   /** Null när filen inte lästes. */
@@ -165,8 +166,8 @@ const avvikelserna = (
 ): Roktestfel[] =>
   [
     {
-      haller: mapp === ARTISTMAPPEN,
-      fel: new Roktestfel("kontrollera platsen", `filen ligger inte i ${ARTISTMAPPEN}`),
+      haller: mapp === GENREMAPPEN,
+      fel: new Roktestfel("kontrollera platsen", `filen ligger inte i ${GENREMAPPEN}`),
     },
     {
       haller: namnetStammer,
@@ -192,7 +193,7 @@ const provaFilen = async (provet: Provet, iDrive: FilenIDrive): Promise<Filiaktt
     andringsdatumStammer: Date.parse(iDrive.modifiedTime ?? "") === filen.tid.getTime(),
   };
   const namnetStammer =
-    iakttagelsen.mapp !== ARTISTMAPPEN || iDrive.name === namnetISorterat(provet);
+    iakttagelsen.mapp !== GENREMAPPEN || iDrive.name === namnetISorterat(provet);
   felen.push(...avvikelserna(iakttagelsen, namnetStammer));
   return iakttagelsen;
 };
@@ -215,8 +216,8 @@ const provaPosterna = async (provet: Provet, korningen: Korningen): Promise<Post
     namnFore: filen.namn,
     namnEfter: namnetISorterat(provet),
     mappFore: OSORTERAT,
-    mappEfter: ARTISTMAPPEN,
-    taggar: { genre: GENREN, artist: ARTISTEN, titel },
+    mappEfter: GENREMAPPEN,
+    taggar: { genre: GENRETAGGEN, artist: ARTISTEN, titel },
   };
   const posterna = await lasPosterna(uppdraget.molnet, korningen, raden, sistaTiden);
   felen.push(...posternasFel(posterna));
@@ -248,7 +249,7 @@ const provaKedjan = async (uppdraget: Uppdraget, felen: Roktestfel[]): Promise<I
   const filen: NyFil = {
     namn: filnamn,
     mappId: await kontrolleraMapparna(drive),
-    innehall: ljudfil("wav", { egen: { genre: GENREN, artist: ARTISTEN, titel } }),
+    innehall: ljudfil("wav", { egen: { genre: GENRETAGGEN, artist: ARTISTEN, titel } }),
     tid: new Date(starten - FILENS_ALDER_MS),
   };
   const id = await laddaUpp(drive, filen);

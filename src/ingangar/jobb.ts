@@ -25,6 +25,7 @@ import {
   type Drive,
   type DriveLasbar,
   type Klocka,
+  type Konfigurationslasare,
   type Korningar,
   type Slutkod,
 } from "../sortering/index.ts";
@@ -33,6 +34,7 @@ export interface Jobbet {
   readonly argument: readonly string[];
   readonly miljo: Readonly<Record<string, string | undefined>>;
   readonly klocka: Klocka;
+  readonly konfiguration: Konfigurationslasare;
   /** Skriver på standard ut. */
   readonly skriv: (text: string) => void;
   /** Med läsrätt, för en provkörning. */
@@ -111,13 +113,13 @@ const kravda = <Namn extends string>(
 /** Portarna som en körning och en provkörning delar. */
 const portarnaMed = <EnDrive extends DriveLasbar>(
   { enhet, drive }: { readonly enhet: string; readonly drive: EnDrive },
-  { klocka }: Jobbet,
+  { klocka, konfiguration }: Jobbet,
   { loggmiljon, driftlogg }: Loggarna,
 ) => ({
   enhet,
   drive,
   klocka,
-  konfiguration: skapaKonfigurationslasare(),
+  konfiguration,
   tagglasare: skapaTagglasare({
     lasIntervall: (id, start, slut, signal) => drive.lasIntervall(id, start, slut, signal),
   }),
@@ -201,6 +203,7 @@ if (import.meta.main) {
     argument: process.argv.slice(2),
     miljo: process.env,
     klocka: systemklockan,
+    konfiguration: skapaKonfigurationslasare(),
     skriv: (text) => {
       process.stdout.write(text);
     },

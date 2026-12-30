@@ -22,7 +22,7 @@ Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden
 | `status` | `"paborjad"`, `"klar"` | Före och efter ändringen i Drive (R16 punkt 5). En provkörning skriver bara `paborjad` med `prov: true` | SC-003 |
 | `filId` | sträng | Drives id | FR-009 |
 | `namnFore`, `namnEfter` | sträng | Filnamnet före och efter (med löpnummer, FR-004a) | FR-009 |
-| `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Ture Turbot`. En genremapp i `mappFore`, som `Osorterat/Rock`, visar att mappen avgjorde genren (FR-013a) | FR-009 |
+| `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Electro`. En genremapp i `mappFore`, som `Osorterat/Radio/Rock`, visar att mappen avgjorde genren (FR-013a) | FR-009 |
 | `taggar` | `{ genre, artist, titel }` | Taggarna som de stod i filen. De avgjorde platsen, utom genren för en fil i en genremapp (FR-013a). Flera artistvärden skrivs med `, ` emellan. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
 | `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
 | `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
@@ -47,7 +47,7 @@ Skälens typer och texter (texterna i specen är ordagranna):
 Exempel (US1 scenario 1 och 2):
 
 ```json
-{"logg":"revision","severity":"INFO","tid":"2027-01-10T08:00:03Z","korning":"sortering-abc12","prov":false,"handelse":"flytt","status":"klar","filId":"1AbC","namnFore":"natt.mp3","namnEfter":"Ture Turbot - Natt i Linköping.mp3","mappFore":"Osorterat","mappEfter":"Sorterat/House/Ture Turbot","taggar":{"genre":"House","artist":"Ture Turbot","titel":"Natt i Linköping"}}
+{"logg":"revision","severity":"INFO","tid":"2027-01-10T08:00:03Z","korning":"sortering-abc12","prov":false,"handelse":"flytt","status":"klar","filId":"1AbC","namnFore":"natt.mp3","namnEfter":"Ture Turbot - Natt i Linköping.mp3","mappFore":"Osorterat","mappEfter":"Sorterat/House","taggar":{"genre":"House","artist":"Ture Turbot","titel":"Natt i Linköping"}}
 ```
 
 ## Sammanställning (`logg: "sammanstallning"`)

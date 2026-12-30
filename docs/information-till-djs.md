@@ -8,15 +8,23 @@ här först och kopiera den sedan till Drive, så att repot visar vad DJ:arna ha
 ## Så använder du mapparna
 
 **Lägg nya filer i Osorterat.** Programmet tar filen när den har legat orörd i 5 minuter och
-lägger den i Sorterat, i mappen för sin genre och artist, oftast inom en kvart. Mellan 03:00
+lägger den i Sorterat, i mappen för sin genre, oftast inom en kvart. Mellan 03:00
 och 07:00 sorteras inget, och det du lägger efter 02:45 är sorterat senast 07:15. Zip-filer
 packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
 
+**Så är Sorterat ordnat.** Överst ligger House, Dance, Radio och Set, och i dem en mapp per stil, till exempel
+`Radio/Rock` och `House/Electro`. `Set/Avslut` är för låtar som avslutar ett set. Låtarna ligger direkt i mappen, i ordning efter artist. Mappen
+bestäms av DJ-taggen i låtens genrefält, till exempel `2 RADIO ROCK`. En låt som bara har `2 DANCE`
+ligger direkt i Dance. En låt med en vanlig genre, som `Rock`, hamnar i Manuell hantering och
+ligger kvar där. Ge den en DJ-tagg och lägg den i Osorterat igen, så sorteras den.
+
 **Välj genre själv med en mapp.** Genren kommer annars från låtens genretagg. Vill du ha en låt i en
 annan genre lägger du den i en mapp i Osorterat som heter precis som genremappen i Sorterat, till
-exempel `Osorterat/Rock`, innan den sorteras. För en genre under Övriga genrer skapar du båda mapparna:
-`Osorterat/Övriga genrer/Punk`. Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett
-sådant namn av misstag. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
+exempel `Osorterat/Radio/Rock`, innan den sorteras. För en stil
+skapar du båda mapparna: `Osorterat/Rock` räcker inte. `Osorterat/Dance` ger
+Dance.
+Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Det
+gäller också en zip-fil som ligger i mappen. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
 
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek
@@ -43,7 +51,7 @@ med till de andra DJ:arna när de synkar.
 djpiggvar@zappiamo.se, är personuppgiftsansvarig.
 
 **Vad händer?** Ett program flyttar filerna du lägger i den osorterade mappen till den sorterade
-mappen, ordnade efter genre, artist och låt. Programmet läser filnamnet och taggarna för genre,
+mappen, ordnade efter genre och med artist och titel i filnamnet. Programmet läser filnamnet och taggarna för genre,
 artist och titel. Kommentarer, "encoded by" och omslagsbilder används inte. Drive visar också
 vem som senast ändrade en fil.
 
