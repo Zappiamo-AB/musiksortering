@@ -36,6 +36,10 @@ from grindprojekt import skriv
 from infraprojekt import STEGEN, Infraprojekt, projekt_med_moduler, tomt_projekt
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet
+
 # Sekunder. Målet ska stanna redan vid formateringen.
 MALETS_GRANS = 120
 FELFORMATERAD = "infra/fakturering/felformaterad.tf"
@@ -59,25 +63,6 @@ SKRIPTET = (
 CACHEN = ".cache/opentofu-providers"
 
 
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom proven och paketen."""
-    filer = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(("tests/", "node_modules/"))]
-
-
-def _kopiera_filerna(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
-
-
 def _kopiera_infraproven(kopia: Path) -> None:
     shutil.copytree(REPOT / "tests/infra", kopia / "tests/infra")
 
@@ -89,7 +74,7 @@ def _lanka_initieringen(kopia: Path) -> None:
 
 
 def _projekt_med_felformaterad_fil(kopia: Path) -> None:
-    _kopiera_filerna(kopia)
+    kopiera_projektet(kopia, utom=("tests/", "node_modules/"))
     _kopiera_infraproven(kopia)
     _lanka_initieringen(kopia)
     skriv(kopia, FELFORMATERAD, FELFORMATERAD_TEXT)

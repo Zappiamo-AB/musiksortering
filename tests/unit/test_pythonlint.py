@@ -16,8 +16,8 @@ Proven förutsätter:
   inte från linten (T031).
 """
 
-import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,10 @@ import yaml
 from grindprojekt import skriv
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet, lanka_paketen
+
 # Sekunder. Marginal för att uv första gången hämtar ruff.
 LINTENS_GRANS = 300
 
@@ -54,23 +58,8 @@ FORMATERAD = "x = 1\n"
 OFORMATERAT_PYTHONBLOCK = "# Exempel\n\n```python\n" + OFORMATERAD + "```\n"
 
 
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar, utom proven och paketen."""
-    filer = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-    return [fil for fil in filer if not fil.startswith(("tests/", "node_modules/"))]
-
-
 def _kopiera(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
+    kopiera_projektet(kopia, utom=("tests/", "node_modules/"))
 
 
 def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
@@ -131,7 +120,7 @@ def test_make_pythonlint_ar_gron_nar_samma_fil_ar_formaterad(tmp_path: Path) -> 
 
 def test_make_format_formaterar_python_filen(tmp_path: Path) -> None:
     _kopiera(tmp_path)
-    (tmp_path / "node_modules").symlink_to(REPOT / "node_modules", target_is_directory=True)
+    lanka_paketen(tmp_path)
     fil = skriv(tmp_path, "scripts/oformaterad.py", OFORMATERAD)
     svar = _make(tmp_path, "format")
     assert svar.returncode == 0, svar.stdout + svar.stderr

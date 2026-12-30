@@ -11,13 +11,17 @@ Provet förutsätter att kontrollen skriver ut genren som regeln pekar på.
 
 from __future__ import annotations
 
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from grindprojekt import skriv_json
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet, lanka_paketen
+
 # Sekunder. Ryms i den totala gränsen för `make pythonprov` (R9 punkt 5).
 KONTROLLENS_GRANS = 150
 GENRERNA = "config/sortering/genrer.json"
@@ -26,26 +30,6 @@ FELAKTIG_REGEL = {
     "genrer": ["House", "Lounge", "Pop", "EDM", "Disco"],
     "regler": [{"tagg": "Nu Disco", "genre": UTANFOR_LISTAN}],
 }
-
-
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar."""
-    return subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-
-
-def _kopiera(kopia: Path) -> None:
-    assert (REPOT / "node_modules").is_dir(), "node_modules saknas: kör make install"
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
-    (kopia / "node_modules").symlink_to(REPOT / "node_modules", target_is_directory=True)
 
 
 def _formatera(kopia: Path, fil: str) -> None:
@@ -61,7 +45,8 @@ def _formatera(kopia: Path, fil: str) -> None:
 def test_make_check_blir_rod_nar_en_regel_pekar_pa_en_genre_utanfor_listan(
     tmp_path: Path,
 ) -> None:
-    _kopiera(tmp_path)
+    kopiera_projektet(tmp_path)
+    lanka_paketen(tmp_path)
     skriv_json(tmp_path, GENRERNA, FELAKTIG_REGEL)
     _formatera(tmp_path, GENRERNA)
 

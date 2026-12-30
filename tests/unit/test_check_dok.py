@@ -5,34 +5,20 @@ Proven kör målet i en tillfällig kopia av projektets filer, med proven, efter
 dem. `ARBETARE=0` gör att kopian inte startar egna arbetare.
 """
 
-import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 REPOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPOT / "tests/hjalp"))
+
+from projektkopia import kopiera_projektet
+
 # Sekunder. Marginal för att uv första gången hämtar pytest.
 MALETS_GRANS = 120
 UPPGIFTERNA = "specs/001-arbetssatt/tasks.md"
 DUBBELT_ID = "T999"
 SAMMA_ID_TVA_GANGER = f"\n- [ ] {DUBBELT_ID} En uppgift\n- [ ] {DUBBELT_ID} En annan uppgift\n"
-
-
-def _projektets_filer() -> list[str]:
-    """Repots filer som git känner till eller inte ignorerar."""
-    return subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
-        cwd=REPOT,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.splitlines()
-
-
-def _kopiera(kopia: Path) -> None:
-    for fil in _projektets_filer():
-        if (REPOT / fil).is_file():
-            (kopia / fil).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(REPOT / fil, kopia / fil)
 
 
 def _make(katalog: Path, *argument: str) -> subprocess.CompletedProcess[str]:
@@ -61,13 +47,13 @@ def test_make_check_dok_kor_kravmatrisens_grind() -> None:
 
 
 def test_make_check_dok_ar_gron_nar_uppgifts_id_ar_unika(tmp_path: Path) -> None:
-    _kopiera(tmp_path)
+    kopiera_projektet(tmp_path)
     svar = _make(tmp_path, "check-dok")
     assert svar.returncode == 0, svar.stdout + svar.stderr
 
 
 def test_make_check_dok_blir_rod_vid_ett_dubbelt_uppgifts_id(tmp_path: Path) -> None:
-    _kopiera(tmp_path)
+    kopiera_projektet(tmp_path)
     with (tmp_path / UPPGIFTERNA).open("a", encoding="utf-8") as fil:
         fil.write(SAMMA_ID_TVA_GANGER)
     svar = _make(tmp_path, "check-dok")

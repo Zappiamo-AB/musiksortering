@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -122,17 +123,55 @@ def test_nar_tiden_ar_slut_far_sessionen_sluta_utan_make_check(
     assert _rader(projekt)[-1]["regel"] == "tiden är slut"
 
 
+# Sekunderna som är kvar i varje försök, tills kontrollen har hunnit starta sitt barn. Det första
+# räcker normalt, och det sista är bara för en hårt belastad dator.
+KVAR_I_FORSOKEN = (0.5, 5.0, 30.0)
+BARNETS_SOMN = 90  # sekunder, längre än alla försök
+BARNETS_AVSLUT = 10  # sekunder, som i test_tidsgrans.py: en föräldralös process ska städas bort
+
+
+def _barnet(pidfil: Path) -> int | None:
+    """Barnets process-id, eller None om kontrollen avbröts innan den hade startat det."""
+    text = pidfil.read_text(encoding="utf-8").strip() if pidfil.exists() else ""
+    return int(text) if text else None
+
+
+def _avbruten_kontroll(projekt: Path, monkeypatch: pytest.MonkeyPatch) -> int:
+    """Låter tiden ta slut medan kontrollen väntar på sitt barn, och svarar med barnets
+    process-id. Händelsen är att barnet har startat, så ett försök utan barn görs om."""
+    pidfil = projekt.parent / "barnet.pid"
+    skal = f"sleep {BARNETS_SOMN} & echo $! > {shlex.quote(str(pidfil))}; wait"
+    for sekunder in KVAR_I_FORSOKEN:
+        assert _stopp(projekt, monkeypatch, ("sh", "-c", skal), 30 - sekunder / MINUT) == 0
+        assert _rader(projekt)[-1]["regel"] == "tiden är slut"
+        if barnet := _barnet(pidfil):
+            return barnet
+    pytest.fail("kontrollen startade aldrig sitt barn")
+
+
+def _lever(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def _avslutad_inom(pid: int, sekunder: float) -> bool:
+    slut = time.monotonic() + sekunder
+    while _lever(pid) and time.monotonic() < slut:
+        time.sleep(0.05)
+    return not _lever(pid)
+
+
 def test_make_check_avbryts_nar_tiden_tar_slut(
     projekt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Kontrollen och det den har startat stoppas, och sessionen får lämna över."""
-    efterat = projekt.parent / "levde-vidare"
-    langsam = ("sh", "-c", f"(sleep 1; touch {shlex.quote(str(efterat))}) & wait")
-    assert _stopp(projekt, monkeypatch, langsam, minuter=30 - 0.2 / 60) == 0
-    assert _rader(projekt)[-1]["regel"] == "tiden är slut"
-    assert not efterat.exists(), "hooken väntade inte på kontrollen"
-    time.sleep(1.2)
-    assert not efterat.exists(), "det kontrollen startade stoppades också"
+    borjade = time.monotonic()
+    barnet = _avbruten_kontroll(projekt, monkeypatch)
+    assert time.monotonic() - borjade < BARNETS_SOMN, "hooken väntade på kontrollen"
+    assert _avslutad_inom(barnet, BARNETS_AVSLUT), "det kontrollen startade lever kvar"
 
 
 @pytest.mark.parametrize("start", ["", "nyss"])
