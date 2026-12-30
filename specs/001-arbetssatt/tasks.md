@@ -523,15 +523,13 @@ står i R9 punkt 10, 11 och 12. Varje stärkt eller sammanslaget prov faller vid
       `agent/start.sh` (R9 punkt 11) (#104)
 - [X] T183 `make check` provad i agentens sandlåda, och tiderna efter ändringen i R9 punkt 11
       (huvudagenten) (#100, #104)
-- [ ] T185 Beslutet i R9 punkt 12, uppgifterna, och tiden för Python-proven före och efter
-      (huvudagenten) (#100)
 - [ ] T186 Starkare prov för skydden i `tests/unit/test_agarens_godkannande.py`,
       `test_konflikter.py`, `test_agentskydd.py` och `test_subagentskydd.py`: villkoren
       och kommandona i ägarens lista har prov som faller när de tas bort, och anropen till GitHub
       prövas med ett påhittat `gh` (R9 punkt 12) (#100)
 - [ ] T187 Starkare prov för taggarna och konfigurationen i `tests/integration/sortering/` och
-      `tests/unit/sortering/`: ID3v2.2, genren `gnre` och `.aac` i en MP4-behållare, och i
-      konfigurationen timmarna 10–23 och värdet 0 (R9 punkt 12) (#100)
+      `tests/unit/sortering/`: ID3v2.2, genren `gnre`, `.aac` i en MP4-behållare och ändelsen
+      `.aif`, och i konfigurationen timmarna 10–23 och värdet 0 (R9 punkt 12) (#100)
 - [ ] T188 `test_tofuversion.py` läser `versions.tf` i varje rotmodul, `test_arkitekturkontroll.py`
       kontrollerar vilken regel som bröts, `test_agentstopp.py` väntar på händelsen i stället för
       en kort tid, och `test_matt_i_ci.py` läser stegen som YAML (R9 punkt 12) (#100)
@@ -540,3 +538,5 @@ står i R9 punkt 10, 11 och 12. Varje stärkt eller sammanslaget prov faller vid
       `test_uppgifter.py`, med alla fall kvar (beror på T188) (R9 punkt 12) (#100)
 - [ ] T190 Samma försök i färre sandlådor i `test_overkataloger_i_sandladan.py`, med alla fall kvar
       (R9 punkt 12) (#100)
+- [ ] T192 Beslutet i R9 punkt 12, uppgifterna, och tiden för Python-proven före och efter
+      (huvudagenten) (#100)
