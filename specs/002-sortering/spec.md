@@ -158,6 +158,12 @@ vad en riktig körning sedan gör.
    felplacerad med platsen den borde ha enligt taggarna.
 4. **Given** en körning som misslyckas, **When** den är klar, **Then** får driftgruppen ett
    larm per e-post.
+5. **Given** fyra ljudfiler med fullständiga taggar och olika platser i Osorterat, **When** ägaren
+   gör en körning med högst 2 låtar, **Then** ligger exakt 2 av dem i Sorterat, de andra 2 ligger
+   orörda i Osorterat, och sammanställningen har 2 flyttade och 2 kvar.
+6. **Given** samma fyra filer, **When** ägaren gör en provkörning med högst 2 låtar och sedan en
+   körning med högst 2 låtar, **Then** har provkörningen inte flyttat något, och körningen flyttar
+   samma 2 filer till samma platser som provkörningen visade.
 
 ---
 
@@ -261,6 +267,18 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: En genre i en undermapp matchar bara sitt hela namn. Vart ska filer med taggen `Latin` eller
   `Breakbeat`? → A: Till `Övriga genrer/Latin` och `Övriga genrer/Breakbeat`, genom en regel var, som
   för `Punk` och `R&B` (FR-003e, FR-013, ägarens beslut 2026-12-30).
+- Q: Hur börjar sorteringen i prod i liten skala, utan att något flyttas ut ur Osorterat? → A: Med en
+  begränsad körning som ägaren startar för hand (FR-022a, ägarens beslut 2026-12-30, #109):
+
+  | Fråga | Beslut |
+  |-------|--------|
+  | Första omgången | 20 låtar |
+  | Vad som räknas | Bara låtar som hamnar i Sorterat. Filer som går till `Manuell hantering` på vägen räknas inte |
+  | Vilka | Slumpmässiga, i en ordning som är likadan varje gång, så att provkörningen visar samma låtar |
+  | Nästa omgång | Samma kommando igen tar de följande |
+  | Högsta antal | 100 per körning |
+  | Två filer med samma taggar | Den som kommer först i slumpordningen får platsen, också när den andra är äldre. Den andra blir en krock |
+  | Prod före T104 | Får sortera riktiga filer, men bara i en begränsad körning som ägaren startar. Schemat är pausat |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -379,6 +397,10 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 
 - **FR-022**: Tjänsten MUST gå att provköra, så att den visar var varje fil skulle hamna utan
   att flytta eller ändra något (princip VIII).
+- **FR-022a**: Ägaren MUST kunna begränsa en körning och en provkörning till ett högsta antal
+  låtar, 1 till 100, som läggs i Sorterat. Låtarna MUST väljas i en slumpmässig ordning som är
+  likadan varje gång. Filer som inte går att sortera och som kommer före den sista låten går till
+  `Manuell hantering` och räknas inte. Resten av filerna MUST ligga orörda i Osorterat.
 - **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
   antal till `Manuell hantering` med skäl, antal dubbletter, antal ändrade taggar och de filer
   i Sorterat som ligger på fel plats enligt taggarna.

@@ -16,7 +16,7 @@ export interface Avgjord {
 export interface Korningsresultat {
   /** Filerna som körningen hann med, i ordningen de avgjordes. */
   readonly avgjorda: readonly Avgjord[];
-  /** Filerna som inte hanns med inom tidsbudgeten. */
+  /** Filerna som inte hanns med inom tidsbudgeten, eller var kvar när antalet i `--hogst` var nått. */
   readonly kvar: number;
   readonly utfall: Utfall;
   /** Felet som avbröt körningen, utan filnamn. */

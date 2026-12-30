@@ -5,9 +5,13 @@ import { behandla, type Behandlingsportar } from "./behandlingen.ts";
 import type { Slutkod } from "./portar.ts";
 import { paborjadRad } from "./revisionsrad.ts";
 
-/** Kör en provkörning och svarar med jobbets slutkod. Kastar inget. */
-export const provkor = (portarna: Behandlingsportar): Promise<Slutkod> =>
+/**
+ * Kör en provkörning och svarar med jobbets slutkod. Med `hogst` visar den samma filer som en
+ * begränsad körning med samma antal tar (FR-022a). Kastar inget.
+ */
+export const provkor = (portarna: Behandlingsportar, hogst?: number): Promise<Slutkod> =>
   behandla(portarna, {
+    hogst,
     arUpptagen: () => Promise.resolve(false),
     forbered: (_genomgangen, mapparna) =>
       Promise.resolve((avgjord) => {

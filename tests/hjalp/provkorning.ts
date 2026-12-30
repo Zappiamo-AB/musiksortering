@@ -21,6 +21,8 @@ export interface Forutsattningar {
   readonly konfiguration?: Portarna["konfiguration"];
   /** Ersätter läsaren som ger `taggar`, till exempel med en `StyrdLasare`. */
   readonly tagglasare?: Portarna["tagglasare"];
+  /** Antalet låtar i en begränsad körning (FR-022a). */
+  readonly hogst?: number | undefined;
 }
 
 /** En klocka som testet flyttar fram. */
@@ -116,5 +118,5 @@ export const korProvkorningen = async (
   klocka = new StalldKlocka(),
 ) => {
   const { portarna, skrivet } = portarnaMed(forutsattningarna, klocka);
-  return { slutkod: await provkor(portarna), ...skrivet };
+  return { slutkod: await provkor(portarna, forutsattningarna.hogst), ...skrivet };
 };

@@ -74,9 +74,13 @@ const forberedFlyttarna = async (
   };
 };
 
-/** Kör sorteringen och svarar med jobbets slutkod. Kastar inget. */
-export const sortera = (portarna: Korningsportar): Promise<Slutkod> =>
+/**
+ * Kör sorteringen och svarar med jobbets slutkod. Med `hogst` är körningen begränsad och slutar när
+ * så många låtar har lagts i Sorterat (FR-022a). Kastar inget.
+ */
+export const sortera = (portarna: Korningsportar, hogst?: number): Promise<Slutkod> =>
   behandla(portarna, {
+    hogst,
     arUpptagen: () => portarna.korningar.annanPagar(),
     forbered: (genomgangen, mapparna) => forberedFlyttarna(portarna, genomgangen, mapparna),
   });

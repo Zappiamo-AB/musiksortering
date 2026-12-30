@@ -22,6 +22,8 @@ export interface Jobbkorningen {
   readonly argument?: readonly string[];
   readonly miljo?: Jobbet["miljo"];
   readonly nu?: Date;
+  /** Ersätter `nu`, till exempel med en `StalldKlocka`. */
+  readonly klocka?: Jobbet["klocka"];
   /** Om en annan körning pågår i Cloud Run. */
   readonly annanPagar?: boolean;
 }
@@ -35,6 +37,7 @@ export const korIngangen = async ({
   argument = [],
   miljo = MILJON,
   nu = NU,
+  klocka = { nu: () => nu },
   annanPagar = false,
 }: Jobbkorningen) => {
   const skrivet: string[] = [];
@@ -47,7 +50,7 @@ export const korIngangen = async ({
   const slutkod = await korJobbet({
     argument,
     miljo,
-    klocka: { nu: () => nu },
+    klocka,
     skriv: (text) => {
       skrivet.push(text);
     },

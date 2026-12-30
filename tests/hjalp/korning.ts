@@ -13,5 +13,5 @@ export const korSorteringen = async (
   klocka = new StalldKlocka(),
 ) => {
   const { portarna, skrivet } = portarnaMed(resten, klocka);
-  return { slutkod: await sortera({ ...portarna, korningar }), ...skrivet };
+  return { slutkod: await sortera({ ...portarna, korningar }, resten.hogst), ...skrivet };
 };

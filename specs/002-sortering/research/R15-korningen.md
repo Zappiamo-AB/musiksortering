@@ -71,6 +71,31 @@ godkända med planen):
     pausen i punkt 9, så PR:en för T104 ändrar bara det och proven som låser läget före starten.
     Spärren kan kringgås av den som medvetet ändrar variabeln för en körning. Alternativet att sänka
     prod-kontot till läsrätt i Drive valdes bort av ägaren.
+    Efter PR:en för den begränsade körningen är värdet i prod `begransad` i stället för `av` tills
+    T104 (punkt 11). Värdet `av` finns kvar som ett sätt att stänga av helt.
+11. **Den begränsade körningen** (FR-022a, ägarens beslut 2026-12-30, #109):
+
+    | `SORTERING` | Utan argument | `--hogst=<antal>` | `--prov`, med eller utan `--hogst` |
+    |-------------|---------------|-------------------|------------------------------------|
+    | `pa` | Sorterar | Sorterar högst antalet | Provkör |
+    | `begransad` | Slutkod 1 och en felpost | Sorterar högst antalet | Provkör |
+    | Allt annat | Slutkod 1 och en felpost | Slutkod 1 och en felpost | Provkör |
+
+    - Felposten säger vilken variabel som stoppar, och i läget `begransad` att `--hogst` krävs.
+      Ingen klient för Drive skapas.
+    - **Ordningen** är MD5 av filens id i Drive, stigande, och sedan id:t. Den ser slumpmässig ut men
+      är likadan varje gång, så provkörningen visar samma filer som körningen tar, om inget ändras
+      däremellan. En fil som väntade i provkörningen (FR-002a) kan ha väntat klart i körningen, och
+      då tränga undan en av de visade. Utan `--hogst` gäller ordningen i punkt 5.
+    - Bara beslutet att flytta till Sorterat räknas. En fil som väntar, eller som hoppas över före
+      flytten (R16 punkt 2), räknas inte. Filer till `Manuell hantering` flyttas på vägen.
+    - Körningen slutar direkt när antalet är nått, med utfallet `klar` och resten i `kvar`.
+      Tidsbudgeten gäller också.
+    - Av två filer med samma taggar får den första i slumpordningen platsen, också när den andra är
+      äldre. Det är ett undantag från punkt 5 som ägaren har godkänt. Inget skrivs över.
+    - MD5 räknas ut utanför `doman`, som inte får använda Nodes moduler (R8 punkt 8 i 001-arbetssatt).
+    - Ett urval som lottas om vid varje körning valdes bort, eftersom provkörningen då visar andra
+      filer än körningen tar.
 
 **Kostnad** (SC-007, 10 kr per månad): ett jobb debiteras för hela instansens livstid, minst
 1 minut per körning. Gratisnivån för jobb är 240 000 vCPU-sekunder och 450 000 GiB-sekunder per

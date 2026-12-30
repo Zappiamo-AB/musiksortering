@@ -29,7 +29,8 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Flytt | `Flytt` | Filens nya mapp och namn, med ändringsdatumet och märkningen, i ett enda anrop till Drive |
 | Upptagen | `upptagen` | Utfallet när en annan körning redan pågår och körningen inte gör något |
 | Provkörning | `prov` | En körning som visar besluten utan att ändra något |
-| Spärren | `SORTERING` | Stoppar en körning utan `--prov` i en miljö där sorteringen inte är påslagen |
+| Begränsad körning | `hogst` | En körning som slutar när ett visst antal låtar har lagts i Sorterat, i en slumpmässig ordning som är likadan varje gång |
+| Spärren | `SORTERING` | Stoppar en körning utan `--prov` i en miljö där sorteringen inte är påslagen. I läget `begransad` släpps bara en begränsad körning fram |
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
 | Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
 | Märkning | `markning` | Egenskaperna (`appProperties`) som tjänsten sätter på en fil: `plats` när den läggs i Sorterat, `urZip` och `zipPost` när den har packats upp ur en zip-fil |

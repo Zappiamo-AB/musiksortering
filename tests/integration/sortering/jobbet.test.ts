@@ -4,6 +4,7 @@
 // med Drives API utan nät. Scenarierna prövas i tests/e2e/sortering/.
 import { expect, test } from "vitest";
 
+import { korJobbet } from "../../../src/ingangar/jobb.ts";
 import { skapaDrive } from "../../../src/sortering/adaptrar/drive.ts";
 import { TAGGARNA } from "../../hjalp/acceptans.ts";
 import { driftpost, revisionspost, sammanstallningspost } from "../../hjalp/driftposter.ts";
@@ -13,6 +14,7 @@ import { JOBBET } from "../../hjalp/falskCloudRun.ts";
 import { drivesvar, FalsktDriveApi } from "../../hjalp/falsktDriveApi.ts";
 import { korIngangen, MILJON, type Jobbkorningen } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
+import { NU } from "../../hjalp/sortering.ts";
 
 const NYTT_NAMN = "Ture Turbot - Natt i Linköping.mp3";
 const INGET_SKAPAT = { lasbara: [], flyttande: [], korningar: [] };
@@ -39,8 +41,14 @@ const OMFORSOKET = {
   forsok: 1,
 };
 
-/** Den delade enheten med mapparna och natt.mp3, där den första listningen får 503. */
-const natet = (): FalsktDriveApi => {
+/**
+ * En fil med samma innehåll som natt.mp3, skapad tidigare. MD5 av id:t börjar med 3dcc, och för
+ * natt.mp3 med 0bff, så natt.mp3 är först i en begränsad körning (R15 punkt 11) men inte annars.
+ */
+const DAGEN = { id: "fil-dag", name: "dag.mp3", createdTime: "2027-01-09T08:00:00.000Z" };
+
+/** Den delade enheten med mapparna, natt.mp3 och `fler`, där den första listningen får 503. */
+const natet = (fler: readonly object[]): FalsktDriveApi => {
   const innehall = ljudfil("mp3", { egen: TAGGARNA });
   const mapparna = MAPPARNA.map((name) => ({ ...MAPPEN, id: mappId(name), name }));
   const natten = {
@@ -48,14 +56,18 @@ const natet = (): FalsktDriveApi => {
     parents: [mappId("Osorterat")],
     size: innehall.length.toString(),
   };
-  const api = new FalsktDriveApi([...mapparna, natten], innehall);
+  const resten = fler.map((filen) => ({ ...natten, ...filen }));
+  const api = new FalsktDriveApi([...mapparna, natten, ...resten], innehall);
   api.storningarPerMetod.set("files.list", [drivesvar(503)]);
   return api;
 };
 
 /** Kör ingången med den riktiga adaptern för Drive, med enheten och driftloggen från ingången. */
-const korMotNatet = async (korningen: Omit<Jobbkorningen, "skapaDrive">) => {
-  const api = natet();
+const korMotNatet = async (
+  korningen: Omit<Jobbkorningen, "skapaDrive">,
+  ...fler: readonly object[]
+) => {
+  const api = natet(fler);
   const { miljon } = enDrivemiljo(api);
   const svaret = await korIngangen({
     ...korningen,
@@ -119,6 +131,11 @@ test("en provkörning behöver bara DELAD_ENHET, får klienten med läsrätt och
 
 test.each([
   { fall: "SORTERING är av", prov: false, andrad: { SORTERING: "av" } },
+  {
+    fall: "SORTERING är begransad utan --hogst",
+    prov: false,
+    andrad: { SORTERING: "begransad" },
+  },
   { fall: "GCP_PROJEKT saknas", prov: false, andrad: { GCP_PROJEKT: undefined } },
   { fall: "DELAD_ENHET är tom i en provkörning", prov: true, andrad: { DELAD_ENHET: "" } },
 ])("när $fall skapas ingen klient, och felet säger vilken variabel", async (fallet) => {
@@ -146,3 +163,59 @@ test.each([
     driftpost(korningen, { handelse: "slut", slutkod: 1 }),
   ]);
 });
+
+// Antalet i --hogst (T194, FR-022a, R15 punkt 11). De två filerna har samma plats, så en körning som
+// inte slutar efter den första skulle lägga den andra i Manuell hantering.
+test.each([
+  { sortering: "begransad", argument: ["--hogst=1"] },
+  { sortering: "pa", argument: ["--hogst=1"] },
+  { sortering: "begransad", argument: ["--prov", "--hogst=1"] },
+])("med SORTERING=$sortering når antalet i $argument körningen", async (fallet) => {
+  const { slutkod, revisionsrader, sammanstallningar } = await korMotNatet(
+    { argument: fallet.argument, miljo: { ...MILJON, SORTERING: fallet.sortering } },
+    DAGEN,
+  );
+
+  expect(slutkod).toBe(0);
+  expect(revisionsrader[0]).toMatchObject({ ...FLYTTRADEN, status: "paborjad" });
+  expect(sammanstallningar).toEqual([expect.objectContaining({ ...EN_FLYTTAD, kvar: 1 })]);
+});
+
+// Gränserna är 1 och 100. Det finns två filer med samma plats, så 100 tar båda.
+test("det största antalet, 100, är tillåtet", async () => {
+  const { slutkod, sammanstallningar } = await korMotNatet({ argument: ["--hogst=100"] }, DAGEN);
+
+  expect(slutkod).toBe(0);
+  expect(sammanstallningar).toEqual([
+    expect.objectContaining({
+      flyttade: 1,
+      manuell: [expect.objectContaining({ filId: DAGEN.id })],
+      kvar: 0,
+    }),
+  ]);
+});
+
+// 1e1 och 0x10 är heltal inom gränserna för Number, men inte skrivna med bara siffror.
+test.each(["0", "101", "1e1", "0x10", "2.5", "20st", ""])(
+  "antalet '%s' i --hogst ger ett fel innan något har skapats eller skrivits",
+  async (antalet) => {
+    const skapatEllerSkrivet: string[] = [];
+    const anteckna = (vad: string) => (): never => {
+      skapatEllerSkrivet.push(vad);
+      throw new Error(`${vad} ska inte anropas`);
+    };
+
+    const jobbet = korJobbet({
+      argument: [`--hogst=${antalet}`],
+      miljo: MILJON,
+      klocka: { nu: () => NU },
+      skriv: anteckna("skriv"),
+      skapaDrive: anteckna("skapaDrive"),
+      skapaFlyttandeDrive: anteckna("skapaFlyttandeDrive"),
+      skapaKorningar: anteckna("skapaKorningar"),
+    });
+
+    await expect(jobbet).rejects.toThrow("--hogst");
+    expect(skapatEllerSkrivet).toEqual([]);
+  },
+);
