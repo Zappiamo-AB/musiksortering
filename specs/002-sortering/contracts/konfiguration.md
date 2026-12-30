@@ -16,7 +16,7 @@ R20). `make check` och jobbets start kontrollerar dem. Ett okänt fält underkä
 
 | Fält | Regel |
 |------|-------|
-| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring. Ett `/` delar namnet i en mapp och en undermapp, som `Övriga genrer/Punk`. Högst ett `/`, och varje del följer FR-008 för sig. Den yttre mappen får inte själv vara en genre i listan (jämfört efter normaliseringen), eftersom artister och genrer då skulle ligga blandade |
+| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring. Ett `/` delar namnet i en mapp och en undermapp, som `Övriga genrer/Punk`. Högst ett `/`, och varje del följer FR-008 för sig. Den yttre mappen får inte själv vara en genre i listan (jämfört efter normaliseringen), eftersom artister och genrer då skulle ligga blandade. Genrer i samma yttre mapp skriver den likadant: `Övriga genrer/Punk` och `övriga genrer/R&B` underkänns |
 | `regler[].tagg` | En genretagg. En genre i en undermapp matchar bara sitt hela namn, så taggen `Punk` behöver en regel för `Övriga genrer/Punk`. Matchas efter normaliseringen. Ingen tagg två gånger. Får inte vara en genre i listan |
 | `regler[].genre` | Måste finnas i `genrer`, skriven som där (FR-013) |
 
