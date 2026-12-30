@@ -179,11 +179,12 @@ motivering (III). Issue #9.
 11. **Snabbare `make infrakontroll`, och `make check` i agentens sandlåda** (ägarens beslut
     2026-12-30, #100 och #104: "Ja." till förslagen i dialogen). Inget nytt beroende.
     - **Rotmodulerna samtidigt**: `scripts/infrakontroll.py` kör `tofu init`, `tofu validate` och
-      `tofu test` i följd för varje rotmodul, och modulerna samtidigt. Utskriften kommer samlad
-      per modul, i modulernas ordning, och vid ett avbrott visas det som modulerna har hunnit skriva. Målet är rött när någon modul faller, och de andra
-      modulerna körs ändå klart. Gränserna på 120 s för `init` med `validate` och 120 s för
-      `test` gäller per modul. Skriptet är skyddat i en autonom session, som de andra grindarna,
-      och det är också `scripts/tidsgrans.py`, som grindarna körs genom.
+      `tofu test` i följd för varje rotmodul, och modulerna samtidigt. Utskriften kommer samlad per
+      modul, i modulernas ordning, och vid ett avbrott visas det som modulerna har hunnit skriva.
+      Målet är rött när någon modul faller, och de andra modulerna körs ändå klart. Gränserna på 120
+      s för `init` med `validate` och 120 s för `test` gäller per modul. Skriptet är skyddat i en
+      autonom session, som de andra grindarna, och det är också `scripts/tidsgrans.py`, som
+      grindarna körs genom.
     - **Delad cache för providers**: `TF_PLUGIN_CACHE_DIR` är `~/.cache/opentofu-providers` om den
       inte redan är satt. `Makefile` skapar katalogen. OpenTofu låser cachen sedan 1.10, så
       parallella sessioner kan dela den.

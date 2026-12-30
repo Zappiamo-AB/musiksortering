@@ -13,6 +13,7 @@
 - Utskriften kommer samlad per modul, i den ordning modulerna står på kommandoraden.
 - Slutkoden är 0 när alla moduler gick bra och annars 1.
 - Avbryts skriptet (Ctrl-C eller SIGTERM) avbryts också alla `tofu` som det har startat.
+  Det som modulerna har hunnit skriva visas, och slutkoden är 128 plus signalens nummer.
 """
 
 from __future__ import annotations
@@ -119,7 +120,7 @@ def avbryt(korningar: list[Korning]) -> None:
 
 
 def redovisa(korning: Korning) -> None:
-    """Skriver modulens rubrik och hela dess utskrift."""
+    """Skriver modulens rubrik och det som modulen har skrivit."""
     print(f"== {korning.modul} ==", flush=True)
     sys.stdout.buffer.write(korning.utskrift.read_bytes())
     sys.stdout.buffer.flush()
@@ -133,10 +134,12 @@ def kor(moduler: list[str], granser: Granser, katalog: Path) -> int:
     ]
     for korning in korningar:
         vanta(korning, mottagna)
+        # Efter ett avbrott är alla moduler avslutade, och varvet redovisar det de hann skriva.
         if mottagna:
             avbryt(korningar)
-            return 128 + mottagna[0]
         redovisa(korning)
+    if mottagna:
+        return 128 + mottagna[0]
     fallna = [korning.modul for korning in korningar if korning.process.returncode != 0]
     if fallna:
         print(f"infrakontroll: {', '.join(fallna)} gick inte igenom.", file=sys.stderr)
