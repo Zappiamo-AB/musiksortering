@@ -215,12 +215,12 @@ blir klara i PR D.
       med `utfall` `avbruten` och `fel` (`contracts/jobbet.md:20-25`, R19 punkt 4). Policyn
       prövas i T081
 - [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
-- [ ] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
+- [X] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
       `config/sortering/installningar.json` (`plan.md:135-142`) och pausat, och att test inte
       har något schema. I `tests/infra/ci/`: revisionsbucketen och sinken (R19 punkt 1, FR-012),
       behörigheterna i `contracts/jobbet.md`, avsnittet *Behörigheter*, och CI:s nya roller och
       API:er (R24 punkt 1, 2 och 11). Proven är röda innan T100
-- [ ] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn i test och prod på måttet i R19
+- [X] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn i test och prod på måttet i R19
       punkt 4, med etiketten `result` lika med `failed`, till mejlkanalen i miljöhemligheten
       `LARMKANAL` (R24 punkt 11). Provet är rött innan T101
 - [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
@@ -275,14 +275,14 @@ blir klara i PR D.
       (huvudagenten)
 - [X] T097 [US1] Det som R17 *Inte kontrollerat* tar upp, skrivet i R17 med vad T077 visade
       (huvudagenten)
-- [ ] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
+- [X] T099 [US1] Engångsstegen för prod i `docs/drift.md`: mapparna, README i Drive (avsnitt 5)
       och schemat pausat (`quickstart.md:51-53`) (huvudagenten)
-- [ ] T100 [US1] Schemat i `infra/sortering/` (R15 punkt 1, 7 och 9), med en variabel för miljön i
+- [X] T100 [US1] Schemat i `infra/sortering/` (R15 punkt 1, 7 och 9), med en variabel för miljön i
       modulen och i `driftsatt.yml`. Revisionsbucketen och sinken (R19 punkt 1), testmiljöns
       mejlkanal, kontot `sortering-schema`, tjänstekontots behörighet, och rollerna och API:erna
       som CI behöver för schemat och larmpolicyn (T101), i `infra/ci/`, som ägaren kör före
       mergen, eftersom CI inte får ändra IAM (R24 punkt 1, 2 och 11). Schemat är pausat i prod (huvudagenten)
-- [ ] T101 [US4] Larmpolicyn i `infra/sortering/` i test och prod (R19 punkt 4), med mejlkanalen ur
+- [X] T101 [US4] Larmpolicyn i `infra/sortering/` i test och prod (R19 punkt 4), med mejlkanalen ur
       miljöhemligheten `LARMKANAL` (R24 punkt 11) (huvudagenten)
 - [ ] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
@@ -305,7 +305,7 @@ blir klara i PR D.
 - [X] T169 [US1] Läsningen och genrereglerna i `src/sortering/` (beror på T167 och T168)
 - [X] T170 [US2] Ägarens genrer och regler i `config/sortering/genrer.json` (beror på T169). De
       kompletteras i T118 efter nästa provkörning i prod
-- [ ] T172 [US2] Ägarens genrer och regler efter den andra provkörningen i prod, i
+- [X] T172 [US2] Ägarens genrer och regler efter den andra provkörningen i prod, i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T170)
 - [ ] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
