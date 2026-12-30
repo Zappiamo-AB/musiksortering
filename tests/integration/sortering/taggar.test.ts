@@ -254,10 +254,11 @@ test("ändelsen med versaler är samma ljudformat", async () => {
   expect(await lasTaggarna("NATT.MP3", ljudfil("mp3", { egen: TAGGARNA }))).toEqual(LASTA);
 });
 
-// Specen räknar M4A och AAC som ett ljudformat (R17, Val i koden).
+// Specen räknar M4A och AAC som ett ljudformat (R17, Val i koden), och AIFF har två ändelser.
 test.each([
   { format: "m4a", andelse: "aac" },
   { format: "aac", andelse: "m4a" },
+  { format: "aiff", andelse: "aif" },
 ] as const)("$format med ändelsen .$andelse går att läsa", async ({ format, andelse }) => {
   const innehall = ljudfil(format, { egen: TAGGARNA });
 
