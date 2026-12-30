@@ -54,6 +54,13 @@ test("en regel kan ge en genre i en undermapp", () => {
   expect(beslutet("Hambo", regel)).toMatchObject(flyttasTill("Övrigt/Polka"));
 });
 
+test("den inre mappens namn matchar inte en genre i en undermapp utan en regel", () => {
+  expect(beslutet("Polka")).toMatchObject({
+    typ: "manuell",
+    skal: { typ: "okand-genre", text: "okänd genre: Polka" },
+  });
+});
+
 test("en genre i listan gäller som förut när det finns regler", () => {
   expect(beslutet("house ")).toMatchObject(flyttasTill("House"));
 });

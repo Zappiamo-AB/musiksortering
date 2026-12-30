@@ -89,12 +89,15 @@ test.each([
   expect(felen).toEqual(felen.map(() => expect.stringContaining(genre) as unknown));
 });
 
-test("en genre i en mapp som också är en genre underkänns", () => {
-  const felen = felenMed("House/Vals");
+test.each(["House/Vals", "house/Vals"])(
+  "genren '%s' underkänns, eftersom den yttre mappen är genren House efter normaliseringen",
+  (genre) => {
+    const felen = felenMed(genre);
 
-  expect(felen).not.toEqual([]);
-  expect(felen).toEqual(felen.map(() => expect.stringContaining("House") as unknown));
-});
+    expect(felen).not.toEqual([]);
+    expect(felen).toEqual(felen.map(() => expect.stringMatching(/house/i) as unknown));
+  },
+);
 
 test("en tom genrelista underkänns", () => {
   expect(medGenrer({ genrer: [], regler: [] })).toEqual(ettFelOm("genrer"));

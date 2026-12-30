@@ -30,13 +30,14 @@ const avsluta = async ({ lasaren, korningen }: Startad) => {
   return korningen;
 };
 
-test("flera filer läses samtidigt, men aldrig fler än 16", async () => {
+test("16 filer läses samtidigt när det finns fler, och aldrig fler än så", async () => {
   const startad = await starta(...MANGA.map((id) => ljudfilen(id)));
+
+  expect(startad.lasaren.paborjade).toEqual(MANGA.slice(0, HOGST_SAMTIDIGT));
 
   const { rader } = await avsluta(startad);
 
-  expect(startad.lasaren.flest).toBeGreaterThan(1);
-  expect(startad.lasaren.flest).toBeLessThanOrEqual(HOGST_SAMTIDIGT);
+  expect(startad.lasaren.flest).toBe(HOGST_SAMTIDIGT);
   expect(rader.map(({ filId }) => filId)).toEqual(MANGA);
 });
 

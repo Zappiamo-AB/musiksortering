@@ -105,6 +105,16 @@ test.each([200_000, 400_000])(
   },
 );
 
+test("en stor MP3 med ID3v2 och ett omslag på några hundra kB läses med högst 2 anrop", async () => {
+  expect(await antalAnrop(300_000)).toBeLessThanOrEqual(2);
+});
+
+test("en stor MP3 med bara ID3v1 ger taggarna", async () => {
+  const innehall = ljudfil("mp3", { id3v1: TAGGARNA, ljudbyte: 8_000_000 });
+
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(LASTA);
+});
+
 // Tolken söker ID3v1 i filens sista byte, och läser minst 512 KiB åt gången.
 const STORLEKARNA = [
   { storleken: "under 512 KiB", ljudbyte: 4_000 },
