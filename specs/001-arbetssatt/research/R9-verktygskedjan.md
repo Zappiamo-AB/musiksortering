@@ -121,6 +121,38 @@ motivering (III). Issue #9.
      skrivrätt där.
    - Projektmallen får samma ändring genom en issue i Zappiamo-AB/projektmall.
 
+10. **Parallella Python-prov och `make check-dok`** (ägarens beslut 2026-12-30, #100: "Ja." till
+    rekommendationerna i dialogen). Förlagan är Zappiamo-AB/dj-piggvar#161.
+    - **Nytt beroende**: `pytest-xdist` 3.9.0 (MIT, publicerad 2026-12-11), låst som pytest med
+      `--with pytest-xdist==3.9.0` i `Makefile` och `ci.yml`. Det drar in `execnet`. Skäl: proven
+      i följd tog 137 s av gränsen på 180 s, och 167 s när datorn hade annan last.
+    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, minst 2, så att parallella
+      sessioner får plats. Variabeln `ARBETARE` i `Makefile` ändrar det. I CI används `-n auto`,
+      eftersom maskinen bara kör det jobbet.
+    - **Nästlade körningar**: ett prov som kör `make check` i en kopia av projektet sätter
+      `ARBETARE=0`, så att kopian inte startar egna arbetare.
+    - **Vitests cache** ligger i projektets egen katalog och inte i `node_modules`, som kopiorna
+      delar genom en symbolisk länk.
+    - **`make check-dok`** är för ändringar som bara rör `specs/`, `docs/` och `CLAUDE.md`. Det
+      kör `kravmatrisgrind` och provet att uppgifts-id:na är unika i alla specar. CI kör
+      fortfarande allt.
+    - Tidsgränserna i punkt 5 är oförändrade.
+    - **TypeScript-testerna ändras inte**: de tar 2,6 s, och nivåerna samtidigt skulle spara 0,5 s.
+    - **Senare, i egna PR:er**: rotmodulerna i `make infrakontroll` samtidigt och en delad cache för
+      providers (efter PR C för #71), och genomgången av proven (steg 2 i #100).
+
+    Mätt 2026-12-30 på ägarens dator (28 kärnor), före ändringen:
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make pythonprov` i följd (2 395 prov) | 137 s |
+    | 14 arbetare | 29 s |
+    | 28 arbetare (`-n auto`) | 35 s |
+    | Två körningar samtidigt, 12 arbetare var | 71 s |
+    | `make infrakontroll`, första gången i en worktree och därefter | 53 s och 11 s |
+    | `make test` (median av tre) | 2,6 s |
+    | CI, steget *Proven för hookarna och skripten* | 109 s |
+
 Underlag, kontrollerat 2026-12-22:
 
 | Vad | Iakttagelse | Källa |
