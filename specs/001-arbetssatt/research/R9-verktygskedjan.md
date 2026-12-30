@@ -264,7 +264,9 @@ motivering (III). Issue #9.
 
     Hela körningen varierar mer med datorns last än med ändringen, så någon kortare tid för den är
     inte visad. Tabellen i `test_uppgifter.py` prövas en gång per rad i stället för två, vilket ger 13 färre
-    prov med samma kontroller. Alla fyra hela körningarna var gröna. Proven hittade inget fel i koden.
+    prov med samma kontroller. Alla fyra hela körningarna var gröna. Proven hittade inget nytt fel i koden.
+    Agentgranskningen påpekade att cron-uttrycket inte klarar en paus som börjar 00:00. Det är
+    känt sedan tidigare och avgörs i #102, så inget prov godkänner det klockslaget.
     Täckningen är 93,1 % (baslinjen 93,0 %), och kravmatrisen är som baslinjen.
 
 Underlag, kontrollerat 2026-12-22:

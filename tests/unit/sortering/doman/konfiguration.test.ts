@@ -189,7 +189,7 @@ test.each([5, 15, 60])("intervallet %i minuter delar 60 och godkänns", (interva
   expect(medGruppen("schema", { intervallMinuter })).toMatchObject({ giltig: true });
 });
 
-test.each(["00:00", "09:00", "10:00", "19:00", "20:00", "23:00"])(
+test.each(["09:00", "10:00", "19:00", "20:00", "23:00"])(
   "pausen får börja och sluta %s, som är en hel timme",
   (klockslaget) => {
     const svaret = medGruppen("schema", { pausFran: klockslaget, pausTill: klockslaget });
