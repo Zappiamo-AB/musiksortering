@@ -1,13 +1,15 @@
-# Jobbet, dess tjänstekonto och API:erna i rotmodulen infra/sortering/ (T139 och T061, R14 punkt 1
-# och R13 punkt 7 i 001-arbetssatt, R15 punkt 2 och 3 och R24 punkt 3 och 4 i 002-sortering).
+# Jobbet, dess tjänstekonto, API:erna, schemat och larmpolicyn i rotmodulen infra/sortering/ (T139,
+# T061, T080 och T081, R14 punkt 1 och R13 punkt 7 i 001-arbetssatt, R15 punkt 1–4, 7 och 9, R19
+# punkt 4 och R24 punkt 3, 4, 11 och 13 i 002-sortering).
 #
 # Körs från repots rot med
 #   tofu -chdir=infra/sortering test -test-directory=../../tests/infra/sortering
 # Providern är mockad, så inget anrop går till GCP. Värdena nedan är påhittade.
 #
 # Att API:erna slås på före kontot prövas i tests/unit/test_infra_tjanstekontot.py, eftersom
-# beroendena inte syns i en körning med mockad provider. Att modulen inte har något schema prövas
-# i tests/unit/test_infra_jobbet.py, eftersom ett prov här bara ser de resurser det nämner.
+# beroendena inte syns i en körning med mockad provider. Att modulen inte har något annat schema, och
+# att cron-uttrycket byggs ur config/sortering/installningar.json, prövas i
+# tests/unit/test_infra_jobbet.py, eftersom ett prov här bara ser de resurser och värden det nämner.
 
 mock_provider "google" {
   mock_resource "google_service_account" {
@@ -15,12 +17,24 @@ mock_provider "google" {
       email = "sortering-jobb@exempel-test.iam.gserviceaccount.com"
     }
   }
+
+  # Bara schemat läser jobbets id, och det finns bara i prod.
+  mock_resource "google_cloud_run_v2_job" {
+    defaults = {
+      id = "projects/exempel-prod/locations/europe-north2/jobs/sortering"
+    }
+  }
 }
 
 variables {
   projekt     = "exempel-test"
+  miljo       = "test"
   delad_enhet = "exempel-enhet"
   container   = "europe-north2-docker.pkg.dev/exempel-test/sortering/sortering@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  larmkanal   = "projects/exempel-test/notificationChannels/1234567890"
+
+  # En likhet i larmets filter: typen eller etiketten på måttet eller resursen, och värdet.
+  filterdel = "(resource|metric)\\.(?:labels?\\.)?([a-z_]+)\\s*=\\s*\"([^\"]*)\""
 }
 
 run "tjanstekontot_heter_sortering_jobb_i_miljons_projekt" {
@@ -198,4 +212,196 @@ run "en_container_utan_digest_underkanns" {
   }
 
   expect_failures = [var.container]
+}
+
+run "en_tom_larmkanal_underkanns" {
+  command = plan
+
+  variables {
+    larmkanal = ""
+  }
+
+  expect_failures = [var.larmkanal]
+}
+
+run "en_okand_miljo_underkanns" {
+  command = plan
+
+  variables {
+    miljo = "annan"
+  }
+
+  expect_failures = [var.miljo]
+}
+
+run "test_har_inget_schema" {
+  assert {
+    condition     = length(google_cloud_scheduler_job.sortering) == 0
+    error_message = "Testmiljön ska inte ha något schema (R15 punkt 1, R24 punkt 13)."
+  }
+}
+
+run "schemat_i_prod_ar_pausat" {
+  variables {
+    projekt = "exempel-prod"
+    miljo   = "prod"
+  }
+
+  assert {
+    condition     = length(google_cloud_scheduler_job.sortering) == 1
+    error_message = "Prod ska ha ett schema (R15 punkt 1, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_cloud_scheduler_job.sortering).paused == true
+    error_message = "Schemat i prod ska vara pausat tills T104 (R15 punkt 9)."
+  }
+}
+
+run "schemat_i_prod_kor_var_10_e_minut_utom_mellan_03_och_07_svensk_tid" {
+  variables {
+    projekt = "exempel-prod"
+    miljo   = "prod"
+  }
+
+  assert {
+    condition     = one(google_cloud_scheduler_job.sortering).schedule == "*/10 0-2,7-23 * * *"
+    error_message = "Cron-uttrycket ska vara */10 0-2,7-23 * * * (R15 punkt 1)."
+  }
+
+  assert {
+    condition     = one(google_cloud_scheduler_job.sortering).time_zone == "Europe/Stockholm"
+    error_message = "Schemat ska ha tidszonen Europe/Stockholm, så att sommartiden följer med (R15 punkt 1)."
+  }
+}
+
+run "schemat_i_prod_startar_jobbet_som_kontot_sortering_schema_utan_omforsok" {
+  variables {
+    projekt = "exempel-prod"
+    miljo   = "prod"
+  }
+
+  assert {
+    condition     = one(google_cloud_scheduler_job.sortering).name == "sortering" && one(google_cloud_scheduler_job.sortering).project == "exempel-prod"
+    error_message = "Schemat ska heta sortering och ligga i prod-projektet (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(google_cloud_scheduler_job.sortering).region == "europe-west1"
+    error_message = "Schemat ska ligga i europe-west1 (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(one(google_cloud_scheduler_job.sortering).http_target).http_method == "POST"
+    error_message = "Schemat ska anropa jobbet med POST (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(one(google_cloud_scheduler_job.sortering).http_target).uri == "https://run.googleapis.com/v2/projects/exempel-prod/locations/europe-north2/jobs/sortering:run"
+    error_message = "Schemat ska anropa :run på jobbet sortering i prod-projektet (R24 punkt 13)."
+  }
+
+  assert {
+    condition     = one(one(one(google_cloud_scheduler_job.sortering).http_target).oauth_token).service_account_email == "sortering-schema@exempel-prod.iam.gserviceaccount.com"
+    error_message = "Schemat ska starta jobbet med oauth_token för kontot sortering-schema (R15 punkt 7, R24 punkt 13)."
+  }
+
+  assert {
+    condition = alltrue([
+      for omforsok in one(google_cloud_scheduler_job.sortering).retry_config : omforsok.retry_count == 0
+    ])
+    error_message = "Schemat ska inte göra några omförsök (R15 punkt 4)."
+  }
+}
+
+run "larmet_i_test_galler_jobbets_misslyckade_korningar" {
+  assert {
+    condition     = length(google_monitoring_alert_policy.korningen.conditions) == 1
+    error_message = "Larmpolicyn ska ha ett villkor (R19 punkt 4)."
+  }
+
+  assert {
+    condition = {
+      for likhet in regexall(var.filterdel, one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).filter) :
+      "${likhet[0]}.${likhet[1]}" => likhet[2]
+      } == {
+      "resource.type"     = "cloud_run_job"
+      "resource.job_name" = "sortering"
+      "metric.type"       = "run.googleapis.com/job/completed_execution_count"
+      "metric.result"     = "failed"
+    }
+    error_message = "Larmet ska gälla måttet completed_execution_count för jobbet sortering, med result lika med failed (R19 punkt 4)."
+  }
+
+  assert {
+    condition = replace(
+      replace(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).filter, "/${var.filterdel}/", ""),
+      "/\\s|AND/", ""
+    ) == ""
+    error_message = "Larmets filter ska bara bestå av likheter förenade med AND, så att provet täcker hela filtret (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).comparison == "COMPARISON_GT" && coalesce(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).threshold_value, 0) == 0
+    error_message = "En enda misslyckad körning ska ge larmet, alltså fler än 0 (FR-024, R19 punkt 4)."
+  }
+}
+
+run "larmet_i_test_summerar_felen_under_tva_intervall_och_vantar_inte" {
+  assert {
+    condition     = one(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).aggregations).alignment_period == "1200s"
+    error_message = "Larmet ska räkna felen under de senaste 20 minuterna, två intervall, 1200s (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = one(one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).aggregations).per_series_aligner == "ALIGN_SUM"
+    error_message = "Larmet ska summera felen i fönstret, ALIGN_SUM (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = one(one(google_monitoring_alert_policy.korningen.conditions).condition_threshold).duration == "0s"
+    error_message = "Ett enda fel ska ge larmet utan väntan, duration 0s (R19 punkt 4)."
+  }
+}
+
+run "larmet_i_test_stangs_efter_30_minuter_och_mejlar_bara_nar_det_oppnas" {
+  assert {
+    condition     = one(google_monitoring_alert_policy.korningen.alert_strategy).auto_close == "1800s"
+    error_message = "Incidenten ska stängas 30 minuter efter det sista felet, auto_close 1800s (R19 punkt 4)."
+  }
+
+  assert {
+    condition     = join(",", coalesce(one(google_monitoring_alert_policy.korningen.alert_strategy).notification_prompts, [])) == "OPENED"
+    error_message = "Mejl ska bara skickas när incidenten öppnas, inte när den stängs (R19 punkt 4)."
+  }
+}
+
+run "larmet_i_test_gar_till_mejlkanalen_i_variabeln_larmkanal" {
+  assert {
+    condition     = google_monitoring_alert_policy.korningen.project == "exempel-test" && google_monitoring_alert_policy.korningen.enabled != false
+    error_message = "Larmpolicyn ska finnas i test-projektet och vara påslagen (R19 punkt 4, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = join(",", google_monitoring_alert_policy.korningen.notification_channels) == "projects/exempel-test/notificationChannels/1234567890"
+    error_message = "Larmet ska gå till mejlkanalen i variabeln larmkanal och bara den (R19 punkt 4, R24 punkt 13)."
+  }
+}
+
+run "larmet_i_prod_gar_till_mejlkanalen_i_variabeln_larmkanal" {
+  variables {
+    projekt   = "exempel-prod"
+    miljo     = "prod"
+    larmkanal = "projects/exempel-prod/notificationChannels/9876543210"
+  }
+
+  assert {
+    condition     = google_monitoring_alert_policy.korningen.project == "exempel-prod" && google_monitoring_alert_policy.korningen.enabled != false
+    error_message = "Larmpolicyn ska finnas i prod-projektet och vara påslagen (R19 punkt 4, R24 punkt 13)."
+  }
+
+  assert {
+    condition     = join(",", google_monitoring_alert_policy.korningen.notification_channels) == "projects/exempel-prod/notificationChannels/9876543210"
+    error_message = "Larmet ska gå till mejlkanalen i variabeln larmkanal och bara den (R19 punkt 4, R24 punkt 13)."
+  }
 }

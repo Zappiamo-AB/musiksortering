@@ -12,6 +12,27 @@ variable "projekt" {
   }
 }
 
+variable "miljo" {
+  description = "Miljön, test eller prod. Schemat finns bara i prod (R24 punkt 11 och 13)."
+  type        = string
+
+  validation {
+    condition     = contains(["test", "prod"], var.miljo)
+    error_message = "miljo ska vara test eller prod."
+  }
+}
+
+variable "larmkanal" {
+  description = "Mejlkanalens fullständiga namn i Cloud Monitoring (R24 punkt 11 och 13)."
+  type        = string
+  sensitive   = true
+
+  validation {
+    condition     = var.larmkanal != ""
+    error_message = "larmkanal är tom. Saknas miljöhemligheten LARMKANAL?"
+  }
+}
+
 variable "delad_enhet" {
   description = "Id för miljöns delade enhet i Drive."
   type        = string

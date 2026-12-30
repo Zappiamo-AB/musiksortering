@@ -5,3 +5,5 @@ miljo              = "test"
 organisationens_id = "111111"
 repots_id          = "222222"
 state_bucket       = "exempel-test-tfstate"
+# Bara i test: samma gruppadress som i infra/fakturering/.
+larmadress         = "larm@example.com"

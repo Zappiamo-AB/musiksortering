@@ -21,8 +21,12 @@ SC-003 i [spec.md](../spec.md). R10 punkt 6 och 7 bestämmer innehåll, lagrings
 4. **Larmet** (FR-024) är en larmpolicy i Cloud Monitoring på måttet
    `run.googleapis.com/job/completed_execution_count` för jobbet, med etiketten `result`
    lika med `failed`, till den mejlkanal som budgetlarmet redan använder (R13 punkt 5,
-   provad utifrån 2026-12-26). En incident hålls öppen tills en körning lyckas, så ett avbrott
-   i Drive ger ett mejl och inte ett per körning. En körning räknas som misslyckad när jobbet
+   provad utifrån 2026-12-26). Ett avbrott i Drive ger ett mejl och inte ett per körning:
+   villkoret räknar felen under de senaste 20 minuterna (två intervall), så incidenten är öppen så
+   länge körningarna misslyckas. Den stängs tidigast 30 minuter efter det sista felet
+   (`auto_close`, det lägsta värdet), och först därefter ger ett nytt fel ett nytt mejl. Inget mejl
+   skickas när den stängs. Rättat 2026-12-30: här stod att en lyckad körning stänger incidenten, men
+   villkoret ser bara misslyckade körningar. En körning räknas som misslyckad när jobbet
    avslutas med en felkod (R16 punkt 6), också när kontrollen av pågående körningar inte går
    att göra (R15 punkt 4).
    Larmet finns i både test och prod, och testmiljöns behålls efter provet i T102 (ägarens beslut
@@ -65,3 +69,10 @@ när minnet tar slut.
 `failed`. En körning som avslutades med kod 1 syntes som `failed` i måttet inom ungefär två minuter.
 Måttet hör till resurstypen `cloud_run_job`, med etiketterna `job_name`, `location` och
 `project_id`. Larmpolicyn filtrerar på `result="failed"`.
+
+**Kontrollerat 2026-12-30** (T101): utan `auto_close` stängs en incident utan nya värden efter 7
+dagar, och det lägsta värdet är 30 minuter. Under tiden öppnas ingen ny incident för samma tidsserie.
+`evaluation_missing_data` används inte när `duration` är 0. Måttet samplas var 60:e sekund, och larmet
+kan dröja ytterligare drygt 5 minuter (docs.cloud.google.com/monitoring/alerts/concepts-indepth och
+`incidents-events`, docs.cloud.google.com/monitoring/api/metrics_gcp_p_z). Mejlet och stängningen
+prövas i T102.

@@ -11,7 +11,9 @@
     "Rock",
     "Bugg",
     "Övriga genrer/Punk",
-    "Övriga genrer/R&B"
+    "Övriga genrer/R&B",
+    "Övriga genrer/Breakbeat",
+    "Övriga genrer/Latin"
   ],
   "regler": [
     { "tagg": "1 HOUSE ELECTRO", "genre": "House" },
@@ -23,11 +25,15 @@
     { "tagg": "2 RADIO 80s", "genre": "Pop" },
     { "tagg": "2 RADIO ALTERNATIVE", "genre": "Pop" },
     { "tagg": "2 DANCE POP", "genre": "Pop" },
+    { "tagg": "Alternative", "genre": "Pop" },
+    { "tagg": "Electronic", "genre": "EDM" },
     { "tagg": "2 DANCE", "genre": "Dance" },
+    { "tagg": "2 DANCE ELECTRONIC DISCO", "genre": "Dance" },
     { "tagg": "2 DANCE EURO DISCO", "genre": "Disco" },
     { "tagg": "2 RADIO DISCO", "genre": "Disco" },
     { "tagg": "2 RADIO HIP HOP", "genre": "Hip-hop" },
     { "tagg": "2 DANCE HIP HOP", "genre": "Hip-hop" },
+    { "tagg": "2 DANCE REMIX HIP HOP", "genre": "Hip-hop" },
     { "tagg": "Hip Hop", "genre": "Hip-hop" },
     { "tagg": "2 DANCE TECHNO", "genre": "Techno" },
     { "tagg": "2 RADIO ROCK", "genre": "Rock" },
@@ -37,6 +43,11 @@
     { "tagg": "2 RADIO PUNK", "genre": "Övriga genrer/Punk" },
     { "tagg": "Punk", "genre": "Övriga genrer/Punk" },
     { "tagg": "2 RADIO R&B", "genre": "Övriga genrer/R&B" },
-    { "tagg": "R&B", "genre": "Övriga genrer/R&B" }
+    { "tagg": "R&B", "genre": "Övriga genrer/R&B" },
+    { "tagg": "R&B/Soul", "genre": "Övriga genrer/R&B" },
+    { "tagg": "2 DANCE BREAK BEAT", "genre": "Övriga genrer/Breakbeat" },
+    { "tagg": "2 DANCE BIG BEAT", "genre": "Övriga genrer/Breakbeat" },
+    { "tagg": "2 RADIO LATIN", "genre": "Övriga genrer/Latin" },
+    { "tagg": "3 DANCE LATIN", "genre": "Övriga genrer/Latin" }
   ]
 }
