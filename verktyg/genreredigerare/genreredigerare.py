@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -88,17 +89,25 @@ def las_text(ljud, id3: str, mp4: str, vorbis: str) -> str:
     return ", ".join(str(varde) for varde in varden)
 
 
-def ovriga_taggar(ljud) -> object:
-    """Allt utom genren, också cue points (GEOB i ID3, egna fält i M4A och FLAC) och bilder."""
+KODNINGEN = re.compile(r"encoding=<Encoding\.\w+: \d+>, ")
+
+
+def ovriga_taggar(ljud) -> Counter[tuple[str, str]]:
+    """Fälten utom genren, med namn och värde. Också cue points (GEOB i ID3) och bilder.
+
+    Textens kodning räknas inte: ID3v2.3 med UTF-8 skrivs om till UTF-16 med samma text.
+    """
     if ljud.tags is None:
-        return []
+        return Counter()
     if isinstance(ljud.tags, ID3):
-        ramar = sorted((n, repr(r)) for n, r in ljud.tags.items() if n != "TCON")
-        return [del_ for del_ in (ramar, sorted(ljud.tags.unknown_frames)) if del_]
+        falten = [(n, KODNINGEN.sub("", repr(r))) for n, r in ljud.tags.items() if n != "TCON"]
+        langd = 3 if ljud.tags.version < (2, 3, 0) else 4
+        okanda = [(r[:langd].decode("latin-1"), repr(r)) for r in ljud.tags.unknown_frames]
+        return Counter(falten + okanda)
     genren = "\xa9gen" if isinstance(ljud, MP4) else "genre"
-    falt = sorted((n.lower(), repr(v)) for n, v in dict(ljud.tags).items() if n.lower() != genren)
-    bilder = [bild.data for bild in getattr(ljud, "pictures", [])]
-    return [del_ for del_ in (falt, bilder) if del_]
+    falten = [(n, repr(v)) for n, v in dict(ljud.tags).items() if n.lower() != genren]
+    bilder = [("bild", repr(bild.data)) for bild in getattr(ljud, "pictures", [])]
+    return Counter(falten + bilder)
 
 
 def satt_genre(fil: Path, varden: list[str]) -> None:
@@ -143,8 +152,11 @@ def andra_genre(fil: Path, varden: list[str]) -> list[str]:
         efter = oppna(kopia)
         if las_genre(efter) != varden:
             raise Taggfel("genren blev inte rätt i kopian, filen är orörd")
-        if ovriga_taggar(fore) != ovriga_taggar(efter):
-            raise Taggfel("andra taggar skulle ha ändrats, filen är orörd")
+        taggar_fore, taggar_efter = ovriga_taggar(fore), ovriga_taggar(efter)
+        if taggar_fore != taggar_efter:
+            skillnaden = (taggar_fore - taggar_efter) + (taggar_efter - taggar_fore)
+            falten = ", ".join(sorted({namn for namn, _ in skillnaden}))
+            raise Taggfel(f"andra taggar skulle ha ändrats ({falten}), filen är orörd")
         if abs(fore.info.length - efter.info.length) > 0.01:
             raise Taggfel("ljudets längd skulle ha ändrats, filen är orörd")
         nu = fil.stat()

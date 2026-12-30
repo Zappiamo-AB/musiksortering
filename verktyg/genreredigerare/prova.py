@@ -54,6 +54,19 @@ try: g.andra_genre(f,["X"]); raise SystemExit("FEL: släpptes igenom")
 except g.Taggfel as e: print("ok nekad:",e)
 assert f.read_bytes()==b; g.satt_genre=riktig
 
+# ID3v2.3 med UTF-8 (otillåtet men vanligt) får ändras, och ett okänt fält i ID3v2.2 får inte tappas
+def ramen(namn,text,v):
+    b=text; return namn.encode()+(len(b).to_bytes(3,"big") if v==2 else len(b).to_bytes(4,"big")+b"\0\0")+b
+def raa(v,*ramar):
+    b=b"".join(ramar)+b"\0"*100
+    return b"ID3"+bytes([v,0,0,0,0,len(b)>>7,len(b)&127])+b
+rent=(m/"tom.mp3").read_bytes(); u=d/"utf8.mp3"; u.write_bytes(raa(3,ramen("TIT2","\x03Är".encode(),3))+rent)
+g.andra_genre(u,["X"]); assert str(g.oppna(u).tags["TIT2"])=="Är"; print("ok utf8 i v2.3")
+o=d/"okand.mp3"; o.write_bytes(raa(2,ramen("TT2",b"\0Slut",2),ramen("XYZ",b"\0hej",2))+rent); b=o.read_bytes()
+try: g.andra_genre(o,["X"]); raise SystemExit("FEL: tappade fältet")
+except g.Taggfel as e: assert "(XYZ)" in str(e),e; print("ok nekad:",e)
+assert o.read_bytes()==b
+
 async def appen():
     app=g.Genreredigerare(m)
     async def vanta(p):
