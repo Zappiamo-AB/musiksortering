@@ -140,7 +140,7 @@ motivering (III). Issue #9.
       fortfarande allt.
     - Tidsgränserna i punkt 5 är oförändrade.
     - **TypeScript-testerna ändras inte**: de tar 2,6 s, och nivåerna samtidigt skulle spara 0,5 s.
-    - **Senare, i en egen PR**: genomgången av proven (steg 2 i #100). Rotmodulerna i
+    - **Senare**: genomgången av proven (steg 2 i #100) är punkt 12. Rotmodulerna i
       `make infrakontroll` samtidigt och den delade cachen för providers är punkt 11.
 
     Mätt 2026-12-30 på ägarens dator (28 kärnor), före ändringen:
@@ -238,6 +238,18 @@ motivering (III). Issue #9.
     **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
     inloggningarna, en egen klon med worktree): 2 416 prov går igenom, och de 93 som startar nono
     hoppas över. Utanför sandlådan körs alla. En riktig autonom session är inte startad.
+12. **Genomgången av proven** (ägarens beslut 2026-12-30, #100: hela listan godkänd). Inget nytt
+    beroende, och ingen produktionskod ändras.
+    - **Svaga prov stärks**: ett prov är svagt när det är grönt trots ett avsiktligt fel i det som
+      det ska pröva. Det gäller proven för skydden, taggarna, konfigurationen, OpenTofus version
+      och arkitekturkontrollen. Varje stärkt eller sammanslaget prov provas mot ett avsiktligt fel
+      i en kopia och ska falla.
+    - **Tid och formuleringar**: ett prov väntar på en händelse i stället för en kort tid, och
+      stegen i ett arbetsflöde läses som YAML i stället för som textbitar.
+    - **Dyra prov**: prov som kan dela en kopia eller en sandlåda gör det, och kopieringen av
+      projektet finns på ett ställe i `tests/hjalp/`. Inga fall försvinner.
+    - **Väntan före omförsök i Drive** stod på listan, men proven från #105 fångar redan felet.
+    - Hittar ett starkare prov ett fel i koden avgör ägaren innan det rättas.
 
 Underlag, kontrollerat 2026-12-22:
 

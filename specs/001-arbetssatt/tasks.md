@@ -482,11 +482,12 @@ inga id, och #17 stängs med den här PR:en (R23).
 
 **Mål**: hookarnas Python-prov körs parallellt lokalt och i CI, och en ändring som bara rör
 dokument har ett eget, snabbt mål (R9 punkt 10). Infrastrukturens rotmoduler kontrolleras
-samtidigt, och `make check` blir grön i agentens sandlåda (R9 punkt 11).
+samtidigt, och `make check` blir grön i agentens sandlåda (R9 punkt 11). Svaga prov stärks och
+dyra prov delar kopior (R9 punkt 12).
 
 **Klart när**: `make check` är grön flera gånger i rad, också under last, lika många prov körs
 som förut, täckningen och kravmatrisen är inte sämre än baslinjen, och tiderna efter ändringen
-står i R9 punkt 10 och 11.
+står i R9 punkt 10, 11 och 12. Varje stärkt eller sammanslaget prov faller vid ett avsiktligt fel.
 
 - [X] T173 Beslutet i R9 punkt 10 och uppgifterna, raden om `make check-dok` i `CLAUDE.md`, och
       tiderna efter ändringen med provet i agentens sandlåda (huvudagenten) (#100)
@@ -522,3 +523,20 @@ står i R9 punkt 10 och 11.
       `agent/start.sh` (R9 punkt 11) (#104)
 - [X] T183 `make check` provad i agentens sandlåda, och tiderna efter ändringen i R9 punkt 11
       (huvudagenten) (#100, #104)
+- [ ] T185 Beslutet i R9 punkt 12, uppgifterna, och tiden för Python-proven före och efter
+      (huvudagenten) (#100)
+- [ ] T186 Starkare prov för skydden i `tests/unit/test_agarens_godkannande.py`,
+      `test_konflikter.py`, `test_agentskydd.py` och `test_subagentskydd.py`: varje villkor och
+      varje kommando i reglerna har ett prov som faller när det tas bort, och anropen till GitHub
+      prövas med ett påhittat `gh` (R9 punkt 12) (#100)
+- [ ] T187 Starkare prov för taggarna och konfigurationen i `tests/integration/sortering/` och
+      `tests/unit/sortering/`: ID3v2.2, genren `gnre` och `.aac` i en MP4-behållare, och i
+      konfigurationen timmarna 10–23 och värdet 0 (R9 punkt 12) (#100)
+- [ ] T188 `test_tofuversion.py` läser `versions.tf` i varje rotmodul, `test_arkitekturkontroll.py`
+      kontrollerar vilken regel som bröts, `test_agentstopp.py` väntar på händelsen i stället för
+      en kort tid, och `test_matt_i_ci.py` läser stegen som YAML (R9 punkt 12) (#100)
+- [ ] T189 En gemensam hjälpfunktion i `tests/hjalp/` för kopian av projektet, en delad kopia i
+      `test_containertaggen.py`, och ett prov i stället för två för samma tabell i
+      `test_uppgifter.py`, med alla fall kvar (beror på T188) (R9 punkt 12) (#100)
+- [ ] T190 Samma försök i färre sandlådor i `test_overkataloger_i_sandladan.py`, med alla fall kvar
+      (R9 punkt 12) (#100)
