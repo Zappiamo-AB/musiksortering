@@ -214,6 +214,7 @@ test("av två filer med samma taggar får den som skapades först platsen, ocks�
   );
   expect(drive.ogonblicksbild()).toEqual(efterForsta);
   expect(omkorningen.revisionsrader).toEqual([]);
+  await sparaBevis("samma_taggar_och_omkorning", beviset(forsta, omkorningen));
 });
 
 test("en fil i en undermapp till Osorterat sorteras, och undermappen ligger kvar", async () => {
@@ -223,11 +224,12 @@ test("en fil i en undermapp till Osorterat sorteras, och undermappen ligger kvar
     mappId("Osorterat"),
   );
 
-  const { slutkod, revisionsrader } = await korMotMinnet(drive);
+  const korningen = await korMotMinnet(drive);
 
-  expect(slutkod).toBe(0);
+  expect(korningen.slutkod).toBe(0);
   expect(sokvagarna(drive)).toEqual([PLATSEN]);
   expect(drive.mapparna()).toContain("Osorterat/Skivor");
-  expect(revisionsrader).toHaveLength(2);
-  expect(revisionsrader[0]).toMatchObject({ mappFore: "Osorterat/Skivor" });
+  expect(korningen.revisionsrader).toHaveLength(2);
+  expect(korningen.revisionsrader[0]).toMatchObject({ mappFore: "Osorterat/Skivor" });
+  await sparaBevis("undermapp_till_osorterat", beviset(korningen));
 });
