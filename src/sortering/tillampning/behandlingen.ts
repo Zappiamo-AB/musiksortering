@@ -112,7 +112,14 @@ const behandlaFilerna = async (
     tidenSlut: start.getTime() + installningar.tidsbudgetMinuter * MS_PER_MINUT,
   });
   for await (const { fil, taggar, nu } of lasningen) {
-    const beslutet = besluta({ fil, taggar, index, konfiguration, nu });
+    const beslutet = besluta({
+      fil,
+      undermappar: fil.undermappar,
+      taggar,
+      index,
+      konfiguration,
+      nu,
+    });
     const beslut = await genomfor({ fil, taggar, beslut: beslutet });
     index = uppdateraIndex(index, fil.id, beslut);
     framsteg.avgjorda.push({ fil, taggar, beslut });

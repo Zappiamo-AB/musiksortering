@@ -341,6 +341,9 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T197 [US1] Röda tester för sökvägens längd i `tests/unit/sortering/doman/` och ett prov genom ingången
       i `tests/e2e/`: gränsen 140, utan artist, kortad titel, ingen titel ryms och en krock (FR-008b, #116)
 - [X] T198 [US1] Sökvägens längd i `src/sortering/doman/` (FR-008b, R17 punkt 7, #116) (beror på T197)
+- [ ] T199 [US2] Röda tester för genremapparna i Osorterat: us2_s6 och us2_s7 i `tests/e2e/`, och reglerna i
+      FR-013a och tabellen i *Clarifications* i `tests/unit/sortering/doman/` (FR-013a, R17 punkt 6, #117)
+- [ ] T200 [US2] Genremapparna i `src/sortering/` (FR-013a, R17 punkt 6, #117) (beror på T199)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
@@ -463,7 +466,7 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
       `research/R14-extern-kalla-for-taggar.md` (FR-017) (huvudagenten)
 - [ ] T130 [US3] Biblioteket för att skriva taggar valt och motiverat som nytt beroende
       (constitution III, R21 punkt 4) (huvudagenten)
-- [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md:105-133`, FR-017–FR-021
+- [ ] T131 [US3] US3:s uppgifter skrivna i den här fasen ur `spec.md`, *User Story 3*, FR-017–FR-021
       och `quickstart.md` avsnitt 4, med kontexten `taggning` (`docs/doman/kontextkarta.md`), och
       `/speckit-analyze` körd (huvudagenten)
 - [ ] T132 [US3] `docs/information-till-djs.md` uppdaterad innan US3 driftsätts (FR-017)

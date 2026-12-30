@@ -1,7 +1,7 @@
 // Beslutet för en fil i Osorterat. Kontrollerna görs i ordningen i
 // specs/002-sortering/data-model.md, avsnittet Beslut.
 import { andelsenUr } from "./filnamn.ts";
-import { genrenFor } from "./genre.ts";
+import { genremappensGenre, genrenFor, type Genre } from "./genre.ts";
 import type { Genrelista, Installningar, Konfiguration } from "./konfiguration.ts";
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
@@ -22,6 +22,8 @@ export type Beslut =
 
 export interface Underlag {
   readonly fil: Musikfil;
+  /** Mapparnas namn i Drive från Osorterat ner till filen, den yttersta först. */
+  readonly undermappar: readonly string[];
   /** Null när taggarna inte gick att läsa, eller när formatet inte stämmer med ändelsen. */
   readonly taggar: Taggar | null;
   readonly index: Index;
@@ -68,42 +70,54 @@ export const behoverTaggar = (fil: Musikfil, installningar: Installningar, nu: D
   avgorUtanTaggar(fil, installningar, nu) === null;
 
 interface FullstandigaTaggar {
-  readonly genretagg: string;
+  /** Genremappens genre, eller genretaggen när filen inte ligger i en genremapp (FR-013a). */
+  readonly genrekalla: Genre | string;
   readonly artister: readonly string[];
   readonly titel: string;
 }
 
-/** Taggarna när alla tre finns, annars skälet för den första som saknas. */
-const fullstandiga = ({ genrer, artister, titel }: Taggar): FullstandigaTaggar | Skal => {
-  const [genretagg] = genrer;
-  if (genretagg === undefined) {
+/** Det som platsen byggs av när inget saknas, annars skälet för det första som saknas. */
+const fullstandiga = (
+  { genrer, artister, titel }: Taggar,
+  genremappen: Genre | null,
+): FullstandigaTaggar | Skal => {
+  const genrekalla = genremappen ?? genrer[0];
+  if (genrekalla === undefined) {
     return saknas("genre");
   }
   if (artistmappenFor(artister) === "") {
     return saknas("artist");
   }
-  return titel === null ? saknas("titel") : { genretagg, artister, titel };
+  return titel === null ? saknas("titel") : { genrekalla, artister, titel };
 };
 
-/** Platsen som taggarna ger, eller skälet till att det inte finns någon. */
+/** Genremappens genre som den är, annars genren för genretaggen eller skälet när den är okänd. */
+const genrenUr = (genrekalla: Genre | string, genrelista: Genrelista): Genre | Skal =>
+  typeof genrekalla === "string"
+    ? (genrenFor(genrekalla, genrelista) ?? okandGenre(genrekalla))
+    : genrekalla;
+
+/** Platsen som genremappen och taggarna ger, eller skälet till att det inte finns någon. */
 const platsenUr = (
   taggar: Taggar,
-  andelse: string,
-  genrelista: Genrelista,
+  { fil, undermappar, konfiguration }: Pick<Underlag, "fil" | "undermappar" | "konfiguration">,
 ): Sorteringsplats | Skal => {
-  const taggarna = fullstandiga(taggar);
+  const { genrelista } = konfiguration;
+  const taggarna = fullstandiga(taggar, genremappensGenre(undermappar, genrelista.genrer));
   if ("typ" in taggarna) {
     return taggarna;
   }
-  const { genretagg, artister, titel } = taggarna;
-  const genre = genrenFor(genretagg, genrelista);
-  if (genre === null) {
-    return okandGenre(genretagg);
+  const { genrekalla, artister, titel } = taggarna;
+  const genre = genrenUr(genrekalla, genrelista);
+  if ("typ" in genre) {
+    return genre;
   }
+  const andelse = andelsenUr(fil.namn);
   return skapaSorteringsplats(genre, { artister, titel, andelse }) ?? saknas("titel");
 };
 
-export const besluta = ({ fil, taggar, index, konfiguration, nu }: Underlag): Beslut => {
+export const besluta = (underlag: Underlag): Beslut => {
+  const { fil, taggar, index, konfiguration, nu } = underlag;
   const manuell = (skal: Skal): Beslut => ({
     typ: "manuell",
     skal,
@@ -117,7 +131,7 @@ export const besluta = ({ fil, taggar, index, konfiguration, nu }: Underlag): Be
   if (taggar === null) {
     return manuell(OTOLKBAR);
   }
-  const plats = platsenUr(taggar, andelsenUr(fil.namn), konfiguration.genrelista);
+  const plats = platsenUr(taggar, underlag);
   if ("typ" in plats) {
     return manuell(plats);
   }

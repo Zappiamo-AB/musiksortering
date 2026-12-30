@@ -41,6 +41,7 @@ test("us1_s12: en fil som läggs klockan 03:30 sorteras av körningen 07:00, som
 
   const beslut = besluta({
     fil: enFil({ skapad: lagd, andrad: lagd }),
+    undermappar: [],
     taggar: taggarna(),
     index: skapaIndex({ platser: [], manuell: [], dubbletter: [] }),
     konfiguration: { genrelista: GENRER, installningar: lasInstallningar() },

@@ -14,6 +14,7 @@ const NU_DISCO: Mappningsregel = { tagg: "Nu Disco", genre: "Disco" };
 const beslutet = (genretagg: string, regel = NU_DISCO) =>
   besluta({
     fil: enFil(),
+    undermappar: [],
     taggar: taggarna({ genrer: [genretagg] }),
     index: skapaIndex({ platser: [], manuell: [], dubbletter: [] }),
     konfiguration: {
