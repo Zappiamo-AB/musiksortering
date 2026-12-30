@@ -16,7 +16,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Genrelista | `Genrelista` | Genrerna som får finnas i Sorterat, i `config/sortering/genrer.json`. En genre är en mapp, eller en mapp och en undermapp med `/` emellan, som `Övriga genrer/Punk` |
 | Mappningsregel | `Mappningsregel` | Data som översätter en genretagg eller en artist till en mapp |
 | Huvudartist | `Huvudartist` | Artisten före "feat." eller "ft." i taggens första artistvärde. Ger artistmappen |
-| Sorteringsplats | `Sorteringsplats` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` under Sorterat |
+| Sorteringsplats | `Sorteringsplats` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` under Sorterat. Är sökvägen från och med `Sorterat/` längre än 140 tecken utelämnas artisten ur filnamnet, och räcker inte det kortas titeln (FR-008b) |
 | Beslut | `Beslut` | Vad tjänsten gör med en fil: flytta, manuell hantering, dubblett, vänta, packa upp |
 | Skäl | `Skal` | Varför en fil gick till Manuell hantering eller Dubbletter |
 | Krock | `krock` | Sorteringsplatsen är upptagen av en fil med annat innehåll |

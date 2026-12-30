@@ -34,7 +34,7 @@ Skälens typer och texter (texterna i specen är ordagranna):
 | Typ | Text |
 |-----|------|
 | `inte-ljud` | `inte ett ljudformat` |
-| `saknas` | `genre saknades`, `artist saknades`, `titel saknades` (första som saknas) |
+| `saknas` | `genre saknades`, `artist saknades`, `titel saknades` (första som saknas). `titel saknades` används också när ingen titel ryms i sökvägen (FR-008b) |
 | `okand-genre` | `okänd genre: <genretaggen>` |
 | `krock` | `krock med <sökväg i Sorterat>` |
 | `otolkbar` | `går inte att tolka` |

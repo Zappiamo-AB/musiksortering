@@ -12,6 +12,9 @@ const KODAREN = new TextEncoder();
 /** Längden i byte i UTF-8. */
 export const langden = (text: string): number => KODAREN.encode(text).length;
 
+/** Antalet tecken, räknat som JavaScripts `length` (FR-008b). */
+export const antalTecken = (text: string): number => text.length;
+
 /** Texten i NFC, med `_` i stället för varje otillåtet tecken. */
 export const utanOtillatnaTecken = (text: string): string =>
   text.normalize("NFC").replace(OTILLATNA_TECKEN, "_");
@@ -20,13 +23,13 @@ export const utanOtillatnaTecken = (text: string): string =>
 export const tillatetNamn = (text: string): string =>
   utanOtillatnaTecken(text).trim().replace(/^[.-]/u, "_").replace(/\.$/u, "_");
 
-/** Så många hela tecken från början som ryms i gränsen. */
-export const kortad = (text: string, grans: number): string => {
+/** Så många hela tecken från början som ryms i gränsen, som räknas i byte om inget annat mått anges. */
+export const kortad = (text: string, grans: number, mattet = langden): string => {
   let kvar = "";
-  let byte = 0;
+  let summan = 0;
   for (const { segment } of TECKNEN.segment(text)) {
-    byte += langden(segment);
-    if (byte > grans) {
+    summan += mattet(segment);
+    if (summan > grans) {
       break;
     }
     kvar += segment;

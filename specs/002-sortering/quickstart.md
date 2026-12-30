@@ -66,10 +66,12 @@ Kommandona står i [contracts/jobbet.md](./contracts/jobbet.md), avsnittet *Komm
    revisionsraderna:
 
    ```fish
-   gcloud logging read 'resource.labels.job_name="sortering" AND jsonPayload.logg="revision" AND NOT jsonPayload.status="klar"' --project=$GCP_PROJEKT --freshness=1h --order=asc --format='table(jsonPayload.korning,jsonPayload.prov,jsonPayload.namnFore,jsonPayload.mappEfter,jsonPayload.namnEfter)'
+   gcloud logging read 'resource.labels.job_name="sortering" AND jsonPayload.logg="revision" AND jsonPayload.korning="<körningens namn>"' --project=$GCP_PROJEKT --order=asc --format='table(jsonPayload.prov,jsonPayload.namnFore,jsonPayload.mappEfter,jsonPayload.namnEfter)'
    ```
 
-   `make sammanstallning MILJO=prod` visar bara antalen och filerna till `Manuell hantering`.
+   Körningens namn, till exempel `sortering-abc12`, skrivs ut av kommandot som startade den. Filtrera
+   alltid på det: `--freshness` gäller inte tillsammans med `--order=asc`, och då kommer också äldre
+   provkörningar med. `make sammanstallning MILJO=prod` visar bara antalen och filerna till `Manuell hantering`.
 3. Körningen med `--hogst=20`. Ägaren tittar på låtarna i Sorterat och i Rekordbox eller Serato.
 4. Fler omgångar, minst 2 minuter efter att den förra är klar (R16), eller starten (T104).
 
