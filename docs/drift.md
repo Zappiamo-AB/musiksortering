@@ -26,9 +26,9 @@ Skriv aldrig hemligheter här.
       prod (2026-12-29, R24 punkt 1, 2, 7 och 10 i spec 002, #70)
 - [x] Jobbet `sortering` driftsatt av CI i test och prod, utan schema, och kört med slutkod 0 i
       båda (2026-12-29, R24 punkt 3, 8 och 9 i spec 002, #70)
-- [ ] Rollerna, API:erna, testmiljöns mejlkanal, schemats konto, revisionsbucketen och sinken i
-      `infra/ci/`, körda av ägaren i test och sedan prod före mergen av PR C (R24 punkt 11 och 13 i
-      spec 002, #71)
+- [x] Rollerna, API:erna, testmiljöns mejlkanal, schemats konto, revisionsbucketen och sinken i
+      `infra/ci/`, körda av ägaren i test och sedan prod före mergen av PR C (2026-12-30, R24 punkt 11
+      och 13 i spec 002, #71)
 
 Identiteten för CI ändras bara av ägaren, lokalt, i `infra/ci/` (R15 punkt 2). Värdena står i
 de lokala filerna `<miljö>.tfvars` och `<miljö>.backend.hcl`, som skapas ur exempelfilerna och
@@ -67,8 +67,8 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
       jobbet läser (2026-12-29, R23 punkt 5 i spec 001 och R24 punkt 4 i spec 002, #17 och #70)
 - [x] Miljöhemligheten `DELAD_ENHET` i `prod`, id för den delade enheten *Musiksortering*, som
       jobbet läser (2026-12-29, R24 punkt 4 och 10 i spec 002, #70)
-- [ ] Miljöhemligheten `LARMKANAL` i `test` och `prod`, mejlkanalens fullständiga namn, före mergen
-      av PR C (R24 punkt 11 och 13 i spec 002, #71). Kommandona står i avsnitt 4
+- [x] Miljöhemligheten `LARMKANAL` i `test` och `prod`, mejlkanalens fullständiga namn, före mergen
+      av PR C (2026-12-30, R24 punkt 11 och 13 i spec 002, #71). Kommandona står i avsnitt 4
 - [x] Den nya loggen från `driftsatt.yml` kontrollerad, och därefter de fyra variablerna och
       loggarna från körningarna före #85 borttagna (2026-12-29, R15 punkt 6, #85)
 - [x] Provet av det förbjudna för CI-driftsättningen: en annan gren än `main` nekas av villkoret i
@@ -194,3 +194,5 @@ i spec 002). Pausen hindrar bara de schemalagda körningarna:
 | 2026-12-30 | Den första provkörningen i prod | ägaren | `gcloud run jobs execute sortering --args=--prov --wait`, 8 minuter och 9 sekunder, utfall `klar`. 104 av 721 filer hanns med, och 102 av dem hade en okänd genre. Ägaren läste sammanställningen och delade bara antalen per skäl. Claude Code läste bara körningens tider och status. Inget ändrades i Drive (US4 s1, #71) |
 | 2026-12-30 | Mätningen av farten mot Drive i testmiljön | Claude Code, efter ägarens ja | Jobbet i test kördes en gång med ett skript i `NODE_OPTIONS` som bara gällde den körningen. Skriptet laddade upp en påhittad fil på 8 MB, läste byteintervall ur den och lade den i papperskorgen. Ett anrop tog ungefär 1 sekund för 64 KiB, 512 KiB och 2 MiB. 48 anrop tog 12,1 sekunder med 4 samtidigt, 6,1 med 8 och 3,1 med 16, utan fel. Efteråt fanns `NODE_OPTIONS` inte i jobbets definition (R15 punkt 3, T167, #71) |
 | 2026-12-30 | Den andra provkörningen i prod | ägaren | Efter mergen av #99 (2764a6d), sedan det hade kontrollerats att jobbet i test och prod kör versionen med taggen `aktuell`. `--prov`, 146 sekunder, utfall `klar`. 721 filer: 680 flyttas och 41 går till `Manuell hantering` (31 okänd genre, 5 krockar, 4 utan genre och 1 utan artist). 0 väntar och 0 är kvar. Ägaren delade bara antalen. Inget ändrades i Drive (US4 s1, #71) |
+| 2026-12-30 | Rollerna, API:erna, mejlkanalen, schemats konto och revisionsloggen i test och prod | ägaren, Claude Code | Ägaren körde `tofu plan` och `tofu apply` för `infra/ci/` från grenen för #101, först i test (4 nya resurser) och sedan i prod (9 nya), utan ändringar eller borttagningar. Före det krävdes en ny inloggning med `gcloud auth application-default login`. Claude Code läste efteråt, utan att visa id:n: CI har exakt de beslutade rollerna i båda miljöerna, `sortering-jobb` har `run.viewer` på jobbet, `sortering-schema` har bara `run.invoker` på jobbet och ingen roll på projektet, bucketen `revision` sparar i 396 dagar och är inte låst, sinken är påslagen, och inget schema finns än (T100, R24 punkt 11 och 13, #71) |
+| 2026-12-30 | Miljöhemligheten `LARMKANAL` i `test` och `prod` | ägaren | Satt med `gh secret set --env`, utan att visa värdena: i test ur `tofu output` för `infra/ci/` och i prod ur tillståndet för `infra/fakturering/`. Kontrollerat med `gh secret list --env` att namnet finns i båda. Värdena prövas av driftsättningen efter mergen av #101 (T101, R24 punkt 13, #71) |
