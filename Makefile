@@ -151,12 +151,14 @@ pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -n $(ARBETARE) -q -p no:cacheprovider tests/unit
 
 # Formateringen först, så att en felformaterad fil fäller målet innan något initieras (R13 punkt 7).
+# `exec` byter ut skalet mot skriptet. Annars dör skalet av SIGTERM, och make avslutas innan skriptet
+# har skrivit ut det som modulerna har hunnit med (R9 punkt 11).
 infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, rotmodulerna samtidigt
 	tofu fmt -check -recursive infra tests/infra
 	@mkdir -p "$(TF_PLUGIN_CACHE_DIR)"
 	TF_PLUGIN_CACHE_DIR="$(TF_PLUGIN_CACHE_DIR)" \
-	  python3 scripts/infrakontroll.py --grans-init $(GRANS_TOFUINIT) --grans-test $(GRANS_TOFUTEST) \
-	  $(INFRAMODULER)
+	  exec python3 scripts/infrakontroll.py --grans-init $(GRANS_TOFUINIT) \
+	  --grans-test $(GRANS_TOFUTEST) $(INFRAMODULER)
 
 # infrakontroll kontrollerar OpenTofus version först (tofuversion).
 check: pythonversion formatkontroll konfigurationskontroll typkontroll lint arkitektur test \
