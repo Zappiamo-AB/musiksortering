@@ -140,8 +140,8 @@ motivering (III). Issue #9.
       fortfarande allt.
     - Tidsgränserna i punkt 5 är oförändrade.
     - **TypeScript-testerna ändras inte**: de tar 2,6 s, och nivåerna samtidigt skulle spara 0,5 s.
-    - **Senare, i egna PR:er**: rotmodulerna i `make infrakontroll` samtidigt och en delad cache för
-      providers (efter PR C för #71), och genomgången av proven (steg 2 i #100).
+    - **Senare, i en egen PR**: genomgången av proven (steg 2 i #100). Rotmodulerna i
+      `make infrakontroll` samtidigt och den delade cachen för providers är punkt 11.
 
     Mätt 2026-12-30 på ägarens dator (28 kärnor), före ändringen:
 
@@ -174,7 +174,70 @@ motivering (III). Issue #9.
     som faller är `test_overkataloger_i_sandladan.py`, som startar nono i nono. De faller också
     utan xdist. Körningen använde en kopia av Node 24 i sessionens katalog, eftersom profilen nekar
     Node under `~/.local/share/nvm`. Utan kopian faller 130 prov. Båda hindren fanns före
-    ändringen och gör att `make check` inte blir grön i en autonom session på ägarens dator (#21).
+    ändringen och gjorde att `make check` inte blev grön i en autonom session på ägarens dator
+    (#21). De är lösta i punkt 11 (#104).
+11. **Snabbare `make infrakontroll`, och `make check` i agentens sandlåda** (ägarens beslut
+    2026-12-30, #100 och #104: "Ja." till förslagen i dialogen). Inget nytt beroende.
+    - **Rotmodulerna samtidigt**: `scripts/infrakontroll.py` kör `tofu init`, `tofu validate` och
+      `tofu test` i följd för varje rotmodul, och modulerna samtidigt. Utskriften kommer samlad per
+      modul, i modulernas ordning, och vid ett avbrott visas det som modulerna har hunnit skriva.
+      Målet är rött när någon modul faller, och de andra modulerna körs ändå klart. Gränserna på 120
+      s för `init` med `validate` och 120 s för `test` gäller per modul. Skriptet är skyddat i en
+      autonom session, som de andra grindarna, och det är också `scripts/tidsgrans.py`, som
+      grindarna körs genom.
+    - **Delad cache för providers**: `TF_PLUGIN_CACHE_DIR` är `~/.cache/opentofu-providers` om den
+      inte redan är satt. `Makefile` skapar katalogen. OpenTofu låser cachen sedan 1.10, så
+      parallella sessioner kan dela den.
+    - **Node i sandlådan**: starten tar den Node som är först i PATH, följer länkarna till
+      installationens rot och ger läsrätt bara till den. Rotens katalog ska heta som en version,
+      till exempel `v24.24.0`, som i nvm. Annars, eller när huvudversionen inte är den i klonens `.nvmrc` eller
+      Node saknas i PATH, startar ingen session. Rotens `bin/` läggs först i sessionens PATH. Saknar klonen `.nvmrc`
+      behöver projektet inte Node, och ingen läsrätt ges.
+    - **Providern i sandlådan**: OpenTofu startar providern som en egen process och pratar med den
+      genom en unix-socket. Profilen tillåter sockets bara i `<sessionens katalog>/s`, och
+      `PLUGIN_UNIX_SOCKET_DIR` pekar dit. Namnet är kort för att macOS tillåter högst 104 byte i
+      en sockets sökväg. Providern döper sin socket till `plugin` och högst 10 siffror, så
+      sessionens katalog får vara högst 85 byte. Profilen avvisar en som är längre. TCP-portar är
+      fortfarande nekade.
+    - **Gruppen `node_runtime`** i nonos profil ger redan läsrätt till hela `~/.nvm` och
+      `~/.local/share/fnm`. Den snäva läsrätten gäller det som vår profil lägger till, och räcker
+      för nvm under `~/.local/share/nvm`. Gruppen ändras inte här.
+    - **Cachen i sandlådan** går bara att läsa, så en session kan inte byta ut en provider som
+      ägaren sedan kör. Starten skapar katalogen om den saknas, och `make infrakontroll` utanför
+      sandlådan fyller den.
+    - **`~/.terraform.d`** kan ha inloggningar och är fortfarande stängd. `TF_CLI_CONFIG_FILE`
+      pekar på en tom fil i sessionens katalog, så att OpenTofu inte läser den.
+    - **nono i nono**: proven som startar nono (`test_overkataloger_i_sandladan.py`,
+      `test_node_och_sockets_i_sandladan.py` och två i `test_nono_i_nono.py`) hoppas över bara
+      när både `NONO_CAP_FILE` är satt och kärnan (`sandbox_check`) säger att processen är i en
+      sandlåda.
+      En satt variabel räcker alltså inte för att hoppa över dem.
+    - **Alternativ som valdes bort**: läsrätt till hela nvm (släpper in alla versioner och paket
+      som är installerade globalt), en kopia av Node per session (100 MB och kopiering vid varje
+      start), en skrivbar cache i sessionens katalog (127 MB hämtas i varje session), och att
+      hoppa över infrakontrollen i sandlådan (`make check` ska vara samma överallt).
+
+    Mätt 2026-12-30 på ägarens dator, i kopior och före ändringen:
+
+    | Körning | I följd | Samtidigt med delad cache |
+    |---------|---------|---------------------------|
+    | Varm | 11 s | 6 s |
+    | Tom cache | 53 s | 40 s |
+    | Första gången i en ny worktree, fylld cache | 53 s | ej mätt som helhet, `init` tar 0,1 s per modul |
+    | I sandlådan | röd | 14 s i följd, grön |
+
+    Resultatet 2026-12-30, samma dator:
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make infrakontroll`, varm | 6,7 s |
+    | Tom cache | 21 s |
+    | Första gången i en ny worktree, fylld cache | 6,6 s |
+    | Hela `make check` i agentens sandlåda | 96 s, grön |
+
+    **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
+    inloggningarna, en egen klon med worktree): 2 416 prov går igenom, och de 93 som startar nono
+    hoppas över. Utanför sandlådan körs alla. En riktig autonom session är inte startad.
 
 Underlag, kontrollerat 2026-12-22:
 

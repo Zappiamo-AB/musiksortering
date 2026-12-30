@@ -5,9 +5,13 @@
 # infrastrukturens kontroller, lint för Python och hookarnas Python-prov, i den ordningen.
 # Infrastrukturens kontroller
 # (`make infrakontroll`) är `tofu fmt -check` för infra/ och tests/infra/, och `tofu validate` och
-# `tofu test` med en mockad provider för varje rotmodul under infra/ (R13 punkt 7). Varje
-# testkommando har en total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen
-# körs med `npx --no-install`, som aldrig hämtar paket: kör `make install` först.
+# `tofu test` med en mockad provider för varje rotmodul under infra/ (R13 punkt 7).
+# scripts/infrakontroll.py kör rotmodulerna samtidigt (R9 punkt 11). Varje testkommando har en
+# total tidsgräns som scripts/tidsgrans.py sätter (R9 punkt 5). Verktygen körs med
+# `npx --no-install`, som aldrig hämtar paket: kör `make install` först.
+#
+# OpenTofus providers sparas i ~/.cache/opentofu-providers, som alla worktrees delar (R9 punkt 11).
+# En annan katalog väljs med miljövariabeln TF_PLUGIN_CACHE_DIR.
 #
 # Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
 # kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
@@ -35,7 +39,9 @@ RUFF := uv run --no-project --with ruff==0.17.8 ruff
 PRETTIERFILER := "**/*.{ts,js}" "config/sortering/**/*.json" package.json tsconfig.json \
   .prettierrc.json .dependency-cruiser.cjs
 
-# De totala gränserna i sekunder (R9 punkt 5).
+# De totala gränserna i sekunder (R9 punkt 5). De två för OpenTofu gäller per rotmodul
+# (R9 punkt 11): GRANS_TOFUINIT för initieringen, som kan hämta providern över nätet, och
+# valideringen, och GRANS_TOFUTEST för proven.
 GRANS_TEST := 120
 GRANS_E2E := 300
 GRANS_ROK := 120
@@ -49,12 +55,10 @@ TOFUVERSION := 1.13.13
 # Rotmodulerna är katalogerna direkt under infra/ som har .tf-filer. Proven för infra/<modul>
 # ligger i tests/infra/<modul> (R13 punkt 7).
 INFRAMODULER := $(patsubst %/,%,$(sort $(dir $(wildcard infra/*/*.tf))))
-# Initieringen utan backend och valideringen, och proven, för varje rotmodul efter varandra.
-# Initieringen hämtar providern över nätet och har därför en egen gräns per rotmodul.
-TOFU_VALIDERA = $(foreach modul,$(INFRAMODULER),$(TIDSGRANS) $(GRANS_TOFUINIT) -- \
-  tofu -chdir=$(modul) init -backend=false -input=false && tofu -chdir=$(modul) validate && ) true
-TOFU_PROVA = $(foreach modul,$(INFRAMODULER),tofu -chdir=$(modul) test \
-  -test-directory=../../tests/$(modul) && ) true
+# Den delade cachen för providers. OpenTofu låser den, så parallella sessioner kan dela den
+# (R9 punkt 11). Målet infrakontroll skapar katalogen och exporterar variabeln först därefter,
+# eftersom varje `tofu` klagar när katalogen saknas.
+TF_PLUGIN_CACHE_DIR ?= $(HOME)/.cache/opentofu-providers
 
 # Nivåerna som `make test` kör, med täckningen som LCOV i .tackning/<niva>.lcov (R8).
 NIVAER := unit integration
@@ -146,12 +150,15 @@ pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -n $(ARBETARE) -q -p no:cacheprovider tests/unit
 
-# Formateringen först, så att en felformaterad fil fäller målet innan något initieras. Proven för
-# alla rotmoduler har en gemensam total gräns (R13 punkt 7, R9 punkt 5).
-infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, proven högst 120 s totalt
+# Formateringen först, så att en felformaterad fil fäller målet innan något initieras (R13 punkt 7).
+# `exec` byter ut skalet mot skriptet. Annars dör skalet av SIGTERM, och make avslutas innan skriptet
+# har skrivit ut det som modulerna har hunnit med (R9 punkt 11).
+infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, rotmodulerna samtidigt
 	tofu fmt -check -recursive infra tests/infra
-	$(TOFU_VALIDERA)
-	$(TIDSGRANS) $(GRANS_TOFUTEST) -- sh -c '$(TOFU_PROVA)'
+	@mkdir -p "$(TF_PLUGIN_CACHE_DIR)"
+	TF_PLUGIN_CACHE_DIR="$(TF_PLUGIN_CACHE_DIR)" \
+	  exec python3 scripts/infrakontroll.py --grans-init $(GRANS_TOFUINIT) \
+	  --grans-test $(GRANS_TOFUTEST) $(INFRAMODULER)
 
 # infrakontroll kontrollerar OpenTofus version först (tofuversion).
 check: pythonversion formatkontroll konfigurationskontroll typkontroll lint arkitektur test \

@@ -6,7 +6,8 @@ klonen av `main`, och skriver profilen som JSON på stdout:
 
     python3 scripts/agentprofil.py --worktree <sökväg> --gitdir <sökväg> \\
         --egen-gitdata <sökväg> --gitconfig <sökväg> \\
-        --klon <sökväg> --hem <sökväg> --claude-token op://... [--codescene-token op://...]
+        --klon <sökväg> --hem <sökväg> --claude-token op://... [--codescene-token op://...] \\
+        [--node-rot <sökväg>] [--providercache <sökväg>]
 
 - Skrivrätt: sessionens worktree och sessionens egen katalog, som starten skapar ny varje
   gång. Den gemensamma katalogen ovanför är inte skrivbar. I huvudrepots `.git` bara det git
@@ -16,6 +17,8 @@ klonen av `main`, och skriver profilen som JSON på stdout:
   skapas under worktreen.
 - Står kvar: katalogerna ovanför det skyddade och worktreens rot. De går inte att flytta, byta
   ut, ta bort eller skapa som länk, men det oskyddade i dem är skrivbart.
+- Läsrätt utöver basprofilen: klonen, Nodes rot och cachen för OpenTofus providers.
+- Sockets: bara i sessionens egen katalog för sockets (R9 punkt 11).
 - Nätverk: bara GitHub, Anthropic och projektets värdar i `agent/projekt.json`. GitHub och
   Anthropic nås genom nonos proxy, som lägger på inloggningen. Sessionen ser bara en skenbar
   token.
@@ -30,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import posixpath
+import re
 import sys
 from dataclasses import dataclass
 
@@ -49,6 +53,7 @@ ARGUMENT = (
     "hem",
     "claude-token",
 )
+VALFRIA_ARGUMENT = ("codescene-token", "node-rot", "providercache")
 # GitHub och Anthropic nås i alla projekt. Projektets nätverksvärdar, skyddade filer och
 # kataloger står i `agent/projekt.json` (scripts/agentprojekt.py, scripts/agentskyddat.py).
 KARNANS_VARDAR = ("api.anthropic.com", "api.github.com", "github.com")
@@ -80,6 +85,13 @@ TILLATNA_VARIABLER = (
 # token sparas i proxyns minne i 50 minuter. En session får ta högst 35.
 HAMTNING_TIDSGRANS = 120
 HAMTNING_SPARAS = 3000
+# Nodes rot heter som en version, till exempel v24.24.0. En rot som ~/.local hade gett sessionen
+# läsrätt till mycket mer än Node (R9 punkt 11).
+VERSIONSKATALOG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
+# macOS tillåter högst 104 byte i en sockets sökväg. En provider döper sin socket till `plugin`
+# och ett tal på högst tio siffror.
+SOCKET_HOGST_BYTE = 104
+LANGSTA_SOCKETNAMNET = "plugin4294967295"
 
 
 class Profilfel(Exception):
@@ -96,6 +108,8 @@ class Session:
     hem: str  # sessionens egen katalog för konfiguration och cachar, skapad av starten
     claude_token: str  # plats i 1Password för token från `claude setup-token`
     codescene_token: str  # plats i 1Password, eller tom text om CodeScene inte används
+    node_rot: str = ""  # installationen av Node, eller tom text om projektet inte behöver Node
+    providercache: str = ""  # den delade cachen för OpenTofus providers, eller tom text
 
 
 def kontrollera_sokvag(sokvag: str) -> str:
@@ -114,6 +128,24 @@ def kontrollera_gitconfig(session: Session) -> str:
         if session.gitconfig.startswith(f"{skrivbart}/"):
             raise Profilfel(f"Git-konfigurationen får inte ligga i {skrivbart}.")
     return kontrollera_sokvag(session.gitconfig)
+
+
+def kontrollera_node_rot(rot: str) -> str:
+    if not VERSIONSKATALOG.fullmatch(posixpath.basename(rot)):
+        raise Profilfel(f"Node ska ligga i en egen versionskatalog, till exempel v24.24.0: {rot}")
+    return kontrollera_sokvag(rot)
+
+
+def socketkatalogen(session: Session) -> str:
+    """Katalogen där OpenTofus providers öppnar sina sockets. Starten skapar den."""
+    katalog = f"{session.hem}/s"
+    langd = len(f"{katalog}/{LANGSTA_SOCKETNAMNET}".encode())
+    if langd > SOCKET_HOGST_BYTE:
+        raise Profilfel(
+            f"Sessionens katalog är {langd - SOCKET_HOGST_BYTE} byte för lång för en socket: "
+            f"{session.hem}"
+        )
+    return katalog
 
 
 def kontrollera_plats(plats: str) -> str:
@@ -230,8 +262,10 @@ def github_anrop() -> list[dict[str, str]]:
 
 
 def _lasbart(session: Session) -> list[str]:
-    extra = [CODESCENE_CACHE] if session.codescene_token else []
-    return [session.klon, *extra]
+    node = [kontrollera_node_rot(session.node_rot)] if session.node_rot else []
+    providers = [kontrollera_sokvag(session.providercache)] if session.providercache else []
+    codescene = [CODESCENE_CACHE] if session.codescene_token else []
+    return [session.klon, *node, *providers, *codescene]
 
 
 def _vardar(session: Session) -> list[str]:
@@ -305,6 +339,10 @@ def _miljo(session: Session) -> dict[str, object]:
             "UV_CACHE_DIR": f"{hem}/uv-cache",
             "npm_config_cache": f"{hem}/npm-cache",
             "JSII_RUNTIME_PACKAGE_CACHE_ROOT": f"{hem}/jsii-cache",
+            "PLUGIN_UNIX_SOCKET_DIR": socketkatalogen(session),
+            # En tom fil som starten skapar, så att OpenTofu inte läser ~/.terraform.d, som kan
+            # ha inloggningar.
+            "TF_CLI_CONFIG_FILE": f"{hem}/tofu.tfrc",
             "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             "DISABLE_AUTOUPDATER": "1",
         },
@@ -326,6 +364,7 @@ def profil(session: Session) -> dict[str, object]:
             "allow": [session.gitdir, session.hem],
             "read": _lasbart(session),
             "read_file": [kontrollera_gitconfig(session)],
+            "unix_socket_subtree_bind": [socketkatalogen(session)],
         },
         "unsafe_macos_seatbelt_rules": skrivskydd(session),
         "network": _natverk(session),
@@ -344,7 +383,8 @@ def las_argument(argument: list[str]) -> Session:
     tolk = argparse.ArgumentParser(description="Skapar nono-profilen för en autonom session.")
     for flagga in ARGUMENT:
         tolk.add_argument(f"--{flagga}", required=True)
-    tolk.add_argument("--codescene-token", default="")
+    for flagga in VALFRIA_ARGUMENT:
+        tolk.add_argument(f"--{flagga}", default="")
     val = tolk.parse_args(argument)
     return Session(
         worktree=val.worktree,
@@ -355,6 +395,8 @@ def las_argument(argument: list[str]) -> Session:
         hem=val.hem,
         claude_token=val.claude_token,
         codescene_token=val.codescene_token,
+        node_rot=val.node_rot,
+        providercache=val.providercache,
     )
 
 

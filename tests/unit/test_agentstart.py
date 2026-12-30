@@ -7,7 +7,9 @@ repo och falska `nono` och `op` först i PATH. De falska programmen skriver sina
 logg, den falska `nono` också sin PATH, och `nono --version` svarar med versionen i
 `FALSK_NONO_VERSION`, i samma form som nono själv (`nono 0.84.0`).
 Med `AGENT_FRAN_KLONEN=1` hämtar starten inte `main`. Klonens `agent/projekt.json` är mallens,
-med exempelprojektets app, och katalogerna heter efter projektets namn.
+med exempelprojektets app och ett kort namn, och katalogerna heter efter projektets namn. Namnet
+och hemkatalogens sökväg är korta, eftersom profilen avvisar en sessionskatalog som är för lång för
+en socket (R9 punkt 11).
 
 Den lägsta och den prövade versionen av nono är 0.84.0 (beslut R6): en äldre
 nono stoppar starten med ett fel innan sessionen startar, och en nyare ger en varning.
@@ -17,6 +19,9 @@ Starten (`agent/start.sh` och `agent/i_sandladan.sh`) kör skripten med den fast
 Proven kör en kopia av skriptet där den sökvägen är bytt mot en falsk tolk, som skriver sina
 argument i loggen och kör provets egen Python, eller mot en sökväg som inte finns. Datorn
 behöver alltså inte ha Homebrew.
+
+Node är också falsk: en installation i den temporära hemkatalogen, som starten når genom en länk i
+PATH. Starten kräver Node bara när klonen har en `.nvmrc` (R9 punkt 11).
 """
 
 import json
@@ -24,6 +29,8 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,7 +40,7 @@ ROT = Path(__file__).resolve().parents[2]
 STARTEN = ROT / "agent" / "start.sh"
 I_SANDLADAN = ROT / "agent" / "i_sandladan.sh"
 TOLKEN = "/opt/homebrew/bin/python3.12"
-NAMN = json.loads((ROT / "agent" / "projekt.json").read_text(encoding="utf-8"))["namn"]
+NAMN = "prov"
 APPEN = {
     "namn": "exempel-agent",
     "app_id": "1000",
@@ -109,6 +116,7 @@ def _klonen(hem: Path) -> Path:
 def _skriv_klonens_projekt(hem: Path, app: dict[str, str]) -> None:
     installningen = json.loads((ROT / "agent" / "projekt.json").read_text(encoding="utf-8"))
     installningen["app"] = app
+    installningen["namn"] = NAMN
     fil = _klonen(hem) / "agent" / "projekt.json"
     fil.write_text(json.dumps(installningen), encoding="utf-8")
 
@@ -141,8 +149,14 @@ def _skapa_worktreen(katalog: Path, hem: Path) -> Path:
 
 
 @pytest.fixture
-def starten(tmp_path: Path) -> Starten:
-    hem = tmp_path / "hem"
+def hem() -> Iterator[Path]:
+    """En egen temporär hemkatalog med kort sökväg. `tmp_path` är för lång för en socket."""
+    with tempfile.TemporaryDirectory(prefix="start-", dir="/tmp") as katalog:
+        yield Path(katalog).resolve() / "hem"
+
+
+@pytest.fixture
+def starten(tmp_path: Path, hem: Path) -> Starten:
     _skapa_hemmet(hem)
     bin_ = tmp_path / "bin"
     _skriv_programmet(bin_ / "nono", FALSK_NONO)
@@ -291,12 +305,18 @@ def test_nono_far_ovriga_kataloger_i_path_i_samma_ordning(starten: Starten) -> N
     assert _path_som_nono_fick(starten) == _vanliga_kataloger(starten), _anropen(starten)
 
 
+def _sessionens_fil(starten: Starten, namn: str) -> Path:
+    """Filen som starten skrev bredvid loggen för den enda sessionen."""
+    sessioner = starten.hem / ".local" / "state" / f"{NAMN}-agent" / "sessioner"
+    (fil,) = sessioner.glob(f"*/{namn}")
+    return fil
+
+
 def test_sessionens_git_identitet_ar_projektets_app(starten: Starten) -> None:
     resultat = _starta(starten)
 
     assert resultat.returncode == 0, resultat.stderr
-    sessioner = starten.hem / ".local" / "state" / f"{NAMN}-agent" / "sessioner"
-    gitconfig = next(sessioner.glob("*/delat/gitconfig")).read_text(encoding="utf-8")
+    gitconfig = _sessionens_fil(starten, "delat/gitconfig").read_text(encoding="utf-8")
     assert "\tname = exempel-agent[bot]\n" in gitconfig
     assert "\temail = 3000+exempel-agent[bot]@users.noreply.github.com\n" in gitconfig
 
@@ -432,3 +452,192 @@ def test_i_sandladan_avbryter_med_ett_tydligt_fel_nar_python_312_saknas(
     assert resultat.returncode != 0, resultat.stderr
     assert not _claude_startade(sandladan), _raderna(sandladan.logg)
     assert str(saknas) in resultat.stderr, resultat.stderr
+
+
+# --- Node i sandlådan (R9 punkt 11) --------------------------------------------------------
+
+
+def _skriv_nvmrc(katalog: Path, huvudversion: str) -> None:
+    (katalog / ".nvmrc").write_text(f"{huvudversion}\n", encoding="utf-8")
+
+
+def _installera_node(starten: Starten, katalogen: str, version: str) -> Path:
+    """Node i `<katalogen>/bin/node`, och en länk till den genom en länk först i PATH."""
+    roten = starten.hem / ".local" / "share" / "nvm" / katalogen
+    _skriv_programmet(roten / "bin" / "node", f"#!/bin/sh\necho {version}\n")
+    lanken = starten.hem / "alias"
+    lanken.symlink_to(roten)
+    (starten.bin / "node").symlink_to(lanken / "bin" / "node")
+    return roten
+
+
+def _profilen(starten: Starten) -> dict[str, dict[str, object]]:
+    return json.loads(_sessionens_fil(starten, "profil.json").read_text(encoding="utf-8"))
+
+
+def _lasbart(starten: Starten) -> set[str]:
+    lasbart = _profilen(starten)["filesystem"]["read"]
+    assert isinstance(lasbart, list)
+    return set(lasbart)
+
+
+def _cachen(starten: Starten) -> Path:
+    return starten.hem / ".cache" / "opentofu-providers"
+
+
+def _startade(starten: Starten, resultat: subprocess.CompletedProcess[str]) -> None:
+    assert resultat.returncode == 0, resultat.stderr
+    assert _sessionen_startade(starten), resultat.stderr
+
+
+def _stoppades_for_node(starten: Starten, resultat: subprocess.CompletedProcess[str]) -> None:
+    assert resultat.returncode != 0, "starten gick igenom"
+    assert not _sessionen_startade(starten), _anropen(starten)
+    assert "node" in resultat.stderr.lower(), resultat.stderr
+
+
+def test_profilen_far_nodes_rot_och_cachen_och_inget_mer(starten: Starten) -> None:
+    """Länkarna i PATH följs till installationen. Katalogen ovanför har de andra versionerna."""
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    roten = _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _startade(starten, _starta(starten))
+
+    vantat = {str(_klonen(starten.hem)), str(roten), str(_cachen(starten))}
+    assert _lasbart(starten) == vantat
+
+
+def test_nodes_bin_ligger_forst_i_sessionens_path(starten: Starten) -> None:
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    roten = _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _startade(starten, _starta(starten, kataloger=_med_claude_kataloger(starten)))
+
+    assert _path_som_nono_fick(starten) == [str(roten / "bin"), *_vanliga_kataloger(starten)]
+
+
+@pytest.mark.parametrize(
+    "katalogen", [".local", "default", "kopia-av-v24.24.0", "v24.24.0 kopia", "v24.projekt"]
+)
+def test_en_node_utan_egen_versionskatalog_stoppar_starten(
+    katalogen: str, starten: Starten
+) -> None:
+    """En rot som `~/.local` skulle ge sessionen läsrätt till mycket mer än Node."""
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    _installera_node(starten, katalogen, "v24.24.0")
+
+    _stoppades_for_node(starten, _starta(starten))
+
+
+@pytest.mark.parametrize("versionen", ["v22.24.0", "v26.7.0", "v2.4.0", "v240.1.0"])
+def test_en_annan_huvudversion_an_nvmrc_stoppar_starten(versionen: str, starten: Starten) -> None:
+    """2 och 240 är andra huvudversioner än 24, fast texterna liknar varandra."""
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    _installera_node(starten, versionen, versionen)
+
+    _stoppades_for_node(starten, _starta(starten))
+
+
+def test_starten_stoppas_nar_ingen_node_finns_i_path(starten: Starten) -> None:
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    # Bara de program som starten kör, så att datorns egen Node inte syns.
+    git = shutil.which("git")
+    assert git is not None
+    (starten.bin / "git").symlink_to(git)
+    systemets = [k for k in ("/usr/bin", "/bin") if not (Path(k) / "node").exists()]
+
+    _stoppades_for_node(starten, _starta(starten, kataloger=[str(starten.bin), *systemets]))
+
+
+@pytest.mark.parametrize("i_worktreen", ["22", "26"])
+def test_versionen_i_worktreens_nvmrc_slapper_inte_igenom_en_annan_node(
+    i_worktreen: str, starten: Starten
+) -> None:
+    """En session kan skriva i worktreen, så versionen läses ur klonen av main."""
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    _skriv_nvmrc(starten.worktree, i_worktreen)
+    versionen = f"v{i_worktreen}.7.0"
+    _installera_node(starten, versionen, versionen)
+
+    _stoppades_for_node(starten, _starta(starten))
+
+
+def test_versionen_i_worktreens_nvmrc_stoppar_inte_klonens_version(starten: Starten) -> None:
+    _skriv_nvmrc(_klonen(starten.hem), "24")
+    _skriv_nvmrc(starten.worktree, "22")
+    roten = _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _startade(starten, _starta(starten))
+
+    assert str(roten) in _lasbart(starten)
+
+
+@pytest.mark.parametrize("i_nvmrc", ["v24", "v24.24.0"])
+def test_nvmrc_far_ha_v_och_en_hel_version(i_nvmrc: str, starten: Starten) -> None:
+    """Bara huvudversionen jämförs, så en annan version av Node 24 godtas."""
+    _skriv_nvmrc(_klonen(starten.hem), i_nvmrc)
+    roten = _installera_node(starten, "v24.11.0", "v24.11.0")
+
+    _startade(starten, _starta(starten))
+
+    assert str(roten) in _lasbart(starten)
+
+
+@pytest.mark.parametrize("aliaset", ["lts/*", "node"])
+def test_ett_alias_i_nvmrc_stoppar_starten(aliaset: str, starten: Starten) -> None:
+    """Ett alias säger inte vilken huvudversion projektet behöver."""
+    _skriv_nvmrc(_klonen(starten.hem), aliaset)
+    _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _stoppades_for_node(starten, _starta(starten))
+
+
+def test_utan_nvmrc_i_klonen_far_sessionen_ingen_node(starten: Starten) -> None:
+    """Projektet behöver då inte Node. En `.nvmrc` i worktreen ändrar inte det."""
+    _skriv_nvmrc(starten.worktree, "24")
+    _installera_node(starten, "v24.24.0", "v24.24.0")
+
+    _startade(starten, _starta(starten))
+
+    assert _lasbart(starten) == {str(_klonen(starten.hem)), str(_cachen(starten))}
+    assert _path_som_nono_fick(starten) == _vanliga_kataloger(starten)
+
+
+# --- Cachen, sockets och OpenTofus inställning (R9 punkt 11) ---------------------------------
+
+
+def _i_sessionens_miljo(starten: Starten, variabeln: str) -> Path:
+    satta = _profilen(starten)["environment"]["set_vars"]
+    assert isinstance(satta, dict)
+    assert variabeln in satta, satta
+    return Path(satta[variabeln])
+
+
+def test_starten_skapar_cachen_for_providers_om_den_saknas(starten: Starten) -> None:
+    _startade(starten, _starta(starten))
+
+    assert _cachen(starten).is_dir()
+    assert str(_cachen(starten)) in _lasbart(starten)
+
+
+def test_starten_behaller_innehallet_i_cachen(starten: Starten) -> None:
+    providern = _cachen(starten) / "registry.opentofu.org" / "provider"
+    providern.parent.mkdir(parents=True)
+    providern.write_text("provider\n", encoding="utf-8")
+
+    _startade(starten, _starta(starten))
+
+    assert providern.read_text(encoding="utf-8") == "provider\n"
+    assert str(_cachen(starten)) in _lasbart(starten)
+
+
+def test_starten_skapar_katalogen_for_sockets(starten: Starten) -> None:
+    _startade(starten, _starta(starten))
+
+    assert _i_sessionens_miljo(starten, "PLUGIN_UNIX_SOCKET_DIR").is_dir()
+
+
+def test_opentofus_installning_ar_en_tom_fil(starten: Starten) -> None:
+    _startade(starten, _starta(starten))
+
+    assert _i_sessionens_miljo(starten, "TF_CLI_CONFIG_FILE").read_bytes() == b""

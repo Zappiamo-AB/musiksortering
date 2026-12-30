@@ -481,11 +481,12 @@ inga id, och #17 stängs med den här PR:en (R23).
 ## Phase 10: Uppstart, snabbare tester (#100)
 
 **Mål**: hookarnas Python-prov körs parallellt lokalt och i CI, och en ändring som bara rör
-dokument har ett eget, snabbt mål (R9 punkt 10).
+dokument har ett eget, snabbt mål (R9 punkt 10). Infrastrukturens rotmoduler kontrolleras
+samtidigt, och `make check` blir grön i agentens sandlåda (R9 punkt 11).
 
 **Klart när**: `make check` är grön flera gånger i rad, också under last, lika många prov körs
 som förut, täckningen och kravmatrisen är inte sämre än baslinjen, och tiderna efter ändringen
-står i R9 punkt 10.
+står i R9 punkt 10 och 11.
 
 - [X] T173 Beslutet i R9 punkt 10 och uppgifterna, raden om `make check-dok` i `CLAUDE.md`, och
       tiderna efter ändringen med provet i agentens sandlåda (huvudagenten) (#100)
@@ -499,3 +500,25 @@ står i R9 punkt 10.
 - [X] T175 `pytest-xdist` och `ARBETARE` i `Makefile`, `-n auto` i jobbet *verktyg* i `ci.yml`, och
       Vitests cache i projektets katalog med raden i `.gitignore` (R9 punkt 10) (#100)
 - [X] T176 `make check-dok` i `Makefile` (R9 punkt 10) (#100)
+- [ ] T178 Beslutet i R9 punkt 11, uppgifterna, och `docs/autonomt.md` om Node, cachen och
+      infrakontrollen i sandlådan (huvudagenten) (#100, #104)
+- [ ] T179 Prov i `tests/unit/`: med en falsk `tofu` kör `make infrakontroll` rotmodulerna
+      samtidigt, blir röd när en modul faller i `init`, `validate` eller `test` och kör ändå klart
+      de andra, skriver utskriften samlad per modul, avbryter en modul som överskrider sin gräns,
+      lämnar ingen process kvar vid Ctrl-C eller SIGTERM,
+      kör proven i varje katalog under `tests/infra/`, och använder `~/.cache/opentofu-providers`
+      om `TF_PLUGIN_CACHE_DIR` inte är satt; `scripts/infrakontroll.py` och
+      `scripts/tidsgrans.py` är skyddade i en autonom session. Röda innan T180 (R9 punkt 11) (#100)
+- [ ] T180 `scripts/infrakontroll.py`, målet `infrakontroll` och cachen i `Makefile`, och skriptet
+      och `scripts/tidsgrans.py` i `KARNANS_FILER` i `scripts/agentskyddat.py` (R9 punkt 11) (#100)
+- [ ] T181 Prov i `tests/unit/`: starten ger profilen Nodes rot och lägger dess `bin/` först i
+      PATH, och startar ingen session när roten inte är en versionskatalog eller versionen inte
+      är den i `.nvmrc`; profilen ger läsrätt bara till roten och cachen, sockets bara i
+      sessionens katalog och avvisar en för lång sökväg; i en riktig sandlåda går Nodes rot att
+      läsa men inte att skriva i, katalogen ovanför inte att läsa, cachen inte att skriva i, och
+      en socket bara att öppna i sessionens katalog; nono-proven hoppas över i nono, men inte när
+      bara variabeln är satt eller bara kärnan svarar ja. Röda innan T182 (R9 punkt 11) (#104)
+- [ ] T182 Node, cachen, sockets och OpenTofus inställning i `scripts/agentprofil.py` och
+      `agent/start.sh` (R9 punkt 11) (#104)
+- [ ] T183 `make check` provad i agentens sandlåda, och tiderna efter ändringen i R9 punkt 11
+      (huvudagenten) (#100, #104)

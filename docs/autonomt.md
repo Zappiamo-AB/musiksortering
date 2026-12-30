@@ -58,7 +58,7 @@ lägger på dem utanför sandlådan.
    - `natverk.vardar`: språkets paketregister. `pypi.org` och `files.pythonhosted.org`
      behövs för arbetssättets prov (`uv run … pytest`). `registry.opentofu.org` och
      `release-assets.githubusercontent.com` behövs för `tofu init` i `make infrakontroll`
-     (R13 punkt 7).
+     (R13 punkt 7). Providern läses ur den delade cachen, se *Installera på datorn*.
    - `nono`: basprofilen för språket. `nono profile list` visar vilka som finns.
 3. **Repo-variabeln `AGENT_APP`** med appens namn, så att agentgranskningen granskar appens
    PR:er (`.github/workflows/agentgranskning.yml`).
@@ -112,6 +112,12 @@ lägger på dem utanför sandlådan.
      kolon får inte stå i en `op://`-plats. Använd därför objektets id, som
      `op item list --vault "<valvet>"` visar.
 
+5. Cachen för OpenTofus providers: kör `make infrakontroll` en gång i en vanlig terminal, och
+   igen när en provider har fått en ny version. Den fyller `~/.cache/opentofu-providers`, som en
+   session bara får läsa. `TF_PLUGIN_CACHE_DIR` ska inte vara satt i terminalen, för då fylls
+   den katalogen i stället. Är cachen tom eller gammal blir `make check` röd i sandlådan (R9
+   punkt 11).
+
 ## Starta en session
 
 Kör alltid skriptet i klonen, aldrig kopian i en worktree:
@@ -122,6 +128,11 @@ Kör alltid skriptet i klonen, aldrig kopian i en worktree:
 
 Det som står efter worktreen skickas vidare till `claude`, till exempel `-p "<uppgiften>"`
 för en körning utan dialog. Modellen är Claude Codes förval. Välj en annan med `--model`.
+
+`node` i terminalen ska ha samma huvudversion som `.nvmrc`. I fish: `nvm use 24` före starten.
+Sessionen får läsa just den installationen och inga andra. Med fel version, eller en Node som
+inte ligger i en egen katalog med namn som `v24.24.0`, startar ingen session. Det gäller till
+exempel Node från Homebrew (R9 punkt 11).
 
 Från Orca, så att sessionen syns som en terminal i worktreen:
 
@@ -240,8 +251,10 @@ för `cp` och `ln`. Med en flagga som tar ett värde (`-t`, `-S`) prövas alla a
 Ändra reglerna i `scripts/agentskydd.py` med testerna i `tests/unit/test_agentskydd.py`, i en
 vanlig PR. De gäller när ägaren har mergat. Katalogerna ovanför det skyddade har sina tester i
 `tests/unit/test_overkataloger.py` och, i en riktig sandlåda, i
-`tests/unit/test_overkataloger_i_sandladan.py`. Kör den senare lokalt på en Mac med nono, för CI
-hoppar över den. Stop-hooken har sina tester i
+`tests/unit/test_overkataloger_i_sandladan.py`. Node, cachen och sockets prövas i
+`tests/unit/test_node_och_sockets_i_sandladan.py`, och villkoret som hoppar över proven i nono i
+`tests/unit/test_nono_i_nono.py`. Kör de tre lokalt på en Mac med nono efter en ändring av
+profilen, för CI hoppar över dem. Stop-hooken har sina tester i
 `tests/unit/test_agentstopp.py` och revisionsspåret i `tests/unit/test_agentsession.py`.
 
 ## Så slutar en session
@@ -367,6 +380,9 @@ gjort och fråga. Huvudagenten eller ägaren ombaserar utanför sandlådan.
 
 ## Kända begränsningar
 
+- **Projektets namn och hemkatalogens sökväg får inte vara för långa.** macOS begränsar en
+  sockets sökväg, så sessionens katalog får vara högst 85 byte. Namnet ingår två gånger i den.
+  Starten säger till när den är för lång (R9 punkt 11).
 - **End-to-end-tester i en webbläsare går inte i sandlådan.** En session kör `make check`
   och läser resultatet av end-to-end från CI.
 - **Inga MCP-servrar.** Sessionen startas utan projektets `.mcp.json`.

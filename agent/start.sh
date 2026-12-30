@@ -13,6 +13,10 @@
 # Sessionen körs med nono. Profilen skapas av scripts/agentprofil.py i klonen. Efter 35 minuter
 # stoppas sessionen, också det som körs i sandlådan.
 #
+# Node (R9 punkt 11): har klonen en .nvmrc får sessionen läsa den Node som är först i PATH, och
+# dess bin/ läggs först i sessionens PATH. Har den fel huvudversion eller ingen egen
+# versionskatalog startas ingen session. OpenTofus providers läses ur ~/.cache/opentofu-providers.
+#
 # 1Password (beslut R6): starten läser token för ett tjänstekonto som bara når
 # agentens valv, genom 1Password-appen (Touch ID), och avslutar sedan appens inloggning. Nono
 # och proxyn läser därefter med tjänstekontot. Med --tjanstekonto-ur-miljon tas token i
@@ -49,6 +53,7 @@ HEM="${KATALOG}/hem"
 INSTALLNINGAR="${HOME}/.config/${PROJEKTNAMN}-agent/installningar"
 SESSIONER="${HOME}/.local/state/${PROJEKTNAMN}-agent/sessioner"
 REPO="https://github.com/$(las_projektet repo).git"
+PROVIDERCACHE="${HOME}/.cache/opentofu-providers"
 TIDSGRANS_SEKUNDER=2100
 # Versionerna av nono (beslut R6): en äldre än den lägsta stoppar starten, och
 # en nyare än den som skydden är prövade med ger en varning (docs/autonomt.md).
@@ -89,6 +94,25 @@ las_installning() {
   sed -n "s/^$1=//p" "${INSTALLNINGAR}" | head -n 1
 }
 
+# Installationen av den Node som är först i PATH, med länkarna följda (R9 punkt 11). Versionen
+# läses ur klonens .nvmrc, eftersom en session kan skriva i worktreen. Utan .nvmrc behöver
+# projektet inte Node, och NODE_ROT är tom. Att rotens hela namn är en version kontrollerar
+# scripts/agentprofil.py.
+hitta_node() {
+  local fil version huvudversion katalog
+  NODE_ROT=""
+  [ -f "${KLON}/.nvmrc" ] || return 0
+  version="$(tr -d '[:space:]' <"${KLON}/.nvmrc")"
+  version="${version#v}"
+  huvudversion="${version%%.*}"
+  fil="$(type -P node)" || avbryt "Node saknas i PATH. Projektet behöver Node ${huvudversion} (.nvmrc)."
+  fil="$(readlink -f "${fil}")" || avbryt "Länken till Node i PATH går inte att följa."
+  NODE_ROT="${fil%/bin/node}"
+  katalog="${NODE_ROT##*/}"
+  [ "${katalog%%.*}" = "v${huvudversion}" ] ||
+    avbryt "Node i PATH ska ligga i en versionskatalog för Node ${huvudversion} (.nvmrc), men är ${fil}."
+}
+
 # Varje session får en egen, ny katalog för Claude Codes konfiguration och för cachar. Den
 # gemensamma katalogen ovanför är inte skrivbar i någon sandlåda, så bara starten skriver där.
 # En session når alltså inte en annan sessions inställningar, hooks, minne eller cachar, och
@@ -99,6 +123,9 @@ skapa_sessionens_hem() {
   HEM="$(cd "${HEM}" && pwd -P)"
   SESSIONSHEM="${HEM}/${NAMN}"
   mkdir "${SESSIONSHEM}" || avbryt "Sessionens katalog finns redan: ${SESSIONSHEM}"
+  # Katalogen för sockets och OpenTofus tomma inställning, som profilen pekar på (R9 punkt 11).
+  mkdir "${SESSIONSHEM}/s"
+  : >"${SESSIONSHEM}/tofu.tfrc"
 }
 
 # Sessionens git-konfiguration skrivs i sessionens egen katalog, som sandlådan bara får läsa
@@ -120,12 +147,15 @@ skriv_gitconfig() {
 
 skapa_profil() {
   local claude_token codescene_token
+  # Sessionen får bara läsa cachen. make infrakontroll utanför sandlådan fyller den.
+  mkdir -p "${PROVIDERCACHE}" || avbryt "Kunde inte skapa ${PROVIDERCACHE}"
   claude_token="$(las_installning AGENT_CLAUDE_TOKEN)"
   codescene_token="$(las_installning AGENT_CODESCENE_TOKEN)"
   python_312 "${KLON}/scripts/agentprofil.py" \
     --worktree "${WORKTREE}" --gitdir "${GITDIR}" --egen-gitdata "${EGEN_GITDATA}" \
     --gitconfig "${GITCONFIG}" --klon "${KLON}" --hem "${SESSIONSHEM}" \
     --claude-token "${claude_token}" --codescene-token "${codescene_token}" \
+    --node-rot "${NODE_ROT}" --providercache "${PROVIDERCACHE}" \
     >"${SESSION}/profil.json" || avbryt "Profilen kunde inte skapas."
 }
 
@@ -236,6 +266,7 @@ GITCONFIG="${SESSION}/delat/gitconfig"
 
 AGENT_NYCKEL="$(las_installning AGENT_NYCKEL)"
 export AGENT_NYCKEL
+hitta_node
 skapa_sessionens_hem
 skriv_gitconfig
 skapa_profil
@@ -253,6 +284,9 @@ fi
 # där först, och sandlådan nekar att köra det, så att varje rm i sessionen misslyckas.
 PATH="$(printf '%s' "${PATH}" | awk -v RS=':' -v ORS=':' -v claude="${HOME}/.claude/" \
   'index($0, claude) != 1' | sed 's/:$//')"
+if [ -n "${NODE_ROT}" ]; then
+  PATH="${NODE_ROT}/bin:${PATH}"
+fi
 export PATH
 exec nono run -s -v --name "${NAMN}" --profile "${SESSION}/profil.json" --allow-cwd \
   --log-file "${SESSION}/nono.log" -- /bin/sh "${KLON}/agent/i_sandladan.sh" "$@"
