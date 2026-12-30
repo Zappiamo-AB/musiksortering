@@ -36,6 +36,10 @@ godkända med planen):
 6. **Matchningen mot genrelistan** (FR-003e, FR-013): genretaggen jämförs efter att inledande
    och avslutande blanksteg har tagits bort och med Unicode-normalisering NFC och gemener.
    Mappen får genrens namn som i listan.
+   **Genremappen i Osorterat** (FR-013a, ägarens beslut 2026-12-30, #117) går före genretaggen.
+   Mappnamnen jämförs på samma sätt, nivå för nivå från Osorterat, och ett namn med `/` i en
+   Drive-mapp är ett enda namn, inte två nivåer. Avvalda alternativ: att skriva om genretaggen,
+   eftersom det ändrar ljudfilen, och en rättelselista i ett kalkylark, eftersom det är en källa till.
 7. **Namnen** (FR-008): reglerna gäller varje mapp- och filnamn för sig. Gränsen 255 byte
    räknas i UTF-8 på hela filnamnet med ändelsen. Blir namnet för långt kortas titeln tecken för
    tecken från slutet tills namnet ryms, utan att ett tecken delas. En artistmapp längre än

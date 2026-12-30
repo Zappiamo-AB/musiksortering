@@ -99,6 +99,13 @@ kontrollera att de hamnar i en och samma mapp.
 5. **Given** att genrelistan inte har "Techno" och ingen regel finns, och tre filer med genren
    "Techno" har lagts i Manuell hantering, **When** ägaren läser sammanställningen, **Then**
    föreslås "Techno" som ny genre eller mappningsregel, med antalet filer (3).
+6. **Given** filen `natt.mp3` med genren "Pop", artisten "Ture Turbot" och titeln "Natt" i
+   `Osorterat/Rock/`, och att Rock och Pop finns i genrelistan, **When** körningen är klar, **Then**
+   ligger filen som `Sorterat/Rock/Ture Turbot/Ture Turbot - Natt.mp3`, med oförändrad genretagg, och
+   mappen `Osorterat/Rock/` ligger kvar.
+7. **Given** filen `kvall.mp3` utan genretagg, med artisten "Ture Turbot" och titeln "Kväll", i
+   `Osorterat/Rock/`, **When** körningen är klar, **Then** ligger filen som
+   `Sorterat/Rock/Ture Turbot/Ture Turbot - Kväll.mp3`.
 
 ---
 
@@ -279,6 +286,20 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Högsta antal | 100 per körning |
   | Två filer med samma taggar | Den som kommer först i slumpordningen får platsen, också när den andra är äldre. Den andra blir en krock |
   | Prod före T104 | Får sortera riktiga filer, men bara i en begränsad körning som ägaren startar. Schemat är pausat |
+- Q: Hur rättar ägaren genren för en låt som sorteras fel, utan att ändra taggen i filen? → A: Genom
+  att lägga låten i en undermapp i Osorterat som heter som genren (FR-013a, ägarens beslut
+  2026-12-30, #117):
+
+  | Fråga | Beslut |
+  |-------|--------|
+  | Vilka mappar | De som heter som en genre i genrelistan, oavsett skiftläge, direkt i Osorterat |
+  | Genrer med undermapp | `Osorterat/Övriga genrer/Punk/` ger Punk. `Osorterat/Punk/` räknas inte |
+  | Mappar inne i en genremapp | Följer genremappen: `Osorterat/Rock/Nytt album/` ger Rock |
+  | Andra mappar | Genretaggen avgör, som förut |
+  | Genretaggen saknas eller är okänd | Mappen avgör, så låten sorteras |
+  | Artisten och titeln | Ur taggarna. Saknas någon går låten till `Manuell hantering` |
+  | Genretaggen i filen | Ändras inte |
+  | Tomma genremappar | Ligger kvar i Osorterat |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -302,7 +323,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   väntar den som andra filer.
 - **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
   filen saknar genre, artist eller titel, inte går att tolka, har en genre som inte finns i
-  genrelistan (efter mappningsreglerna i US2) eller krockar med en befintlig fil på sin plats i
+  genrelistan (efter mappningsreglerna i US2, och utom i en genremapp, FR-013a) eller krockar med en befintlig fil på sin plats i
   Sorterat.
 - **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
   En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
@@ -365,6 +386,12 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   mappningsregler (till exempel "Deep House → House"). En regel matchar genretaggen oavsett
   skiftläge och blanksteg i början och slutet, som i FR-003e. En regel som pekar på en genre utanför
   listan MUST underkännas när konfigurationen kontrolleras, inte vid en körning.
+- **FR-013a**: En fil i en genremapp i Osorterat MUST få genremappens genre, oavsett genretaggen och
+  mappningsreglerna, också när genretaggen saknas eller är okänd. En genremapp är en mapp direkt i
+  Osorterat med samma namn som en genre i genrelistan, jämfört som i FR-003e. Har genren en undermapp
+  gäller hela namnet: `Osorterat/Övriga genrer/Punk/`. Alla mappar inne i genremappen följer den.
+  Mappningsreglerna gäller inte mappnamn. Övriga krav gäller som för andra filer, och genretaggen
+  ändras inte (ägarens beslut 2026-12-30, #117).
 - **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
   huvudartistens mapp och behålla hela artistfältet i filnamnet, utom när sökvägen eller
   filnamnet blir för långt (FR-008b). "&" är inte en avgränsare: "Ture
@@ -458,7 +485,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   enheten. Namnen ligger i konfigurationen.
 - Låtnivån i hierarkin är filen själv (`<artist> - <titel>.<ändelse>`), inte en egen mapp per låt.
 - Ljudformaten är de som DJ-programmen spelar: MP3, FLAC, M4A/AAC, AIFF, WAV och Ogg.
-- Filer läggs direkt i Osorterat. Undermappar sorteras som om filerna låg direkt i Osorterat.
+- Filer läggs direkt i Osorterat. Undermappar sorteras som om filerna låg direkt i Osorterat,
+  utom genremapparna (FR-013a).
 - Ägaren hanterar `Manuell hantering` och `Dubbletter` för hand. Tjänsten flyttar aldrig
   något därifrån.
 - Volymen är tusentals filer i början och därefter högst 100 per dag (R1).

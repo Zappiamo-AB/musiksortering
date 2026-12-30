@@ -12,6 +12,12 @@ lägger den i Sorterat, i mappen för sin genre och artist, oftast inom en kvart
 och 07:00 sorteras inget, och det du lägger efter 02:45 är sorterat senast 07:15. Zip-filer
 packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
 
+**Välj genre själv med en mapp.** Genren kommer annars från låtens genretagg. Vill du ha en låt i en
+annan genre lägger du den i en mapp i Osorterat som heter precis som genremappen i Sorterat, till
+exempel `Osorterat/Rock`, innan den sorteras. För en genre under Övriga genrer skapar du båda mapparna:
+`Osorterat/Övriga genrer/Punk`. Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett
+sådant namn av misstag. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
+
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek
 när den har sorterats.
