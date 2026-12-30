@@ -190,7 +190,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T074 [P] [US1] Test märkt `// scenario: 002 us1_s12` för domänens funktion för nästa
       körning ur `schema` i `config/sortering/installningar.json` (`plan.md:135-142`,
       R15 punkt 1), också över en övergång till och från sommartid
-- [ ] T075 [P] [US1] Enhetstester i `tests/unit/sortering/tillampning/` för körningen med falska
+- [X] T075 [P] [US1] Enhetstester i `tests/unit/sortering/tillampning/` för körningen med falska
       portar: kontrollen före och efter flytten (R16 punkt 2), också av ändringsdatumet (FR-005a)
       och för ett Google-dokument utan MD5, revisionsraderna `paborjad` och
       `klar` (R16 punkt 5), tidsbudgeten (R15 punkt 3), en annan pågående körning (R15 punkt 4),
@@ -206,7 +206,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       raderna i `contracts/revisionslogg.md`, och konfigurationsadaptern läser
       `config/sortering/`. Adaptern för pågående körningar frågar Cloud Run med en falsk klient och
       räknar inte den egna körningen (R15 punkt 4)
-- [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
+- [X] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
       us1_s1, us1_s2, us1_s3, us1_s4, us1_s5, us1_s6, us1_s7, us1_s10 och us1_s11, och två filer
       med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`), och filer i en
       undermapp till Osorterat som sorteras medan mappen ligger kvar (R15 punkt 6). Testet i T060
@@ -215,11 +215,11 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T079 [P] [US4] Acceptanstest us4_s1 i `tests/e2e/sortering/`: `--prov` enligt
       `contracts/jobbet.md:9-12`, inget anrop som ändrar Drive och bara rader med `paborjad` och
       `prov: true`
-- [ ] T133 [P] [US4] Acceptanstest us4_s4 i `tests/e2e/sortering/` för jobbets del av larmet:
+- [X] T133 [P] [US4] Acceptanstest us4_s4 i `tests/e2e/sortering/` för jobbets del av larmet:
       en körning där Drive inte svarar efter omförsöken avslutas med kod 1 och en sammanställning
       med `utfall` `avbruten` och `fel` (`contracts/jobbet.md:20-25`, R19 punkt 4). Policyn
       prövas i T081
-- [ ] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
+- [X] T134 [P] [US2] Acceptanstest us2_s2 i `tests/e2e/sortering/` (ägarens beslut ovan)
 - [X] T080 [P] [US1] Prov i `tests/infra/sortering/`: schemat i prod med cron-uttrycket byggt ur
       `config/sortering/installningar.json` (`plan.md:135-142`) och pausat, och att test inte
       har något schema. I `tests/infra/ci/`: revisionsbucketen och sinken (R19 punkt 1, FR-012),
@@ -228,7 +228,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 - [X] T081 [P] [US4] Prov i `tests/infra/sortering/`: larmpolicyn i test och prod på måttet i R19
       punkt 4, med etiketten `result` lika med `failed`, till mejlkanalen i miljöhemligheten
       `LARMKANAL` (R24 punkt 11). Provet är rött innan T101
-- [ ] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
+- [X] T082 [P] [US1] Röktestet i `tests/rok/` utbyggt (R23 punkt 1): en påhittad fil i testmiljöns
       Osorterat, en körning, platsen och revisionsraden, med beviset som artefakt
       (`quickstart.md:35-36`). Väntetiden i FR-002a, titeln och beviset enligt R24 punkt 12
 - [X] T083 [P] [US1] Prov i `tests/unit/` att `make check` blir röd när
@@ -254,7 +254,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `src/sortering/doman/` (R20 punkt 3, R15 punkt 1)
 - [X] T088 [US4] `data-model.md` `Sammanstallning` med fälten för den här fasen i
       `src/sortering/doman/` (`contracts/revisionslogg.md:53-68`)
-- [ ] T089 [US1] Portarna och körningen i `src/sortering/tillampning/` och den publicerade
+- [X] T089 [US1] Portarna och körningen i `src/sortering/tillampning/` och den publicerade
       modulen `src/sortering/index.ts`, med `data-model.md` `Korning.id`, `Korning.start`,
       `Korning.prov` och `Korning.tidsbudget` (R15 punkt 3–6, R16 punkt 2, 5 och 6, R19 punkt 3,
       R20 punkt 5) (beror på T086–T088)
@@ -267,13 +267,13 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `konfiguration.ts`
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [X] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
-- [ ] T185 [US1] Omförsöken av ändringar i `src/sortering/adaptrar/drive.ts`: filen läses innan en
+- [X] T185 [US1] Omförsöken av ändringar i `src/sortering/adaptrar/drive.ts`: filen läses innan en
       flytt görs om, och en ny mapp får ett förhämtat id (R16 punkt 6). Tester i
       `tests/integration/sortering/` först
-- [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
+- [X] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
       (`contracts/jobbet.md:5-25`) (beror på T089–T093 och T185). CI-steget som kör containern (T152) får
       körningarna i R22 punkt 4, som går att göra utan Drive
-- [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
+- [X] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
       artefakt (R22 punkt 6, plan.md, *Ändringar i verktygen*)
 
