@@ -62,6 +62,8 @@ def raa(v,*ramar):
     return b"ID3"+bytes([v,0,0,0,0,len(b)>>7,len(b)&127])+b
 rent=(m/"tom.mp3").read_bytes(); u=d/"utf8.mp3"; u.write_bytes(raa(3,ramen("TIT2","\x03Är".encode(),3))+rent)
 g.andra_genre(u,["X"]); assert str(g.oppna(u).tags["TIT2"])=="Är"; print("ok utf8 i v2.3")
+e=d/"tom_kompositor.mp3"; e.write_bytes(raa(3,ramen("TIT2",b"\0Slut",3),ramen("TCOM",b"\1\xff\xfe",3))+rent); a0=ljudet(e)
+g.andra_genre(e,["9 SET AVSLUT"]); assert g.las_genre(g.oppna(e))==["9 SET AVSLUT"] and str(g.oppna(e).tags["TIT2"])=="Slut" and ljudet(e)==a0; print("ok tomt fält")
 o=d/"okand.mp3"; o.write_bytes(raa(2,ramen("TT2",b"\0Slut",2),ramen("XYZ",b"\0hej",2))+rent); b=o.read_bytes()
 try: g.andra_genre(o,["X"]); raise SystemExit("FEL: tappade fältet")
 except g.Taggfel as e: assert "(XYZ)" in str(e),e; print("ok nekad:",e)

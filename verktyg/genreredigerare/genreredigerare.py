@@ -29,7 +29,7 @@ from pathlib import Path
 
 import mutagen
 from mutagen.aiff import AIFF
-from mutagen.id3 import ID3, TCON
+from mutagen.id3 import ID3, TCON, TXXX, TextFrame
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
@@ -92,15 +92,25 @@ def las_text(ljud, id3: str, mp4: str, vorbis: str) -> str:
 KODNINGEN = re.compile(r"encoding=<Encoding\.\w+: \d+>, ")
 
 
+def ar_tomt(ram) -> bool:
+    """Ett textfält utan text, som försvinner när taggen skrivs. TXXX har ett eget namn och räknas."""
+    return isinstance(ram, TextFrame) and not isinstance(ram, TXXX) and not any(map(str, ram.text))
+
+
 def ovriga_taggar(ljud) -> Counter[tuple[str, str]]:
     """Fälten utom genren, med namn och värde. Också cue points (GEOB i ID3) och bilder.
 
-    Textens kodning räknas inte: ID3v2.3 med UTF-8 skrivs om till UTF-16 med samma text.
+    Textens kodning räknas inte: ID3v2.3 med UTF-8 skrivs om till UTF-16 med samma text. Tomma
+    textfält räknas inte heller.
     """
     if ljud.tags is None:
         return Counter()
     if isinstance(ljud.tags, ID3):
-        falten = [(n, KODNINGEN.sub("", repr(r))) for n, r in ljud.tags.items() if n != "TCON"]
+        falten = [
+            (namn, KODNINGEN.sub("", repr(ram)))
+            for namn, ram in ljud.tags.items()
+            if namn != "TCON" and not ar_tomt(ram)
+        ]
         langd = 3 if ljud.tags.version < (2, 3, 0) else 4
         okanda = [(r[:langd].decode("latin-1"), repr(r)) for r in ljud.tags.unknown_frames]
         return Counter(falten + okanda)
