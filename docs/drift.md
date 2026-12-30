@@ -108,6 +108,7 @@ som initierades sist, så kör raden för test innan `infra/ci/` initieras för 
 
 ```fish
 tofu -chdir=infra/ci output -raw larmkanal | gh secret set LARMKANAL --env test
+tofu -chdir=infra/fakturering init -backend-config=fakturering.backend.hcl
 tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[] | select(.address == "google_monitoring_notification_channel.larm") | .values.name' | gh secret set LARMKANAL --env prod
 ```
 

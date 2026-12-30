@@ -139,7 +139,7 @@ resource "google_monitoring_alert_policy" "korningen" {
 
       # Två intervall, så att fel i varje körning håller samma incident öppen (R19 punkt 4).
       aggregations {
-        alignment_period   = "1200s"
+        alignment_period   = "${2 * local.schema.intervallMinuter * 60}s"
         per_series_aligner = "ALIGN_SUM"
       }
     }
