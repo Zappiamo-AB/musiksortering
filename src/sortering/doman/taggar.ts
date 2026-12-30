@@ -3,7 +3,7 @@
 export interface Taggar {
   /** Värdena i filens ordning, som de står i filen. Den första avgör mappen (FR-015). */
   readonly genrer: readonly string[];
-  /** Värdena i filens ordning, som de står i filen. Den första avgör mappen (FR-014). */
+  /** Värdena i filens ordning, som de står i filen. Alla står i filnamnet (FR-014). */
   readonly artister: readonly string[];
   readonly titel: string | null;
 }

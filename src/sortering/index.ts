@@ -6,6 +6,7 @@ export type {
   Drive,
   DriveLasbar,
   Klocka,
+  Konfigurationslasare,
   Korningar,
   Slutkod,
 } from "./tillampning/portar.ts";

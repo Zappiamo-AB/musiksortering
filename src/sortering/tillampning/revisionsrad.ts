@@ -19,11 +19,11 @@ type Malet = Pick<Revisionsrad, "handelse" | "namnEfter" | "mappEfter" | "skal">
 const maletFor = (beslut: Beslut, mapparna: Installningar["mappar"]): Malet | null => {
   switch (beslut.typ) {
     case "flytta": {
-      const { genre, artistmapp, filnamn } = beslut.plats;
+      const { genre, filnamn } = beslut.plats;
       return {
         handelse: "flytt",
         namnEfter: filnamn.namn,
-        mappEfter: `${mapparna.sorterat}/${genre.namn}/${artistmapp}`,
+        mappEfter: `${mapparna.sorterat}/${genre.namn}`,
       };
     }
     case "manuell":
