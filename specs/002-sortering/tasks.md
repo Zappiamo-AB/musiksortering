@@ -157,6 +157,8 @@ konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
 blir klara i PR D1 och D2. Porten `Drive` ur T089 skrivs i D1, eftersom T090 uppfyller den, utan metoden
 som laddar upp: den kommer i fas 4.
 
+T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läget i prod är oförändrat.
+
 ### Beroenden för fasen
 
 - [X] T068 [US1] `@googleapis/drive` 28.0.0, `music-metadata` 13.9.0 och `@tokenizer/range`
@@ -311,6 +313,8 @@ som laddar upp: den kommer i fas 4.
       kompletteras i T118 efter nästa provkörning i prod
 - [X] T172 [US2] Ägarens genrer och regler efter den andra provkörningen i prod, i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T170)
+- [ ] T184 [US2] Ägarens regler för taggarna `Latin` och `Breakbeat`, i
+      `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T172)
 - [X] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
       Tester först
