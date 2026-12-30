@@ -104,6 +104,11 @@ i T082 måste räkna med det.
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
 väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
 
+**Öppet inför D2** (2026-12-30): genomför Drive en ändring utan att svaret kommer fram gör punkt 6 om
+anropet. En mapp kan då skapas två gånger. För en flytt väntas omförsöket ge 403, eftersom filen redan
+har lämnat mappen, och körningen avbryts utan raden `klar` fast filen ligger rätt. Ägaren avgör hur
+körningen gör innan den kopplas in (T089).
+
 En fil som en DJ hinner flytta mellan kontrollen och flytten ger alltså ett fel som inte görs om
 (punkt 6), och filen är orörd. En fil som flyttas till Osorterat inom enheten får ingen ny tid och
 väntar därför inte.
