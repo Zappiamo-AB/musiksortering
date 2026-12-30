@@ -53,7 +53,8 @@ motivering (III). Issue #9.
    macOS saknar GNU `timeout`, så den totala gränsen sätts av `scripts/tidsgrans.py` med bara
    standardbiblioteket. Den avbryter hela processgruppen, som `scripts/agentstopp.py`.
 6. **Hookarnas Python-prov** körs av `make check` lokalt, med samma låsta versioner som CI
-   (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`). I CI kör jobbet
+   (`uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4`, sedan 2026-12-30 också med
+   `pytest-xdist`, se punkt 10). I CI kör jobbet
    *verktyg* dem redan, så *Projektets kontroller* hoppar över dem. Ingen `pyproject.toml`.
    Proven för verktygskedjan (T001) kör `make check` och behöver Node, så jobbet *verktyg* får
    också Node från `.nvmrc` och `npm ci`.
@@ -126,9 +127,9 @@ motivering (III). Issue #9.
     - **Nytt beroende**: `pytest-xdist` 3.9.0 (MIT, publicerad 2026-12-11), låst som pytest med
       `--with pytest-xdist==3.9.0` i `Makefile` och `ci.yml`. Det drar in `execnet`. Skäl: proven
       i följd tog 137 s av gränsen på 180 s, och 167 s när datorn hade annan last.
-    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, avrundat
-      nedåt och minst 2, så att parallella sessioner får plats. Variabeln `ARBETARE` i `Makefile` ändrar det. I CI används `-n auto`,
-      eftersom maskinen bara kör det jobbet.
+    - **Antalet arbetare** i `make pythonprov` är halva antalet kärnor, avrundat nedåt
+      och minst 2, så att parallella sessioner får plats. Variabeln `ARBETARE` i `Makefile`
+      ändrar det. I CI används `-n auto`, eftersom maskinen bara kör det jobbet.
     - **Nästlade körningar**: ett prov som kör `make check` i en kopia av projektet sätter
       `ARBETARE=0`, så att kopian inte startar egna arbetare.
     - **Vitests cache** ligger i projektets egen katalog och inte i `node_modules`, som kopiorna
@@ -161,8 +162,11 @@ motivering (III). Issue #9.
     | `make pythonprov` | 28–29 s |
     | Två körningar av `make pythonprov` samtidigt | 73 s, båda gröna |
     | Hela `make check` | 51–52 s |
+    | Två körningar av hela `make check` samtidigt, i worktreen och i en klon | 77 s var, båda gröna |
     | `make check-dok` | 0,6 s |
+    | CI, steget *Proven för hookarna och skripten* | 42 s |
 
+    Hela `make check` kördes fem gånger efter ändringen, varav två samtidigt, och alla var gröna.
     Täckningen (93,0 %) och kravmatrisen är som baslinjen.
 
     **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
