@@ -154,6 +154,24 @@ motivering (III). Issue #9.
     | `make test` (median av tre) | 2,6 s |
     | CI, steget *Proven för hookarna och skripten* | 109 s |
 
+    Resultatet 2026-12-30, samma dator, med 14 arbetare och 15 nya prov (2 410):
+
+    | Körning | Tid |
+    |---------|-----|
+    | `make pythonprov` | 28–29 s |
+    | Två körningar av `make pythonprov` samtidigt | 73 s, båda gröna |
+    | Hela `make check` | 51–52 s |
+    | `make check-dok` | 0,6 s |
+
+    Täckningen (93,0 %) och kravmatrisen är som baslinjen.
+
+    **Provet i agentens sandlåda** (nono 0.84.0, profilen från `scripts/agentprofil.py` utan
+    inloggningarna): xdist startar sina arbetare och 2 337 av 2 410 prov går igenom på 27 s. De 73
+    som faller är `test_overkataloger_i_sandladan.py`, som startar nono i nono. De faller också
+    utan xdist. Körningen använde en kopia av Node 24 i sessionens katalog, eftersom profilen nekar
+    Node under `~/.local/share/nvm`. Utan kopian faller 130 prov. Båda hindren fanns före
+    ändringen och gör att `make check` inte blir grön i en autonom session på ägarens dator (#21).
+
 Underlag, kontrollerat 2026-12-22:
 
 | Vad | Iakttagelse | Källa |
