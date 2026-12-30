@@ -11,7 +11,9 @@ Begreppen står i [ordlistan](./ordlista.md).
 | Taggning | `src/taggning/` | Uppslag i den externa källan och skrivning av saknade taggar. Byggs med US3 efter R14 | 002, US3 |
 
 Kompositionsroten `src/ingangar/` kopplar ihop kontexterna och adaptrarna. `jobb.ts` är
-ingången för Cloud Run-jobbet. `src/gemensamt/` är tomt tills två kontexter behöver samma sak.
+ingången för Cloud Run-jobbet. `src/sortering/index.ts` är den publicerade modulen för Sortering:
+`sortera` (körningen som flyttar filer), `provkor` (provkörningen) och portarna som ingången
+kopplar till adaptrarna. `src/gemensamt/` är tomt tills två kontexter behöver samma sak.
 
 ## Relationer
 
@@ -26,7 +28,7 @@ tillbaka taggarna och revisionsraderna för dem. Taggning känner inte till Sort
 
 | Port | Adapter | Extern tjänst |
 |------|---------|---------------|
-| `Drive` (läsa, läsa ett byteintervall, läsa en fils uppgifter, skapa mapp, flytta, och ladda upp från fas 4). Ingen metod raderar | `adaptrar/drive.ts` | Google Drive API v3 (`@googleapis/drive`) |
+| `Drive` (läsa, läsa ett byteintervall, läsa en fils uppgifter, skapa mapp, flytta, och ladda upp från fas 4). Ingen metod raderar | `adaptrar/drive.ts`, med omförsöken i `adaptrar/driveanrop.ts` | Google Drive API v3 (`@googleapis/drive`) |
 | `DriveLasbar` (bara läsa, för provkörningen) | samma adapter | samma |
 | `Taggläsare` | `adaptrar/taggar.ts` | `music-metadata` med `@tokenizer/range` |
 | `Zipläsare` | `adaptrar/zip.ts` | `yauzl` |

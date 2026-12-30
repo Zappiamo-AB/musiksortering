@@ -2,7 +2,8 @@
 // den delade enheten (R15 punkt 6 och R20 punkt 5 i specs/002-sortering).
 import type { Installningar } from "../doman/konfiguration.ts";
 import type { Musikfil } from "../doman/musikfil.ts";
-import { skapaIndex, type Index } from "../doman/platsindex.ts";
+import { iOrdning } from "../doman/ordning.ts";
+import { jamforbar, skapaIndex, type Index } from "../doman/platsindex.ts";
 import { Korningsfel } from "./portar.ts";
 
 /** En fil med sökvägen till mappen den ligger i, från enhetens rot. */
@@ -13,6 +14,8 @@ export interface FilIMapp extends Musikfil {
 export interface Genomgang {
   readonly osorterat: readonly FilIMapp[];
   readonly index: Index;
+  /** Mapparna som filer flyttas till: sökvägen från enhetens rot, i NFC, och mappens id. */
+  readonly mappar: ReadonlyMap<string, string>;
 }
 
 export interface Enheten {
@@ -63,6 +66,18 @@ const filernaUnder = (barnen: Barnen, { id, sokvag }: Mapp): readonly FilIMapp[]
       : [{ ...ett, mapp: sokvag }],
   );
 
+/** Mappen och alla dess undermappar. Av mappar med samma sökväg kommer den som skapades först först. */
+const mapparnaUnder = (barnen: Barnen, mappen: Mapp): readonly Mapp[] => [
+  mappen,
+  ...iOrdning(barnen(mappen.id).filter(arMapp)).flatMap(({ id, namn }) =>
+    mapparnaUnder(barnen, { id, sokvag: `${mappen.sokvag}/${namn}` }),
+  ),
+];
+
+/** Mappens id per sökväg. Den första mappen med en sökväg gäller. */
+const idPerSokvag = (mapparna: readonly Mapp[]): ReadonlyMap<string, string> =>
+  new Map(mapparna.toReversed().map(({ id, sokvag }) => [jamforbar(sokvag), id]));
+
 /** Namnen direkt i mappen. En mapp som saknas har inga upptagna namn. */
 const namnenI = (barnen: Barnen, mappen: Mapp | undefined): readonly string[] =>
   mappen === undefined ? [] : barnen(mappen.id).map(({ namn }) => namn);
@@ -87,5 +102,10 @@ export const gaIgenom = (enheten: Enheten, namnen: Installningar["mappar"]): Gen
       manuell: namnenI(barnen, manuell),
       dubbletter: namnenI(barnen, dubbletter),
     }),
+    mappar: idPerSokvag(
+      [sorterat, manuell, dubbletter].flatMap((mappen) =>
+        mappen === undefined ? [] : mapparnaUnder(barnen, mappen),
+      ),
+    ),
   };
 };

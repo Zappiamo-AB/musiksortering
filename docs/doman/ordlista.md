@@ -25,6 +25,9 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Löpnummer | `lopnummer` | ` (2)` före ändelsen när namnet redan finns i Manuell hantering eller Dubbletter |
 | Körning | `Korning` | Ett varv av tjänsten: en genomgång och besluten för filerna i Osorterat, schemalagt eller manuellt |
 | Genomgång | `Genomgang` | Listningen av den delade enheten i början av en körning: mapparna, filerna i Osorterat och indexet |
+| Behandling | `behandla` | Det som en körning och en provkörning har gemensamt: konfigurationen, genomgången, besluten i ordning, tidsbudgeten och sammanställningen |
+| Flytt | `Flytt` | Filens nya mapp och namn, med ändringsdatumet och märkningen, i ett enda anrop till Drive |
+| Upptagen | `upptagen` | Utfallet när en annan körning redan pågår och körningen inte gör något |
 | Provkörning | `prov` | En körning som visar besluten utan att ändra något |
 | Spärren | `SORTERING` | Stoppar en körning utan `--prov` i en miljö där sorteringen inte är påslagen |
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |

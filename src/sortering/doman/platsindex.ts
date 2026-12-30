@@ -19,7 +19,8 @@ export interface Genomgangen {
   readonly dubbletter: readonly string[];
 }
 
-const jamforbar = (text: string): string => text.normalize("NFC");
+/** Texten i NFC, som namn och sökvägar jämförs i. */
+export const jamforbar = (text: string): string => text.normalize("NFC");
 
 export const skapaIndex = ({ platser, manuell, dubbletter }: Genomgangen): Index => ({
   platser: new Map(platser.map(({ nyckel, filId }) => [jamforbar(nyckel), filId])),
