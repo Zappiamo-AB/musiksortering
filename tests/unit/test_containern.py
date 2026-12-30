@@ -263,7 +263,7 @@ def _utskriften(fel: str) -> str:
 
 RATT_FEL = _utskriften("miljövariabeln DELAD_ENHET saknas eller är tom")
 SPARREN = _utskriften(
-    "sorteringen är avstängd i miljön, miljövariabeln SORTERING är inte pa",
+    "sorteringen är avstängd i miljön, miljövariabeln SORTERING är inte pa eller begransad",
 )
 # En krasch vid starten ger också slutkod 1, och Node visar raden i koden.
 KRASCHEN = """file:///app/src/ingangar/jobb.ts:29
