@@ -17,6 +17,8 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -107,48 +109,77 @@ def _taggen(repot: Path) -> str:
     return svar.stdout.removesuffix("\n")
 
 
-def test_taggen_ar_en_rad_som_docker_godtar(tmp_path: Path) -> None:
-    taggen = _taggen(_kopiera_repot(tmp_path / "repot"))
-    assert EN_TAGG.fullmatch(taggen), repr(taggen)
+def _innehallet_i(repot: Path) -> dict[Path, bytes]:
+    return {fil: fil.read_bytes() for fil in repot.rglob("*") if fil.is_file()}
 
 
-def test_samma_innehall_ger_samma_tagg_i_en_annan_katalog_med_andra_tider(tmp_path: Path) -> None:
-    # Kopian får nya ändringstider, som en ny utcheckning.
-    forsta, andra = (_kopiera_repot(tmp_path / namn) for namn in ("forsta", "andra"))
-    assert _taggen(forsta) == _taggen(andra)
+@dataclass(frozen=True)
+class DeladKopia:
+    """En kopia av repot som proven för taggen delar, med taggen och innehållet från början."""
+
+    repot: Path
+    taggen: str
+    ursprunget: dict[Path, bytes]
+
+    def aterstall(self) -> None:
+        """Samma filer med samma innehåll som från början. Tomma kataloger får stå kvar."""
+        nu = _innehallet_i(self.repot)
+        for ny in nu.keys() - self.ursprunget.keys():
+            ny.unlink()
+        for fil, innehallet in self.ursprunget.items():
+            if nu.get(fil) != innehallet:
+                fil.write_bytes(innehallet)
+
+
+@pytest.fixture(scope="session")
+def sessionens_kopia(tmp_path_factory: pytest.TempPathFactory) -> DeladKopia:
+    """Används bara genom `kopian`, som återställer den. Varje arbetare i xdist har sin egen."""
+    repot = _kopiera_repot(tmp_path_factory.mktemp("containertaggen") / "repot")
+    return DeladKopia(repot, _taggen(repot), _innehallet_i(repot))
+
+
+@pytest.fixture
+def kopian(sessionens_kopia: DeladKopia) -> Iterator[DeladKopia]:
+    """Den delade kopian, som återställs efter varje fall, också när fallet faller."""
+    yield sessionens_kopia
+    sessionens_kopia.aterstall()
+
+
+def test_taggen_ar_en_rad_som_docker_godtar(kopian: DeladKopia) -> None:
+    assert EN_TAGG.fullmatch(kopian.taggen), repr(kopian.taggen)
+
+
+def test_samma_innehall_ger_samma_tagg_i_en_annan_katalog_med_andra_tider(
+    kopian: DeladKopia, tmp_path: Path
+) -> None:
+    # Den andra kopian får nya ändringstider, som en ny utcheckning.
+    assert _taggen(_kopiera_repot(tmp_path / "andra")) == kopian.taggen
 
 
 @pytest.mark.parametrize("fil", INNEHALLET)
 def test_en_andring_i_en_fil_som_containern_byggs_av_ger_en_ny_tagg(
-    fil: str, tmp_path: Path
+    fil: str, kopian: DeladKopia
 ) -> None:
-    repot = _kopiera_repot(tmp_path / "repot")
-    fore = _taggen(repot)
-    _lagg_till(repot / fil, "\n")
-    assert _taggen(repot) != fore, f"{fil} ingår inte i taggen"
+    _lagg_till(kopian.repot / fil, "\n")
+    assert _taggen(kopian.repot) != kopian.taggen, f"{fil} ingår inte i taggen"
 
 
 @pytest.mark.parametrize("fil", ["src/sortering/ny.ts", "config/sortering/ny.json"])
-def test_en_ny_fil_i_containerns_kataloger_ger_en_ny_tagg(fil: str, tmp_path: Path) -> None:
-    repot = _kopiera_repot(tmp_path / "repot")
-    fore = _taggen(repot)
-    _lagg_till(repot / fil, "")
-    assert _taggen(repot) != fore
+def test_en_ny_fil_i_containerns_kataloger_ger_en_ny_tagg(fil: str, kopian: DeladKopia) -> None:
+    _lagg_till(kopian.repot / fil, "")
+    assert _taggen(kopian.repot) != kopian.taggen
 
 
-def test_en_fil_som_byter_namn_ger_en_ny_tagg(tmp_path: Path) -> None:
-    repot = _kopiera_repot(tmp_path / "repot")
-    fore = _taggen(repot)
-    (repot / "src/ingangar/jobb.ts").rename(repot / "src/ingangar/jobbet.ts")
-    assert _taggen(repot) != fore
+def test_en_fil_som_byter_namn_ger_en_ny_tagg(kopian: DeladKopia) -> None:
+    jobbet = kopian.repot / "src/ingangar/jobb.ts"
+    jobbet.rename(jobbet.with_name("jobbet.ts"))
+    assert _taggen(kopian.repot) != kopian.taggen
 
 
 @pytest.mark.parametrize("fil", UTANFOR)
-def test_en_andring_utanfor_containern_ger_samma_tagg(fil: str, tmp_path: Path) -> None:
-    repot = _kopiera_repot(tmp_path / "repot")
-    fore = _taggen(repot)
-    _lagg_till(repot / fil, "en ändring\n")
-    assert _taggen(repot) == fore
+def test_en_andring_utanfor_containern_ger_samma_tagg(fil: str, kopian: DeladKopia) -> None:
+    _lagg_till(kopian.repot / fil, "en ändring\n")
+    assert _taggen(kopian.repot) == kopian.taggen
 
 
 # --- Containerns väg till registren --------------------------------------------------------
