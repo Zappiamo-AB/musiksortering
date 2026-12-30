@@ -1,8 +1,9 @@
-// Provkörningen får bara porten `DriveLasbar`, som saknar metoder som ändrar Drive (T076,
+// Porten `Drive` saknar metoder som raderar, lägger i papperskorgen eller skriver över, och
+// provkörningen får bara porten `DriveLasbar`, som saknar metoder som ändrar Drive (T076,
 // R16 punkt 3 och R19 punkt 3). Typerna prövas av `make typkontroll` och anropen när testet körs.
 import { expect, expectTypeOf, test } from "vitest";
 
-import type { DriveLasbar } from "../../../../src/sortering/tillampning/portar.ts";
+import type { Drive, DriveLasbar, Flytt } from "../../../../src/sortering/tillampning/portar.ts";
 import type { DriveIMinnet } from "../../../hjalp/driveIMinnet.ts";
 import {
   driveMed,
@@ -23,6 +24,15 @@ const bevakad = (drive: DriveIMinnet, tagna: Set<string>): DriveIMinnet =>
       return typeof vardet === "function" ? (vardet.bind(malet) as unknown) : vardet;
     },
   });
+
+test("porten Drive har bara metoder som läser, skapar en mapp och flyttar", () => {
+  expectTypeOf<Drive>().toExtend<DriveLasbar>();
+  expectTypeOf<keyof Drive>().toEqualTypeOf<
+    "lista" | "lasIntervall" | "lasFil" | "skapaMapp" | "flytta"
+  >();
+  // Inget fält för filens innehåll eller papperskorgen.
+  expectTypeOf<keyof Flytt>().toEqualTypeOf<"id" | "fran" | "till" | "namn" | "andrad" | "plats">();
+});
 
 test("provkörningen får bara porten DriveLasbar och tar bara i metoder som läser", async () => {
   expectTypeOf<keyof DriveLasbar>().toEqualTypeOf<"lista" | "lasIntervall">();

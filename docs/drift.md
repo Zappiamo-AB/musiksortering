@@ -114,11 +114,13 @@ tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[
 
 ### Schemat i prod
 
-Schemat är pausat i kod (`paused`) tills T104, och startas av en PR som ändrar värdet (R15 punkt 9
-i spec 002). Pausen hindrar bara de schemalagda körningarna:
+Schemat är pausat i kod tills T104, och startas av en PR som ändrar `local.sorteringen_startad` i
+`infra/sortering/main.tf` till `true`. Värdet styr både `paused` och spärren `SORTERING` (R15 punkt 9
+och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
 
-- En körning för hand utan `--prov` är en riktig körning. Den ändrar filer i Drive så snart
-  sorteringen är driftsatt (PR D). Kör alltid med `--prov` före T104.
+- En körning för hand utan `--prov` är en riktig körning. När PR D1 är driftsatt stoppas den i prod
+  av spärren `SORTERING` fram till T104 (R15 punkt 10 i spec 002), med slutkod 1 och ett larmmejl.
+  Ändra aldrig variabeln för en körning, och kör alltid med `--prov` före T104.
 - Schemat går att starta och köra i konsolen, också när det är pausat i koden. Gör det inte före T104.
 
 ## 5. Drive
@@ -196,3 +198,5 @@ i spec 002). Pausen hindrar bara de schemalagda körningarna:
 | 2026-12-30 | Den andra provkörningen i prod | ägaren | Efter mergen av #99 (2764a6d), sedan det hade kontrollerats att jobbet i test och prod kör versionen med taggen `aktuell`. `--prov`, 146 sekunder, utfall `klar`. 721 filer: 680 flyttas och 41 går till `Manuell hantering` (31 okänd genre, 5 krockar, 4 utan genre och 1 utan artist). 0 väntar och 0 är kvar. Ägaren delade bara antalen. Inget ändrades i Drive (US4 s1, #71) |
 | 2026-12-30 | Rollerna, API:erna, mejlkanalen, schemats konto och revisionsloggen i test och prod | ägaren, Claude Code | Ägaren körde `tofu plan` och `tofu apply` för `infra/ci/` från grenen för #101, först i test (4 nya resurser) och sedan i prod (9 nya), utan ändringar eller borttagningar. Före det krävdes en ny inloggning med `gcloud auth application-default login`. Claude Code läste efteråt, utan att visa id:n: CI har exakt de beslutade rollerna i båda miljöerna, `sortering-jobb` har `run.viewer` på jobbet, `sortering-schema` har bara `run.invoker` på jobbet och ingen roll på projektet, bucketen `revision` sparar i 396 dagar och är inte låst, sinken är påslagen, och inget schema finns än (T100, R24 punkt 11 och 13, #71) |
 | 2026-12-30 | Miljöhemligheten `LARMKANAL` i `test` och `prod` | ägaren | Satt med `gh secret set --env`, utan att visa värdena: i test ur `tofu output` för `infra/ci/` och i prod ur tillståndet för `infra/fakturering/`. Kontrollerat med `gh secret list --env` att namnet finns i båda. Värdena prövas av driftsättningen efter mergen av #101 (T101, R24 punkt 13, #71) |
+| 2026-12-30 | Schemat och larmet driftsatta i test och prod | ägaren, Claude Code | Mergen av #101 (4969075) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52717858401), grön i test och prod med grönt röktest. Larmpolicyn finns i båda miljöerna, och CI behövde ingen roll för att läsa mejlkanalen (R24 punkt 13). Schemat i prod är `PAUSED` och har aldrig startat. Jobbet kör versionen med taggen `aktuell`, och loggen har inga identifierare. Larmets mejl prövas i T102 (T100, T101, #71) |
+| 2026-12-30 | Larmet provat i testmiljön | ägaren, Claude Code | Jobbet i test kördes två gånger med `--prov` och ett påhittat id för den delade enheten, som bara gällde de körningarna. Drive svarade 404 på `files.list`, och jobbet avslutades med kod 1 och en sammanställning med utfallet `avbruten`. Den första körningen misslyckades 10:26:39, och ägaren fick mejlet 10:30. Den andra misslyckades 10:33:09, medan larmet var öppet, och gav inget nytt mejl. Inget ändrades i Drive, och jobbets definition är oförändrad. Att larmet stängs och därefter ger ett nytt mejl är inte provat än (T102, R19 punkt 4, #71) |

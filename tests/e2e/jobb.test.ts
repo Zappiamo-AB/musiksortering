@@ -1,6 +1,7 @@
 // Jobbet körs med kommandot i specs/002-sortering/contracts/jobbet.md och skriver driftposterna
 // för start och slut i formatet i contracts/revisionslogg.md (T060). Utan --prov skriver jobbet
-// bara dem. Provkörningens utfall prövas i tests/e2e/sortering/provkorning.test.ts.
+// bara dem, och bara när SORTERING är pa (T177). Spärrens alla värden prövas i
+// tests/e2e/sortering/sparren.test.ts och provkörningens utfall i provkorning.test.ts där.
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -19,11 +20,17 @@ interface Fall {
 }
 
 const FALLEN: readonly Fall[] = [
-  { namn: "utan argument", argument: [], miljon: {}, korning: "lokal", prov: false },
+  {
+    namn: "utan argument",
+    argument: [],
+    miljon: { SORTERING: "pa" },
+    korning: "lokal",
+    prov: false,
+  },
   {
     namn: "i Cloud Run",
     argument: [],
-    miljon: { CLOUD_RUN_EXECUTION: "sortering-abc12" },
+    miljon: { SORTERING: "pa", CLOUD_RUN_EXECUTION: "sortering-abc12" },
     korning: "sortering-abc12",
     prov: false,
   },
@@ -48,8 +55,19 @@ test.each(FALLEN)("jobbet skriver start och slut och avslutas med kod 0 $namn", 
   ]);
 });
 
+// Larmet räknar misslyckade körningar, så processen själv måste avslutas med kod 1.
+test("utan --prov och utan SORTERING avslutas processen med kod 1", () => {
+  const svar = korJobbet({ argument: [], miljon: {} });
+
+  expect(svar.status, svar.stderr).toBe(1);
+  expect(posterna(svar.stdout).at(-1)).toEqual(
+    driftpost({ korning: "lokal", prov: false }, { handelse: "slut", slutkod: 1 }),
+  );
+});
+
+// Körningen är tillåten, så att det är argumentet och inte spärren som stoppar den.
 test("ett felskrivet --prov ger slutkod 1 och ingen post, så att det inte blir en vanlig körning", () => {
-  const svar = korJobbet({ argument: ["--Prov"], miljon: {} });
+  const svar = korJobbet({ argument: ["--Prov"], miljon: { SORTERING: "pa" } });
 
   expect(svar.status, svar.stderr).toBe(1);
   expect(svar.stdout).toBe("");

@@ -39,8 +39,16 @@ export class Drivefel extends Korningsfel implements Drivesvar {
   }
 }
 
-/** Byten från `start` till och med `slut`. Ger alla byten, eller kastar ett fel. */
-export type LasIntervall = (id: string, start: number, slut: number) => Promise<Uint8Array>;
+/**
+ * Byten från `start` till och med `slut`. Ger alla byten, eller kastar ett fel. En läsning som
+ * signalen avbryter kastar ett fel utan att göras om.
+ */
+export type LasIntervall = (
+  id: string,
+  start: number,
+  slut: number,
+  signal?: AbortSignal,
+) => Promise<Uint8Array>;
 
 /** Den delade enheten i Drive, utan något som ändrar den. */
 export interface DriveLasbar {
@@ -49,14 +57,49 @@ export interface DriveLasbar {
   readonly lasIntervall: LasIntervall;
 }
 
+export interface NyMapp {
+  readonly namn: string;
+  /** Id för mappen som den nya ska ligga i. */
+  readonly foralder: string;
+}
+
+/** Filens nya läge i Drive. Mapparna anges med sina id. */
+export interface Flytt {
+  readonly id: string;
+  /** Mappen som filen ligger i. Ligger den inte där ger flytten ett fel, och filen är orörd. */
+  readonly fran: string;
+  readonly till: string;
+  readonly namn: string;
+  /** Filens ändringsdatum före flytten, som den behåller (FR-005a). */
+  readonly andrad: Date;
+  /** Platsens text, för märkningen av en fil som läggs i Sorterat. */
+  readonly plats?: string;
+}
+
+/** Den delade enheten i Drive. Ingen metod raderar, skriver över eller lägger i papperskorgen. */
+export interface Drive extends DriveLasbar {
+  /** Filens uppgifter nu, eller null när den ligger i papperskorgen. */
+  readonly lasFil: (id: string) => Promise<Musikfil | null>;
+  /** Skapar mappen och svarar med dess id. */
+  readonly skapaMapp: (mappen: NyMapp) => Promise<string>;
+  /** Flyttar filen i ett enda anrop och svarar med dess uppgifter efteråt. */
+  readonly flytta: (flytten: Flytt) => Promise<Musikfil>;
+}
+
+/** Jobbets körningar i Cloud Run. */
+export interface Korningar {
+  /** Om en annan körning än den egna pågår. Kastar ett Korningsfel när det inte går att avgöra. */
+  readonly annanPagar: () => Promise<boolean>;
+}
+
 export type FilAttLasa = Pick<Musikfil, "id" | "namn" | "storlek">;
 
 export interface Tagglasare {
   /**
    * Taggarna, eller null när filen inte går att tolka eller har ett annat format än ändelsen
-   * säger. Ett fel från Drive kastas vidare.
+   * säger. Ett fel från Drive kastas vidare. Signalen avbryter läsningen.
    */
-  readonly las: (fil: FilAttLasa) => Promise<Taggar | null>;
+  readonly las: (fil: FilAttLasa, signal?: AbortSignal) => Promise<Taggar | null>;
 }
 
 export interface Klocka {

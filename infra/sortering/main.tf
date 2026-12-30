@@ -9,11 +9,16 @@ locals {
 
   region = "europe-north2"
 
+  # Startar sorteringen i prod: släpper spärren och pausen i schemat (R15 punkt 9 och 10). Ändras till
+  # true i T104, i en egen PR som ägaren mergar. Testmiljön är inte spärrad.
+  sorteringen_startad = false
+
   # contracts/konfiguration.md, Miljövariabler på jobbet. Cloud Run sätter resten.
   miljovariabler = {
     DELAD_ENHET = var.delad_enhet
     GCP_PROJEKT = var.projekt
     GCP_REGION  = local.region
+    SORTERING   = var.miljo == "test" || local.sorteringen_startad ? "pa" : "av"
   }
 
   # Schemat står bara i konfigurationen, och cron-uttrycket byggs ur den (R15 punkt 1). Kontrollen av
@@ -98,8 +103,8 @@ resource "google_cloud_scheduler_job" "sortering" {
   schedule    = local.cron
   time_zone   = local.schema.tidszon
 
-  # Pausat tills T104. Starten är en egen PR som ägaren mergar (R15 punkt 9).
-  paused = true
+  # Pausat tills T104 (R15 punkt 9).
+  paused = !local.sorteringen_startad
 
   # En missad körning tas av nästa, så inga omförsök (R15 punkt 4).
   retry_config {

@@ -219,6 +219,24 @@ test("en ljudfil utan taggar går att tolka och saknar alla tre fälten", async 
   expect(await lasTaggarna("tyst.wav", tystWav())).toEqual(INGA);
 });
 
+// Signalen avbryter läsningarna som pågår när körningen slutar (T171, R15 punkt 3).
+test.each(LJUDFORMATEN)("varje läsning av %s får signalen som avbryter den", async (format) => {
+  const innehall = ljudfil(format, { egen: TAGGARNA });
+  const { signal } = new AbortController();
+  const signaler: unknown[] = [];
+  const lasaren = skapaTagglasare({
+    lasIntervall: (_id, start, slut, lasningens) => {
+      signaler.push(lasningens);
+      return Promise.resolve(new Uint8Array(innehall.subarray(start, slut + 1)));
+    },
+  });
+
+  await lasaren.las({ id: FILENS_ID, namn: `natt.${format}`, storlek: innehall.length }, signal);
+
+  expect(signaler).not.toEqual([]);
+  expect(signaler.filter((en) => en !== signal)).toEqual([]);
+});
+
 test("ändelsen med versaler är samma ljudformat", async () => {
   expect(await lasTaggarna("NATT.MP3", ljudfil("mp3", { egen: TAGGARNA }))).toEqual(LASTA);
 });

@@ -19,7 +19,8 @@ i Drive och vad som händer när Drive slutar svara.
    läsningen precis före, eftersom ett nytt namn eller en ny märkning annars byter det mot
    tiden för flytten (FR-005a).
 2. **Kontrollen före och efter**: innan flytten läses filen igen (`files.get`) och flytten görs
-   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. Efter flytten
+   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. En fil i
+   papperskorgen har kvar sin förälder i Drive men räknas inte som kvar i Osorterat. Efter flytten
    kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
    oförändrat (FR-005), och `modifiedTime` är oförändrad (FR-005a). Ett Google-dokument har ingen
    `md5Checksum`, varken före eller efter, och det räknas som oförändrat. En avvikelse avbryter körningen som ett fel (larm, FR-024).
@@ -93,7 +94,8 @@ En fil som ägaren har laddat upp till den riktiga enheten har uppladdningsdagen
 det gamla datumet i `modifiedTime` (ägarens iakttagelse i webbgränssnittet 2026-12-29).
 
 **Scopet**: provkörningen begär bara `drive.readonly`. Listningen av enheten fungerar med det inne
-i jobbet i test, och byteintervallen också (2026-12-30, provkörningen efter mergen av #98). Körningen som flyttar filer behöver `drive` (PR D).
+i jobbet i test, och byteintervallen också (2026-12-30, provkörningen efter mergen av #98). Körningen
+som flyttar filer behöver `drive`. Klienten som begär den finns från PR D1 och kopplas in i D2.
 
 **Listningen kan dröja**: en nyss uppladdad fil saknades i `files.list` efter 12 sekunder och fanns med
 efter någon minut (2026-12-30). En körning kan alltså missa en ny fil, och nästa tar den. Röktestet
@@ -102,6 +104,11 @@ i T082 måste räkna med det.
 **Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
 prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
 väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
+
+**Öppet inför D2** (2026-12-30): genomför Drive en ändring utan att svaret kommer fram gör punkt 6 om
+anropet. En mapp kan då skapas två gånger. För en flytt väntas omförsöket ge 403, eftersom filen redan
+har lämnat mappen, och körningen avbryts utan raden `klar` fast filen ligger rätt. Ägaren avgör hur
+körningen gör innan den kopplas in (T089).
 
 En fil som en DJ hinner flytta mellan kontrollen och flytten ger alltså ett fel som inte görs om
 (punkt 6), och filen är orörd. En fil som flyttas till Osorterat inom enheten får ingen ny tid och

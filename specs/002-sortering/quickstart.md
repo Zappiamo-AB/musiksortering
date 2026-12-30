@@ -50,7 +50,7 @@ körningen gör samma sak.
 
 1. README med texten i `docs/information-till-djs.md` ligger i roten av den delade enheten,
    och DJ:arna har fått en påminnelse (R10 punkt 9, `docs/drift.md` avsnitt 5).
-2. Mapparna finns, och schemat är pausat.
+2. Mapparna finns, schemat är pausat och spärren `SORTERING` är av (R15 punkt 10).
 3. En provkörning i prod. Ägaren läser sammanställningen.
 4. Schemat startas. Ägaren lägger en egen påhittad fil i Osorterat och ser den i Sorterat
    inom 15 minuter (SC-001).

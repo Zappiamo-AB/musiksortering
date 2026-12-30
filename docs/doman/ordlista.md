@@ -26,6 +26,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Körning | `Korning` | Ett varv av tjänsten: en genomgång och besluten för filerna i Osorterat, schemalagt eller manuellt |
 | Genomgång | `Genomgang` | Listningen av den delade enheten i början av en körning: mapparna, filerna i Osorterat och indexet |
 | Provkörning | `prov` | En körning som visar besluten utan att ändra något |
+| Spärren | `SORTERING` | Stoppar en körning utan `--prov` i en miljö där sorteringen inte är påslagen |
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
 | Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
 | Märkning | `markning` | Egenskaperna (`appProperties`) som tjänsten sätter på en fil: `plats` när den läggs i Sorterat, `urZip` och `zipPost` när den har packats upp ur en zip-fil |

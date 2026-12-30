@@ -1,15 +1,21 @@
-// Koden når bara Drive med anrop som läser, och klienten begär bara läsrätten (R16 punkt 3 och
-// gränsen för PR B i specs/002-sortering/tasks.md, avsnittet Fem PR:er).
-//
-// PR D lägger till flytten: då utökas TILLATNA_METODER och LASRATTEN byts.
+// Koden når Drive bara med anropen som läser, skapar en mapp och flyttar, och aldrig med ett som
+// raderar (R16 punkt 3 i specs/002-sortering). Provkörningens klient begär bara läsrätten, och
+// klienten som flyttar begär `drive` (R16, avsnittet Scopet).
 import { auth } from "@googleapis/drive";
 import { beforeAll, expect, test } from "vitest";
 
-import { skapaDriveklient } from "../../../src/sortering/adaptrar/drive.ts";
+import {
+  skapaDriveklient,
+  skapaFlyttandeDriveklient,
+} from "../../../src/sortering/adaptrar/drive.ts";
 import { Kodlasaren } from "../../hjalp/driveanrop.ts";
 
-const TILLATNA_METODER = ["files.get", "files.list"];
+const TILLATNA_METODER = ["files.create", "files.get", "files.list", "files.update"];
 const LASRATTEN = "https://www.googleapis.com/auth/drive.readonly";
+const RATTEN_ATT_FLYTTA = "https://www.googleapis.com/auth/drive";
+/** För frågan om pågående körningar (R15 punkt 4). */
+const MOLNRATTEN = "https://www.googleapis.com/auth/cloud-platform";
+const CLOUD_RUN = "https://run.googleapis.com/";
 
 /** Ändrande anrop på de sätt som en metod kan nås, och ett förbi klienten. */
 const ANDRANDE_KOD = `
@@ -38,9 +44,16 @@ beforeAll(() => {
 }, INLASNINGENS_GRANS_MS);
 
 test(
-  "koden i src/ har inget anrop som ändrar Drive",
+  "koden i src/ har bara de tillåtna anropen till Drive, och når inget annat än Cloud Run",
   () => {
-    expect(kodlasaren.iSrc()).toEqual({ metoder: TILLATNA_METODER, adresser: [LASRATTEN] });
+    const { metoder, adresser } = kodlasaren.iSrc();
+
+    expect(metoder).toEqual(TILLATNA_METODER);
+    expect(adresser.filter((adressen) => !adressen.startsWith(CLOUD_RUN))).toEqual([
+      MOLNRATTEN,
+      RATTEN_ATT_FLYTTA,
+      LASRATTEN,
+    ]);
   },
   INLASNINGENS_GRANS_MS,
 );
@@ -60,9 +73,16 @@ test(
   INLASNINGENS_GRANS_MS,
 );
 
-test("klienten begär bara rätten att läsa Drive", () => {
+test("provkörningens klient begär bara rätten att läsa Drive", () => {
   const kontot = skapaDriveklient().context._options.auth;
 
   expect(kontot).toBeInstanceOf(auth.Compute);
   expect(kontot).toMatchObject({ scopes: [LASRATTEN] });
+});
+
+test("klienten som flyttar begär rätten att ändra Drive", () => {
+  const kontot = skapaFlyttandeDriveklient().context._options.auth;
+
+  expect(kontot).toBeInstanceOf(auth.Compute);
+  expect(kontot).toMatchObject({ scopes: [RATTEN_ATT_FLYTTA] });
 });

@@ -26,7 +26,7 @@ tillbaka taggarna och revisionsraderna för dem. Taggning känner inte till Sort
 
 | Port | Adapter | Extern tjänst |
 |------|---------|---------------|
-| `Drive` (läsa, läsa ett byteintervall, skapa mapp, ladda upp, flytta). Ingen metod raderar | `adaptrar/drive.ts` | Google Drive API v3 (`@googleapis/drive`) |
+| `Drive` (läsa, läsa ett byteintervall, läsa en fils uppgifter, skapa mapp, flytta, och ladda upp från fas 4). Ingen metod raderar | `adaptrar/drive.ts` | Google Drive API v3 (`@googleapis/drive`) |
 | `DriveLasbar` (bara läsa, för provkörningen) | samma adapter | samma |
 | `Taggläsare` | `adaptrar/taggar.ts` | `music-metadata` med `@tokenizer/range` |
 | `Zipläsare` | `adaptrar/zip.ts` | `yauzl` |
