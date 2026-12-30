@@ -19,7 +19,8 @@ i Drive och vad som händer när Drive slutar svara.
    läsningen precis före, eftersom ett nytt namn eller en ny märkning annars byter det mot
    tiden för flytten (FR-005a).
 2. **Kontrollen före och efter**: innan flytten läses filen igen (`files.get`) och flytten görs
-   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. Efter flytten
+   bara om den fortfarande ligger i Osorterat med samma MD5 som i genomgången. En fil i
+   papperskorgen har kvar sin förälder i Drive men räknas inte som kvar i Osorterat. Efter flytten
    kontrolleras svaret: föräldern är målmappen, namnet är det nya och `md5Checksum` är
    oförändrat (FR-005), och `modifiedTime` är oförändrad (FR-005a). Ett Google-dokument har ingen
    `md5Checksum`, varken före eller efter, och det räknas som oförändrat. En avvikelse avbryter körningen som ett fel (larm, FR-024).

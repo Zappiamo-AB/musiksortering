@@ -18,9 +18,11 @@ export class StyrdLasare implements Tagglasare {
   /** Det största antalet läsningar som har pågått samtidigt. */
   flest = 0;
   readonly #pagar = new Map<string, Lasningen>();
+  readonly #signaler = new Map<string, AbortSignal | undefined>();
 
-  readonly las = ({ id }: FilAttLasa): Promise<Taggar | null> => {
+  readonly las = ({ id }: FilAttLasa, signal?: AbortSignal): Promise<Taggar | null> => {
     const lasningen = Promise.withResolvers<Taggar | null>();
+    this.#signaler.set(id, signal);
     this.paborjade.push(id);
     this.#pagar.set(id, lasningen);
     this.flest = Math.max(this.flest, this.#pagar.size);
@@ -37,6 +39,11 @@ export class StyrdLasare implements Tagglasare {
   misslyckas(id: string, felet: Error): Promise<void> {
     this.#avsluta(id).reject(felet);
     return tillsDetArLugnt();
+  }
+
+  /** Om läsningen av filen är avbruten, eller undefined när den inte fick någon signal. */
+  avbruten(id: string): boolean | undefined {
+    return this.#signaler.get(id)?.aborted;
   }
 
   /** Avslutar läsningarna en i taget tills ingen pågår, alltid den som började sist. */

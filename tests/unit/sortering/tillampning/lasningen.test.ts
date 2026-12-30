@@ -114,6 +114,35 @@ test("efter tidsbudgeten börjar ingen ny läsning, och de som pågår används 
   ]);
 });
 
+// Annars håller omförsöken i dem jobbet igång och skriver driftposter efter `slut` (T171).
+test.each([
+  {
+    fall: "ett fel från Drive",
+    handelsen: ({ lasaren }: Startad) =>
+      lasaren.misslyckas("b", new Drivefel({ anrop: "files.get", status: 404 })),
+    slutkod: 1,
+  },
+  {
+    fall: "tidsbudgeten",
+    handelsen: ({ lasaren, klocka }: Startad) => {
+      klocka.framMinuter(8);
+      return lasaren.klar("b");
+    },
+    slutkod: 0,
+  },
+])("läsningarna som pågår avbryts när $fall avslutar körningen", async (fallet) => {
+  const startad = await starta(...["a", "b", "c", "d"].map((id) => ljudfilen(id)));
+  const { lasaren, korningen } = startad;
+  const avbrutna = () => ["c", "d"].map((id) => lasaren.avbruten(id));
+
+  await lasaren.klar("a");
+  expect(avbrutna()).toEqual([false, false]);
+  await fallet.handelsen(startad);
+
+  expect(await korningen).toMatchObject({ slutkod: fallet.slutkod });
+  expect(avbrutna()).toEqual([true, true]);
+});
+
 /** Avvisade löften som ingen tog hand om medan testet kördes. */
 const ohanteradeFel = (): readonly unknown[] => {
   const felen: unknown[] = [];

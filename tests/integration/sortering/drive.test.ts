@@ -1,101 +1,75 @@
 // Drive-adapterns läsning mot ett falskt nät: listningen, fälten, byteintervallen och omförsöken
-// (T077, FR-007, R15 punkt 6 och R16 punkt 3, 6 och 7 i specs/002-sortering).
+// (T077, FR-007, R15 punkt 6 och R16 punkt 3, 6 och 7 i specs/002-sortering). Omförsöken prövas för
+// alla anrop, också de som ändrar Drive. Resten av flytten prövas i driveflytten.test.ts.
 import { expect, test } from "vitest";
 
-import { skapaDriveLasbar } from "../../../src/sortering/adaptrar/drive.ts";
-import { Drivefel } from "../../../src/sortering/tillampning/portar.ts";
+import {
+  skapaDrive,
+  skapaDriveLasbar,
+  type Drivemiljo,
+} from "../../../src/sortering/adaptrar/drive.ts";
+import {
+  DOKUMENTET,
+  enDrivemiljo,
+  FLYTTEN,
+  kontrolleraDrivefelet,
+  LJUDFILEN,
+  MAPPEN,
+  TIDERNA_LASTA,
+} from "../../hjalp/drivemiljo.ts";
 import { DOKUMENTTYPEN, ENHETEN, MAPPTYPEN } from "../../hjalp/driveIMinnet.ts";
 import {
   drivesvar,
   falten,
   FalsktDriveApi,
   ingetSvar,
-  SVARSTEXT,
   type Storning,
 } from "../../hjalp/falsktDriveApi.ts";
 
-const TIDERNA = {
-  createdTime: "2027-01-09T12:00:00.000Z",
-  modifiedTime: "2014-06-01T12:00:00.000Z",
-};
-const TIDERNA_LASTA = {
-  skapad: new Date("2027-01-09T12:00:00Z"),
-  andrad: new Date("2014-06-01T12:00:00Z"),
-};
-
-const LJUDFILEN = {
-  id: "fil-natt",
-  name: "natt.mp3",
-  mimeType: "audio/mpeg",
-  parents: ["mapp-osorterat"],
-  md5Checksum: "0123456789abcdef0123456789abcdef",
-  size: "1000",
-  trashed: false,
-  appProperties: { plats: "pahittat-hashvarde" },
-  ...TIDERNA,
-  lastModifyingUser: { displayName: "Påhittad Person" },
-};
-const MAPPEN = {
-  id: "mapp-osorterat",
-  name: "Osorterat",
-  mimeType: MAPPTYPEN,
-  parents: [ENHETEN],
-  trashed: false,
-  ...TIDERNA,
-};
-const DOKUMENTET = { ...MAPPEN, id: "dokument", name: "x.mp3", mimeType: DOKUMENTTYPEN };
 const SLANGD = { ...LJUDFILEN, id: "slangd", trashed: true };
 
 const INNEHALLET = Buffer.from("0123456789");
 
-/** Adaptern mot det falska nätet, med väntan och omförsöken antecknade i stället för utförda. */
-const enAdapter = (api: FalsktDriveApi) => {
-  const vantat: number[] = [];
-  const omforsoken: object[] = [];
-  const adaptern = skapaDriveLasbar({
-    enhet: ENHETEN,
-    klient: api.klient(),
-    vanta: (millisekunder) => {
-      vantat.push(millisekunder);
-      return Promise.resolve();
-    },
-    driftlogg: {
-      omforsok: (posten) => {
-        omforsoken.push(posten);
-      },
-    },
-  });
-  return { adaptern, vantat, omforsoken };
-};
+/** Den läsbara adaptern mot det falska nätet. */
+const enAdapter = (api: FalsktDriveApi) => ({
+  adaptern: skapaDriveLasbar(enDrivemiljo(api).miljon),
+});
 
-type Adaptern = ReturnType<typeof enAdapter>["adaptern"];
+const lasFyraByte = (miljon: Drivemiljo): Promise<unknown> =>
+  skapaDriveLasbar(miljon).lasIntervall("fil-natt", 0, 3);
 
-/** Texterna som ett fel aldrig får ha: id, filnamn, adress och svarets text. */
-const HEMLIGT = [ENHETEN, "fil-natt", "natt.mp3", "googleapis", SVARSTEXT];
-
-/** Kontrollerar att anropet slutade med ett Drivefel som går att logga. */
-const kontrolleraDrivefelet = (utfallet: PromiseSettledResult<unknown>, anrop: string): void => {
-  const felet: unknown = utfallet.status === "rejected" ? utfallet.reason : undefined;
-  expect(felet).toBeInstanceOf(Drivefel);
-  expect(felet).toMatchObject({ anrop });
-  expect(HEMLIGT.filter((texten) => String(felet).includes(texten))).toEqual([]);
-};
-
-/** Adapterns två anrop, med namnen på metoderna i Drives API. */
+/** Adaptrarnas anrop, med namnen på metoderna i Drives API. */
 const ANROPEN = [
-  { anrop: "files.list", gor: (adaptern: Adaptern): Promise<unknown> => adaptern.lista() },
   {
+    vad: "listningen",
+    anrop: "files.list",
+    gor: (miljon: Drivemiljo): Promise<unknown> => skapaDriveLasbar(miljon).lista(),
+  },
+  { vad: "byteintervallet", anrop: "files.get", gor: lasFyraByte },
+  {
+    vad: "filens uppgifter",
     anrop: "files.get",
-    gor: (adaptern: Adaptern): Promise<unknown> => adaptern.lasIntervall("fil-natt", 0, 3),
+    gor: (miljon: Drivemiljo): Promise<unknown> => skapaDrive(miljon).lasFil("fil-natt"),
+  },
+  {
+    vad: "den nya mappen",
+    anrop: "files.create",
+    gor: (miljon: Drivemiljo): Promise<unknown> =>
+      skapaDrive(miljon).skapaMapp({ namn: "House", foralder: "mapp-sorterat" }),
+  },
+  {
+    vad: "flytten",
+    anrop: "files.update",
+    gor: (miljon: Drivemiljo): Promise<unknown> => skapaDrive(miljon).flytta(FLYTTEN),
   },
 ];
 
 /** Kör anropet när de första svaren är störningen. */
-const korStord = async (gor: (adaptern: Adaptern) => Promise<unknown>, storningar: Storning[]) => {
+const korStord = async (gor: (miljon: Drivemiljo) => Promise<unknown>, storningar: Storning[]) => {
   const api = new FalsktDriveApi([LJUDFILEN], INNEHALLET);
   api.storningar.push(...storningar);
-  const { adaptern, vantat, omforsoken } = enAdapter(api);
-  const [utfallet] = await Promise.allSettled([gor(adaptern)]);
+  const { miljon, vantat, omforsoken } = enDrivemiljo(api);
+  const [utfallet] = await Promise.allSettled([Promise.resolve(miljon).then(gor)]);
   return { utfallet, vantat, omforsoken, antal: api.anropen.length };
 };
 
@@ -210,11 +184,11 @@ const GORS_OM = [
   { fall: "inget svar alls", storning: ingetSvar, status: undefined },
 ];
 
-const medBadaAnropen = <Fallet extends object>(fallen: readonly Fallet[]) =>
+const medAllaAnropen = <Fallet extends object>(fallen: readonly Fallet[]) =>
   ANROPEN.flatMap((anropet) => fallen.map((fallet) => ({ ...anropet, ...fallet })));
 
-test.each(medBadaAnropen(GORS_OM))(
-  "$anrop görs om efter $fall",
+test.each(medAllaAnropen(GORS_OM))(
+  "$anrop för $vad görs om efter $fall",
   async ({ anrop, gor, storning, status }) => {
     const { utfallet, omforsoken, antal } = await korStord(gor, [storning]);
 
@@ -225,7 +199,7 @@ test.each(medBadaAnropen(GORS_OM))(
 );
 
 test.each(ANROPEN)(
-  "$anrop ger upp efter 6 omförsök med väntan 1, 2, 4, 8, 16 och 32 sekunder plus högst en",
+  "$anrop för $vad ger upp efter 6 omförsök med väntan 1, 2, 4, 8, 16 och 32 sekunder plus högst en",
   async ({ anrop, gor }) => {
     const storningar = Array<Storning>(7).fill(drivesvar(503));
 
@@ -254,8 +228,8 @@ const GORS_INTE_OM = [
   },
 ];
 
-test.each(medBadaAnropen(GORS_INTE_OM))(
-  "$anrop görs inte om efter $fall",
+test.each(medAllaAnropen(GORS_INTE_OM))(
+  "$anrop för $vad görs inte om efter $fall",
   async ({ anrop, gor, storning, status }) => {
     const { utfallet, vantat, omforsoken, antal } = await korStord(gor, [storning]);
 
@@ -267,7 +241,7 @@ test.each(medBadaAnropen(GORS_INTE_OM))(
 );
 
 test.each(ANROPEN)(
-  "felet från $anrop har varken id, adress eller svarets text",
+  "felet från $anrop för $vad har varken id, adress eller svarets text",
   async ({ anrop, gor }) => {
     const { utfallet } = await korStord(gor, [drivesvar(404)]);
 
@@ -277,9 +251,6 @@ test.each(ANROPEN)(
 
 /** De två första av de fyra byte som `lasIntervall("fil-natt", 0, 3)` ber om. */
 const avkortat: Storning = () => new Response("01", { status: 206 });
-
-const lasFyraByte = (adaptern: Adaptern): Promise<unknown> =>
-  adaptern.lasIntervall("fil-natt", 0, 3);
 
 test("ett avkortat svar på ett byteintervall görs om", async () => {
   const { utfallet, omforsoken, antal } = await korStord(lasFyraByte, [avkortat]);
