@@ -3,13 +3,14 @@
 ## Kommandot
 
 ```text
-node src/ingangar/jobb.ts [--prov]
+node src/ingangar/jobb.ts [--prov] [--hogst=<antal>]
 ```
 
 | Argument | Verkan |
 |----------|--------|
 | (inget) | En vanlig körning: kontrollen av pågående körningar, genomgången, besluten, ändringarna i Drive, revisionsraderna och sammanställningen. Kräver att `SORTERING` är `pa` (R15 punkt 10) |
 | `--prov` | En provkörning (FR-022): genomgången och besluten utan något anrop som ändrar Drive. Revisionsrader med `prov: true` och en sammanställning |
+| `--hogst=<antal>` | En begränsad körning (FR-022a, R15 punkt 11): slutar när så många filer har lagts i Sorterat. Ett heltal från 1 till 100. Kräver att `SORTERING` är `begransad` eller `pa`. Går att kombinera med `--prov`, som inte kräver något av `SORTERING` |
 
 Ägaren startar en körning i en miljö med:
 
@@ -17,12 +18,19 @@ node src/ingangar/jobb.ts [--prov]
 gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT --args=--prov
 ```
 
+En begränsad körning, först som provkörning:
+
+```fish
+gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT --args=--prov,--hogst=20 --wait
+gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT --args=--hogst=20 --wait
+```
+
 ## Slutkoder
 
 | Kod | När |
 |-----|-----|
-| 0 | Körningen är klar, också när tidsbudgeten tog slut, när en annan körning pågick eller när filer gick till `Manuell hantering` |
-| 1 | Fel: Drive svarade inte efter omförsöken, konfigurationen underkändes, en miljövariabel saknades eller var tom, en mapp saknades, en kontroll efter en flytt stämde inte, pågående körningar gick inte att fråga efter, sorteringen är avstängd i miljön (R15 punkt 10), eller ett okänt argument, så att ett felskrivet `--prov` aldrig blir en vanlig körning. Ett okänt argument stoppar jobbet före den första posten. Ger larmet (FR-024) |
+| 0 | Körningen är klar, också när tidsbudgeten tog slut, när antalet i `--hogst` var nått, när en annan körning pågick eller när filer gick till `Manuell hantering` |
+| 1 | Fel: Drive svarade inte efter omförsöken, konfigurationen underkändes, en miljövariabel saknades eller var tom, en mapp saknades, en kontroll efter en flytt stämde inte, pågående körningar gick inte att fråga efter, sorteringen är avstängd eller begränsad i miljön (R15 punkt 10), eller ett okänt argument eller ett ogiltigt antal i `--hogst`, så att ett felskrivet argument aldrig blir en vanlig körning. Ett sådant argument stoppar jobbet före den första posten. Ger larmet (FR-024) |
 
 ## Mapparna i den delade enheten
 

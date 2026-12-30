@@ -75,6 +75,6 @@ ignorerar, aldrig från repot (R15 punkt 6 i 001-arbetssatt, R20 punkt 4, R24 pu
 | Variabel | Innehåll |
 |----------|----------|
 | `DELAD_ENHET` | Den delade enhetens id |
-| `SORTERING` | `pa` tillåter en körning utan `--prov`. Alla andra värden, ett tomt värde och en variabel som saknas stoppar den (R15 punkt 10). Ingen hemlighet, och står i koden |
+| `SORTERING` | `pa` tillåter en körning utan `--prov`. `begransad` tillåter den bara med `--hogst` (R15 punkt 11). Alla andra värden, ett tomt värde och en variabel som saknas stoppar den (R15 punkt 10). Ingen hemlighet, och står i koden |
 | `GCP_PROJEKT`, `GCP_REGION` | För kontrollen av pågående körningar (R15 punkt 4). Regionen är `europe-north2`, ingen hemlighet, och står i koden |
 | `CLOUD_RUN_JOB`, `CLOUD_RUN_EXECUTION` | Sätts av Cloud Run |

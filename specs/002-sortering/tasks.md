@@ -140,7 +140,7 @@ ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–
 begrepp står i `docs/doman/ordlista.md`.
 
 **Sju PR:er** (ägarens beslut 2026-12-29, B2 tillagd och D delad i D1 och D2 2026-12-30), i den här ordningen, så att inget läge före T104 kan
-sortera riktiga filer i prod:
+sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar (D3, ägarens beslut 2026-12-30):
 
 | PR | Uppgifter | Läget i prod efter mergen |
 |----|-----------|---------------------------|
@@ -150,6 +150,7 @@ sortera riktiga filer i prod:
 | C. Schemat, loggen och larmet | T080, T081, T099–T101, T172 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
 | D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
 | D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
+| D3. Den begränsade körningen (#109) | T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
 | E. Starten | T098, T103, T135, T166, T191, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -330,6 +331,13 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `infra/sortering/`, med ett värde i koden som styr både den och `paused` (R15 punkt 10,
       `contracts/jobbet.md`, *Slutkoder*, `contracts/konfiguration.md`, *Miljövariabler på jobbet*).
       CI-steget som kör containern (T152) sätter variabeln. Tester först
+- [ ] T194 [US4] Röda tester för den begränsade körningen: us4_s5 och us4_s6 i `tests/e2e/`, ordningen,
+      vad som räknas och `kvar`, tabellen över `SORTERING` och ogiltiga antal (FR-022a, R15 punkt 11,
+      `contracts/jobbet.md`), och provet av värdet i `infra/sortering/`
+- [ ] T195 [US4] Argumentet `--hogst` i `src/sortering/` och `src/ingangar/jobb.ts` (R15 punkt 11)
+      (beror på T194)
+- [ ] T196 [US4] `SORTERING` är `begransad` i prod tills T104, i `infra/sortering/main.tf` (R15 punkt 10)
+      (beror på T194) (huvudagenten)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
