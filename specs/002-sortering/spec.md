@@ -258,6 +258,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | `2 DANCE BREAK BEAT`, `2 DANCE BIG BEAT` | Övriga genrer/Breakbeat (ny) |
   | `2 RADIO LATIN`, `3 DANCE LATIN` | Övriga genrer/Latin (ny) |
 
+- Q: En genre i en undermapp matchar bara sitt hela namn. Vart ska filer med taggen `Latin` eller
+  `Breakbeat`? → A: Till `Övriga genrer/Latin` och `Övriga genrer/Breakbeat`, genom en regel var, som
+  för `Punk` och `R&B` (FR-003e, FR-013, ägarens beslut 2026-12-30).
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 

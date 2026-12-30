@@ -47,7 +47,9 @@
     { "tagg": "R&B/Soul", "genre": "Övriga genrer/R&B" },
     { "tagg": "2 DANCE BREAK BEAT", "genre": "Övriga genrer/Breakbeat" },
     { "tagg": "2 DANCE BIG BEAT", "genre": "Övriga genrer/Breakbeat" },
+    { "tagg": "Breakbeat", "genre": "Övriga genrer/Breakbeat" },
     { "tagg": "2 RADIO LATIN", "genre": "Övriga genrer/Latin" },
-    { "tagg": "3 DANCE LATIN", "genre": "Övriga genrer/Latin" }
+    { "tagg": "3 DANCE LATIN", "genre": "Övriga genrer/Latin" },
+    { "tagg": "Latin", "genre": "Övriga genrer/Latin" }
   ]
 }
