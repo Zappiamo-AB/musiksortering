@@ -126,7 +126,7 @@ som sorteringen, var annan sekund, vid ett tillfälle:
 | Nya filer och nya mappar | 4 filer och 4 mappar | Efter 60–62 sekunder |
 | Flytt och nytt namn på en fil eller mapp som redan syns | 4 filer och 4 mappar | I nästa listning, högst 2 sekunder senare. Den gamla platsen visades aldrig |
 
-- En flyttad fil syns alltså direkt, men ligger den i en ny genre- eller artistmapp känns platsen
+- En flyttad fil syns alltså direkt, men ligger den i en ny genremapp känns platsen
   inte igen förrän mappen syns, ungefär en minut senare. En körning som startar innan dess kan missa
   en krock eller skapa samma mapp en gång till.
 - **Schemat** har marginal: en körning tar inga nya filer efter 8 minuter och avbryts efter 9, och nästa

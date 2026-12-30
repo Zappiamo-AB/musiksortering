@@ -38,7 +38,7 @@ gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT 
 <delad enhet>/
 ├── Osorterat/            DJ:arna lägger filer här, också i undermappar. En mapp med en genres namn avgör genren (FR-013a)
 ├── Sorterat/
-│   └── <genre>/<artist>/<artist> - <titel>.<ändelse>
+│   └── <genre>/<artist> - <titel>.<ändelse>
 ├── Manuell hantering/    ägaren hanterar för hand
 ├── Dubbletter/           ägaren tömmer
 └── README                texten i docs/information-till-djs.md

@@ -15,7 +15,7 @@ Alla namn på artister, låtar och filer i specen är påhittade (R7).
 ### User Story 1 - En ny fil hamnar rätt utan att någon gör något (Priority: P1)
 
 En DJ lägger en musikfil i mappen Osorterat i den delade enheten. Inom en kvart ligger filen i
-mappen Sorterat under sin genre och artist, och DJ:n kan synka ned den. Genrerna i Sorterat är
+mappen Sorterat under sin genre, och DJ:n kan synka ned den. Genrerna i Sorterat är
 DJ:arnas egen indelning (genrelistan), inte vilka genrer som helst. Ingen behöver starta
 något. Varje flytt skrivs i revisionsloggen. En fil som saknar taggarna som behövs läggs i
 mappen Manuell hantering i stället för på en gissad plats.
@@ -31,7 +31,7 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
 
 1. **Given** filen `natt.mp3` i Osorterat med taggarna genre "House", artist "Ture Turbot" och
    titel "Natt i Linköping", **When** nästa schemalagda körning är klar, **Then** ligger filen
-   som `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` och finns inte kvar i
+   som `Sorterat/House/Ture Turbot - Natt i Linköping.mp3` och finns inte kvar i
    Osorterat.
 2. **Given** flytten i scenario 1, **When** revisionsloggen läses, **Then** finns en rad med
    tid, filens id, filnamnet före (`natt.mp3`) och efter, mapparna den flyttades från och till
@@ -46,14 +46,14 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
    genre saknades.
 5. **Given** en körning som avbryts mitt i en flytt, **When** nästa körning är klar, **Then**
    finns filen på exakt ett ställe, med samma innehåll (MD5) som före flytten.
-6. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+6. **Given** att `Sorterat/House/Ture Turbot - Natt i Linköping.mp3` redan finns
    och en ny fil med samma taggar men annat innehåll läggs i Osorterat, **When** körningen är
    klar, **Then** ligger båda filerna kvar oförändrade, den nya i `Manuell hantering`, och
    ingen fil har skrivits över.
 7. **Given** filen `ny.mp3` i Osorterat som ändrades för 2 minuter sedan, **When** körningen
    är klar, **Then** ligger filen kvar i Osorterat, och den sorteras vid första körningen efter
    att den har legat orörd i 5 minuter.
-8. **Given** att `Sorterat/House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3` redan finns
+8. **Given** att `Sorterat/House/Ture Turbot - Natt i Linköping.mp3` redan finns
    och en fil med exakt samma innehåll (samma MD5) läggs i Osorterat som `natt (1).mp3`,
    **When** körningen är klar, **Then** ligger `natt (1).mp3` i `Dubbletter`, filen i Sorterat
    är orörd, och revisionsloggen anger vilken fil den är en dubblett av.
@@ -69,19 +69,19 @@ nästa schemalagda körning och kontrollera var filerna hamnade och vad revision
 
 ---
 
-### User Story 2 - Samma genre och artist hamnar i samma mapp (Priority: P2)
+### User Story 2 - Samma genre hamnar i samma mapp (Priority: P2)
 
 Genretaggarna säger sällan exakt det som står i genrelistan: "Deep House" och "Nu Disco" ska
-hamna i House och Disco, och "Ture Turbot feat. Stig Spigg" är Ture Turbots låt. Mappningsregler
-översätter genretaggar till genrelistan, så att samma låttyp och samma huvudartist alltid får
-samma mapp och färre filer hamnar i Manuell hantering. Reglerna ligger som data och kan ändras
+hamna i House och Disco. Mappningsregler översätter genretaggar till genrelistan, så att samma
+låttyp alltid får samma mapp och färre filer hamnar i Manuell hantering. Artisten ger ingen mapp,
+men filnamnet börjar med den, så att en artists låtar ligger intill varandra. Reglerna ligger som data och kan ändras
 utan att koden ändras.
 
 **Why this priority**: Utan normalisering växer Sorterat snabbt till dubbla mappar, och en
 mapp som senare slås ihop flyttar filer som DJ:arna redan har cue points på. Det är billigare
 att göra rätt från början, men US1 ger värde även utan.
 
-**Independent Test**: Lägg filer med varianter av samma genre och artist i Osorterat och
+**Independent Test**: Lägg filer med varianter av samma genre i Osorterat och
 kontrollera att de hamnar i en och samma mapp.
 
 **Acceptance Scenarios**:
@@ -90,7 +90,7 @@ kontrollera att de hamnar i en och samma mapp.
    **When** körningen är klar, **Then** ligger båda under `Sorterat/Disco/`.
 2. **Given** en fil med artisten "Ture Turbot feat. Stig Spigg" och titeln "Kväll", **When**
    körningen är klar, **Then** ligger den som
-   `Sorterat/<genre>/Ture Turbot/Ture Turbot feat. Stig Spigg - Kväll.mp3`.
+   `Sorterat/<genre>/Ture Turbot feat. Stig Spigg - Kväll.mp3`.
 3. **Given** en fil med genren "Disco; Pop", **When** körningen är klar, **Then** avgör den
    första genren mappen, `Sorterat/Disco/`.
 4. **Given** att ägaren lägger till regeln "Deep House → House" i reglerna, **When** nästa
@@ -101,11 +101,15 @@ kontrollera att de hamnar i en och samma mapp.
    föreslås "Techno" som ny genre eller mappningsregel, med antalet filer (3).
 6. **Given** filen `natt.mp3` med genren "Pop", artisten "Ture Turbot" och titeln "Natt" i
    `Osorterat/Rock/`, och att Rock och Pop finns i genrelistan, **When** körningen är klar, **Then**
-   ligger filen som `Sorterat/Rock/Ture Turbot/Ture Turbot - Natt.mp3`, med oförändrad genretagg, och
+   ligger filen som `Sorterat/Rock/Ture Turbot - Natt.mp3`, med oförändrad genretagg, och
    mappen `Osorterat/Rock/` ligger kvar.
 7. **Given** filen `kvall.mp3` utan genretagg, med artisten "Ture Turbot" och titeln "Kväll", i
    `Osorterat/Rock/`, **When** körningen är klar, **Then** ligger filen som
-   `Sorterat/Rock/Ture Turbot/Ture Turbot - Kväll.mp3`.
+   `Sorterat/Rock/Ture Turbot - Kväll.mp3`.
+8. **Given** att genrelistan har Dance och Dance/Techno, och två filer med artisten "Ture Turbot": en
+   med genren "Dance" och titeln "Natt" och en med genren "Dance/Techno" och titeln "Kväll", **When**
+   körningen är klar, **Then** ligger de som `Sorterat/Dance/Ture Turbot - Natt.mp3` och
+   `Sorterat/Dance/Techno/Ture Turbot - Kväll.mp3`.
 
 ---
 
@@ -128,7 +132,7 @@ platsen och revisionsloggen.
 
 1. **Given** filen `kvall.mp3` i Osorterat med artist "Ture Turbot", titel "Kväll" och ingen
    genre, och den externa källan svarar med genren "Disco", **When** körningen är klar, **Then**
-   har filen genretaggen "Disco", ligger som `Sorterat/Disco/Ture Turbot/Ture Turbot - Kväll.mp3`,
+   har filen genretaggen "Disco", ligger som `Sorterat/Disco/Ture Turbot - Kväll.mp3`,
    och revisionsloggen har en rad för taggen (före: tom, efter: "Disco", källa) och en för flytten.
 2. **Given** en fil utan genre där den externa källan inte hittar något, **When** körningen
    är klar, **Then** ligger filen orörd i `Manuell hantering`.
@@ -228,9 +232,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Hör taggarna i kalkylarket (#svenskt, #mashup, decennier med flera) till spec 002? → A:
   Nej, de blir en senare spec.
 - Q: Ska samma låt i olika format (MP3 och FLAC) räknas som dubblett? → A: Nej, båda ligger kvar
-  bredvid varandra i artistens mapp (benchmark B9).
+  bredvid varandra i samma mapp (benchmark B9).
 - Q: Är "&" en avgränsare för medverkande artister? → A: Nej, bara "feat." och "ft.". En duo som
-  "Ture & Stig" får en egen mapp.
+  "Ture & Stig" får en egen mapp. (Artistmapparna togs bort 2026-12-31, se nedan.)
 - Q: Hör Ogg till ljudformaten? → A: Ja.
 - Q: Vad händer när en fil med samma namn redan ligger i `Manuell hantering` eller `Dubbletter`?
   → A: Filen får ett löpnummer före ändelsen, till exempel `natt (2).mp3`, och revisionsraden
@@ -249,17 +253,17 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Q: Ska filens ändringsdatum, till exempel från 2014, vara kvar när filen har sorterats? → A: Ja
   (FR-005a, ägarens beslut 2026-12-29).
 - Q: Vilka artister får filnamnet när filen har flera artister som egna värden i taggen? → A: Alla,
-  med kommatecken emellan, och den första avgör mappen (FR-014, ägarens beslut 2026-12-30).
+  med kommatecken emellan (FR-014, ägarens beslut 2026-12-30).
 - Q: Provkörningen i prod visade att nästan ingen genretagg i Osorterat är en genre i listan. Vart
   ska de? → A: Genrelistan får Dance, Techno, Hip-hop, Rock och Bugg, och undermapparna Punk och
   R&B i Övriga genrer. Regler översätter DJ:arnas genretaggar, där det mest specifika ordet avgör
   och Radio annars ger Pop (FR-003e, FR-013, ägarens beslut 2026-12-30). Årtiondet och genrens
-  delar som filtertaggar hör till #57.
+  delar som filtertaggar hör till #57. (Genrelistan och reglerna ersattes 2026-12-31, se nedan.)
 - Q: Den andra provkörningen i prod gick igenom alla 721 filer, och 31 hade en okänd genre. Vart ska
   de genretaggarna? → A: Enligt tabellen (FR-003e, FR-013, ägarens beslut 2026-12-30). Mappen väljs
   efter hur ägaren som DJ letar musik under ett set. Det går före principen att det mest specifika
   ordet avgör, och är skälet till de två första raderna. `5 OTHER` får ingen regel, så de filerna
-  läggs i `Manuell hantering`.
+  läggs i `Manuell hantering`. (Tabellen ersattes 2026-12-31, se nedan.)
 
   | Genretagg | Genre |
   |-----------|-------|
@@ -273,7 +277,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 
 - Q: En genre i en undermapp matchar bara sitt hela namn. Vart ska filer med taggen `Latin` eller
   `Breakbeat`? → A: Till `Övriga genrer/Latin` och `Övriga genrer/Breakbeat`, genom en regel var, som
-  för `Punk` och `R&B` (FR-003e, FR-013, ägarens beslut 2026-12-30).
+  för `Punk` och `R&B` (FR-003e, FR-013, ägarens beslut 2026-12-30). (Ersatt 2026-12-31, se nedan.)
 - Q: Hur börjar sorteringen i prod i liten skala, utan att något flyttas ut ur Osorterat? → A: Med en
   begränsad körning som ägaren startar för hand (FR-022a, ägarens beslut 2026-12-30, #109):
 
@@ -293,7 +297,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Fråga | Beslut |
   |-------|--------|
   | Vilka mappar | De som heter som en genre i genrelistan, oavsett skiftläge, direkt i Osorterat |
-  | Genrer med undermapp | `Osorterat/Övriga genrer/Punk/` ger Punk. `Osorterat/Punk/` räknas inte |
+  | Genrer med undermapp | `Osorterat/Radio/Punk/` ger Radio/Punk. `Osorterat/Punk/` räknas inte |
   | Mappar inne i en genremapp | Följer genremappen: `Osorterat/Rock/Nytt album/` ger Rock |
   | Andra mappar | Genretaggen avgör, som förut |
   | Genretaggen saknas eller är okänd | Mappen avgör, så låten sorteras |
@@ -301,6 +305,57 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Genretaggen i filen | Ändras inte |
   | Tomma genremappar | Ligger kvar i Osorterat |
   | En låt som redan har sorterats fel | Läggs tillbaka i en genremapp i Osorterat och sorteras om dit |
+- Q: Genretaggarna är en hierarki, som `2 RADIO ROCK`. Ska mapparna följa den? → A: Ja, i två nivåer:
+  det första ordet är den yttre mappen, och resten av taggen är undermappen (FR-003e, FR-013, ägarens
+  beslut 2026-12-31). Siffran används inte. Det är ägarens eget system för att hitta snabbt under ett
+  set, och det ersätter genrerna och reglerna från 2026-12-30:
+
+  | Genre | Genretaggar |
+  |-------|-------------|
+  | House/Electro | `1 HOUSE ELECTRO` |
+  | House/Dance | `1 HOUSE DANCE` |
+  | House/Mashup | `1 HOUSE MASHUP` |
+  | Dance | `2 DANCE`, `2 DANCE ELECTRONIC DISCO` |
+  | Dance/Pop | `2 DANCE POP` |
+  | Dance/Euro disco | `2 DANCE EURO DISCO` |
+  | Dance/Hip-hop | `2 DANCE HIP HOP`, `2 DANCE REMIX HIP HOP` |
+  | Dance/Techno | `2 DANCE TECHNO` |
+  | Dance/Breakbeat | `2 DANCE BREAK BEAT`, `2 DANCE BIG BEAT` |
+  | Dance/Latin | `3 DANCE LATIN` |
+  | Radio/Pop | `2 RADIO POP`, `2 RADIO BRIT POP` |
+  | Radio/Hip-hop | `2 RADIO HIP HOP` |
+  | Radio/70-tal | `2 RADIO 70s` |
+  | Radio/80-tal | `2 RADIO 80s` |
+  | Radio/Rock | `2 RADIO ROCK` |
+  | Radio/Alternative | `2 RADIO ALTERNATIVE` |
+  | Radio/R&B | `2 RADIO R&B` |
+  | Radio/Bugg | `2 RADIO BUGG` |
+  | Radio/Latin | `2 RADIO LATIN` |
+  | Radio/Punk | `2 RADIO PUNK` |
+  | (`Manuell hantering`) | `5 OTHER` och alla andra taggar, också vanliga som `House` och `Pop`. En tagg som är exakt en genres namn, som `Dance`, matchar ändå listan (FR-003e) |
+
+  70-tal och 80-tal är genrer här. Årtionden som filtertaggar hör fortfarande till #57.
+- Q: Vart ska låtar med bara `2 DANCE`? → A: Direkt i `Sorterat/Dance/`, bredvid undermapparna. En genre
+  får alltså vara den yttre mappen för andra genrer (FR-003e, ägarens beslut 2026-12-31).
+- Q: Ska låtarna ligga i en mapp per artist? → A: Nej, artistmapparna tas bort i hela Sorterat (FR-001,
+  FR-014, ägarens beslut 2026-12-31):
+
+  | Fråga | Beslut |
+  |-------|--------|
+  | Platsen | `Sorterat/<genre>/<artist> - <titel>.<ändelse>` |
+  | Medverkande artister | Hela artistfältet står i filnamnet, som förut |
+  | Sökvägen är för lång | Titeln kortas. Artisten utelämnas aldrig (FR-008b) |
+  | Regler för artister | Utgår, eftersom artisten inte ger någon mapp |
+  | Låtarna från den första omgången i prod | Tjänsten flyttar dem inte (FR-003d). Ägaren kan lägga tillbaka dem i Osorterat, och då sorteras de om |
+- Q: Vilken genre får låtarna i en zip-fil som ligger i en genremapp i Osorterat? → A: Genremappens
+  (FR-003b, FR-013a, ägarens beslut 2026-12-30, #121):
+
+  | Zip-filen | Låtarnas genre |
+  |-----------|----------------|
+  | `Osorterat/Radio/Rock/album.zip` | Radio/Rock |
+  | `Osorterat/Radio/Rock/Nytt album/album.zip` | Radio/Rock |
+  | `Osorterat/album.zip` | Genretaggens |
+  | `Osorterat/album.zip`, med låtarna i mappen `Radio/Rock` inne i arkivet | Genretaggens. Arkivets mappar används inte |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -311,7 +366,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 **Sortering (US1)**
 
 - **FR-001**: Tjänsten MUST flytta varje ljudfil i Osorterat till
-  `Sorterat/<genre>/<artist>/<artist> - <titel>.<ändelse>` enligt filens taggar.
+  `Sorterat/<genre>/<artist> - <titel>.<ändelse>` enligt filens taggar.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
   inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil
   som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15.
@@ -329,11 +384,12 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
   En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
   Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan. En genre
-  MAY ligga i en undermapp: "Övriga genrer/Punk" ger `Sorterat/Övriga genrer/Punk/<artist>/`.
+  MAY ligga i en undermapp: "Radio/Punk" ger `Sorterat/Radio/Punk/`. Den yttre mappen MAY själv vara
+  en genre: "Dance" ger `Sorterat/Dance/`, bredvid undermapparna.
 - **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
   till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
 - **FR-003b**: Tjänsten MUST packa upp en zip-fil i Osorterat och behandla ljudfilerna i den
-  som om de hade lagts i Osorterat. Övriga filer i arkivet och själva zip-filen MUST läggas i
+  som om de hade lagts i samma mapp som zip-filen (FR-013a). Övriga filer i arkivet och själva zip-filen MUST läggas i
   `Manuell hantering`. En zip-fil som inte går att packa upp läggs orörd i `Manuell hantering`.
 - **FR-003c**: En fil som varken är ett ljudformat eller en zip-fil MUST läggas i
   `Manuell hantering` med skälet "inte ett ljudformat".
@@ -358,14 +414,12 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
   ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
   255 byte; blir det längre kortas titeln (efter beets förval, benchmark B4).
-- **FR-008b**: Sökvägen från och med `Sorterat/`, med genremapp, artistmapp, filnamn och ändelse, MUST
+- **FR-008b**: Sökvägen från och med `Sorterat/`, med genremapp, filnamn och ändelse, MUST
   vara högst 140 tecken, eftersom Rekordbox inte importerar en låt vars hela sökväg på datorn är
-  längre än 255 tecken. Är den längre MUST artisten utelämnas ur filnamnet: `<titel>.<ändelse>`. Är den
-  fortfarande längre MUST titeln kortas från slutet tills sökvägen är 140 tecken eller kortare. Artisten
-  utelämnas också när ingen titel ryms i filnamnets 255 byte tillsammans med den. Ryms ändå ingen
-  titel går filen till `Manuell hantering` med skälet `titel saknades`. Artistmappen kortas inte av den här regeln, och
-  taggarna ändras aldrig. Får två låtar samma plats gäller regeln för krockar (ägarens beslut
-  2026-12-30, #116).
+  längre än 255 tecken. Är den längre MUST titeln kortas från slutet tills sökvägen är 140 tecken
+  eller kortare. Artisten kortas inte och utelämnas aldrig. Ryms ingen titel går filen till
+  `Manuell hantering` med skälet `titel saknades`. Taggarna ändras aldrig. Får två låtar samma plats
+  gäller regeln för krockar (ägarens beslut 2026-12-30, #116, ändrat 2026-12-31).
 - **FR-008a**: Tjänsten MUST aldrig konvertera ljudformat. Filändelsen behålls och skrivs med
   gemener (benchmark B3).
 
@@ -391,17 +445,16 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-013a**: En fil i en genremapp i Osorterat MUST få genremappens genre, oavsett genretaggen och
   mappningsreglerna, också när genretaggen saknas eller är okänd. En genremapp är en mapp direkt i
   Osorterat med samma namn som en genre i genrelistan, jämfört som i FR-003e. Har genren en undermapp
-  gäller hela namnet: `Osorterat/Övriga genrer/Punk/`. Alla mappar inne i genremappen följer den.
+  gäller hela namnet: `Osorterat/Radio/Punk/`. Alla mappar inne i genremappen följer den. Passar flera
+  genrer gäller den djupaste: `Osorterat/Dance/Techno/` ger Dance/Techno, och `Osorterat/Dance/Nytt/`
+  ger Dance. Ljudfilerna ur en zip-fil i en genremapp får genremappens genre (FR-003b, #121).
   Mappningsreglerna gäller inte mappnamn. Övriga krav gäller som för andra filer, och genretaggen
   ändras inte och skrivs inte heller när den saknas (ägarens beslut 2026-12-30, #117).
-- **FR-014**: Tjänsten MUST lägga en låt med medverkande artister ("feat.", "ft.") i
-  huvudartistens mapp och behålla hela artistfältet i filnamnet, utom när sökvägen eller
-  filnamnet blir för långt (FR-008b). "&" är inte en avgränsare: "Ture
-  & Stig" ger mappen `Ture & Stig`. Har taggen flera artistvärden MUST filnamnet få alla, med
-  kommatecken emellan, och det första avgör mappen: "Ture Turbot" och "Stig Spigg" ger
-  `Ture Turbot/Ture Turbot, Stig Spigg - Natt.flac`.
+- **FR-014**: Filnamnet MUST ha hela artistfältet, också medverkande artister ("feat.", "ft."). Har
+  taggen flera artistvärden MUST filnamnet få alla, med kommatecken emellan: "Ture Turbot" och
+  "Stig Spigg" ger `Ture Turbot, Stig Spigg - Natt.flac`. Artisten ger ingen egen mapp.
 - **FR-015**: När en fil har flera genrer MUST den första avgöra mappen.
-- **FR-016**: Genrelistan och reglerna för genrer och artister MUST ligga som data i repot som
+- **FR-016**: Genrelistan och reglerna för genrer MUST ligga som data i repot som
   ägaren kan ändra utan att ändra koden. En ändrad regel gäller nya filer och flyttar inte redan
   sorterade filer.
 
@@ -455,10 +508,10 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   ett innehåll (MD5) och taggar.
 - **Taggar**: genre, artist och titel som avgör sorteringen. Övriga taggar (cue points med
   mera) läses inte och lämnas orörda.
-- **Sorteringsplats**: platsen som taggarna och en genremapp i Osorterat ger (FR-013a), `<genre>/<artist>/<artist> - <titel>`.
+- **Sorteringsplats**: platsen som taggarna och en genremapp i Osorterat ger (FR-013a), `<genre>/<artist> - <titel>`.
 - **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning, i
   `config/sortering/genrer.json`.
-- **Mappningsregel**: data som säger att en variant av en genre eller artist ska ge en
+- **Mappningsregel**: data som säger att en variant av en genre ska ge en
   viss mapp, till exempel "Deep House → House".
 - **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
   Har en sammanställning.
@@ -476,8 +529,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   avbruten körning (mäts i tester som avbryter en körning).
 - **SC-003**: 100 % av flyttarna och de ändrade taggarna har en rad i revisionsloggen.
 - **SC-004**: Det första beståndet på upp till 5 000 filer är sorterat inom ett dygn.
-- **SC-005**: Varje genremapp i Sorterat finns i genrelistan, och ingen huvudartist finns i mer
-  än en mapp under samma genre på grund av stavningsvarianter som reglerna täcker.
+- **SC-005**: Varje genremapp i Sorterat finns i genrelistan, och varje fil som tjänsten har lagt i
+  Sorterat ligger direkt i sin genremapp.
 - **SC-006**: Cue points finns kvar i Serato för 100 % av filerna där tjänsten har skrivit
   taggar (mäts i testmiljön och vid demon med DJ:s).
 - **SC-007**: Driften kostar högst 10 kr per månad (princip VII).
@@ -501,8 +554,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   eftersom filerna flyttas därifrån. Det och rådet att göra Sorterat tillgänglig offline i Drive
   skrivs i README för DJ:arna (benchmark B5 och B10).
 - Tjänsten läser och skriver aldrig Seratos eller Rekordbox bibliotek (benchmark B6).
-- Genrelistan och reglerna från 2026-12-30 bygger på de två första provkörningarna i prod: de första
-  104 filerna, och sedan alla 721 filer som låg i Osorterat. Ägaren kompletterar dem när en körning
+- Genrelistan och reglerna från 2026-12-31 bygger på genretaggarna i alla 721 filer, som ägaren har
+  gått igenom. Ägaren kompletterar dem när en körning
   visar fler okända genrer. Att uppdatera
   listan smidigt, till exempel via Discord, utreds i #58.
 - Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.

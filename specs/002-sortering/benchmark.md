@@ -24,7 +24,7 @@ Zappiamos Drive används (R7, R10).
 | Picard | Skript för filnamn. Flytt och namnbyte är separata val med samma mall | Flera skript. "Move files when saving" flyttar från en arbetsmapp till en målmapp | Inställning för Windows-kompatibla namn (inte läst i detalj) |
 | Lexicon | Bevakad mapp, filer flyttas när de markeras som klara | Tre nivåer undermappar: Genre, BPM, Bitrate, First tag, år och månad. Artist finns inte bland mönstren. Filnamn `%artist% - %title%` | Står inte |
 | Serato, Rekordbox | Bryr sig inte om mappar. Biblioteket pekar på sökvägen | — | — |
-| **Spec 002** | `Sorterat/<genre>/<artist>/<artist> - <titel>` | Reglerna som data (FR-016) | Beets förval, gräns 255 byte (FR-008) |
+| **Spec 002** | `Sorterat/<genre>/<artist> - <titel>` (artistmappen togs bort 2026-12-31) | Reglerna som data (FR-016) | Beets förval, gräns 255 byte (FR-008) |
 
 ### Regler för genre och artist
 
@@ -33,7 +33,7 @@ Zappiamos Drive används (R7, R10).
 | Beets (lastgenre) | Från Last.fm. Vitlista (förval på), alias ("dnb" → "drum and bass"), valfritt kanoniseringsträd som ger en överordnad genre, `count` 1 som förval, `min_weight` 10 | ftintitle flyttar "feat. X" från artist till titel. MusicBrainz stil behåller dem i artistfältet |
 | Picard | Genrer från MusicBrainz. Bara det MusicBrainz räknar som genrer om folksonomitaggar inte är påslagna. "Minimal genre usage" 90 %, högst 5 genrer, filter med `+` och `-` | Behålls i artistfältet |
 | Lexicon | Find Tags hämtar genre från Sonovault eller Beatport och skriver över som förval. Artist och titel ändras aldrig | Står inte |
-| **Spec 002** | Bara genrer i genrelistan (FR-003e), mappningsregler oavsett skiftläge och blanksteg (FR-013), första genren avgör (FR-015), regler som data (FR-016) | Huvudartistens mapp, hela fältet i filnamnet (FR-014) |
+| **Spec 002** | Bara genrer i genrelistan (FR-003e), mappningsregler oavsett skiftläge och blanksteg (FR-013), första genren avgör (FR-015), regler som data (FR-016) | Hela fältet i filnamnet, ingen artistmapp (FR-014) |
 
 ### Taggar som läses och skrivs
 

@@ -7,34 +7,21 @@ R20). `make check` och jobbets start kontrollerar dem. Ett okänt fält underkä
 
 ```json
 {
-  "genrer": ["House", "Lounge", "Pop", "EDM", "Disco"],
+  "genrer": ["House/Electro", "Dance", "Dance/Techno", "Radio/Punk"],
   "regler": [
-    { "tagg": "Nu Disco", "genre": "Disco" }
+    { "tagg": "2 DANCE TECHNO", "genre": "Dance/Techno" }
   ]
 }
 ```
 
 | Fält | Regel |
 |------|-------|
-| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring. Ett `/` delar namnet i en mapp och en undermapp, som `Övriga genrer/Punk`. Högst ett `/`, och varje del följer FR-008 för sig. Den yttre mappen får inte själv vara en genre i listan (jämfört efter normaliseringen), eftersom artister och genrer då skulle ligga blandade. Genrer i samma yttre mapp skriver den likadant: `Övriga genrer/Punk` och `övriga genrer/R&B` underkänns |
-| `regler[].tagg` | En genretagg. En genre i en undermapp matchar bara sitt hela namn, så taggen `Punk` behöver en regel för `Övriga genrer/Punk`. Matchas efter normaliseringen. Ingen tagg två gånger. Får inte vara en genre i listan |
+| `genrer` | Minst en. Ingen genre två gånger efter normaliseringen i R17 punkt 6. Namnet är mappens namn och följer FR-008 utan ändring. Ett `/` delar namnet i en mapp och en undermapp, som `Radio/Punk`. Högst ett `/`, och varje del följer FR-008 för sig. Den yttre mappen får själv vara en genre i listan, som `Dance` och `Dance/Techno`. Den yttre mappen skrivs likadant överallt, också när den själv är en genre: `Radio/Punk` och `radio/R&B` underkänns, och `dance` och `Dance/Techno` |
+| `regler[].tagg` | En genretagg. En genre i en undermapp matchar bara sitt hela namn, så taggen `Punk` behöver en regel för `Radio/Punk`. Matchas efter normaliseringen. Ingen tagg två gånger. Får inte vara en genre i listan |
 | `regler[].genre` | Måste finnas i `genrer`, skriven som där (FR-013) |
 
-Genrerna och reglerna är ägarens beslut 2026-12-30, efter provkörningen i prod. De kompletteras när
-en provkörning visar fler okända genrer. Delningen på `;` och artistreglerna kommer med US2.
-
-## `artister.json` (US2)
-
-```json
-{
-  "regler": [
-    { "artist": "ture turbot", "mapp": "Ture Turbot" }
-  ]
-}
-```
-
-En regel säger vilken mapp en huvudartist hamnar i, matchad efter samma normalisering som
-genrerna. Utan regel blir mappen huvudartisten som den står i taggen.
+Genrerna och reglerna är ägarens beslut 2026-12-31 (`spec.md`, *Clarifications*). De kompletteras när
+en provkörning visar fler okända genrer. Delningen på `;` kommer med US2.
 
 ## `installningar.json`
 

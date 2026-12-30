@@ -96,7 +96,7 @@ gratisnivåns 240 000 (R15).
 
     | Vad | Värde |
     |-----|-------|
-    | Artisten | Samma påhittade artist varje gång, så att test bara får en artistmapp |
+    | Artisten och genren | Samma påhittade artist varje gång. Genretaggen är `1 HOUSE ELECTRO`, som har en regel i `genrer.json`, och platsen är `Sorterat/House/Electro` (ändrat 2026-12-31) |
     | Kontrollerna | Filens plats i Sorterat, MD5, ändringsdatumet och revisionsraden med `klar` |
     | Väntan före den första körningen | 60 sekunder efter uppladdningen, inom samma 270 sekunder (T193, ägarens beslut 2026-12-30). Efter mergen av #110 såg de två första körningarna inte filen, och röktestet klarade sig först på den tredje |
     | Antal körningar | Högst 3, med 30 sekunder emellan. En ny startas bara när körningen lyckades, filen ligger kvar i Osorterat och minst 80 sekunder återstår av väntan |
