@@ -1,6 +1,6 @@
 # Jobbet, dess tjänstekonto, API:erna, schemat och larmpolicyn i rotmodulen infra/sortering/ (T139,
-# T061, T080, T081 och T177, R14 punkt 1 och R13 punkt 7 i 001-arbetssatt, R15 punkt 1–4, 7, 9 och
-# 10, R19 punkt 4 och R24 punkt 3, 4, 11 och 13 i 002-sortering).
+# T061, T080, T081, T177 och T194, R14 punkt 1 och R13 punkt 7 i 001-arbetssatt, R15 punkt 1–4, 7
+# och 9–11, R19 punkt 4 och R24 punkt 3, 4, 11 och 13 i 002-sortering).
 #
 # Körs från repots rot med
 #   tofu -chdir=infra/sortering test -test-directory=../../tests/infra/sortering
@@ -174,8 +174,9 @@ run "jobbet_har_miljovariablerna_i_kontraktet" {
   }
 }
 
-# Spärren stoppar också en körning för hand, som pausen i schemat inte gör. Den släpper med T104.
-run "sorteringen_ar_avstangd_i_prod" {
+# Spärren gäller också en körning för hand, som pausen i schemat inte gör. Bara en begränsad körning
+# släpps fram före T104 (R15 punkt 11).
+run "sorteringen_ar_begransad_i_prod" {
   variables {
     projekt = "exempel-prod"
     miljo   = "prod"
@@ -188,9 +189,9 @@ run "sorteringen_ar_avstangd_i_prod" {
       DELAD_ENHET = "exempel-enhet"
       GCP_PROJEKT = "exempel-prod"
       GCP_REGION  = "europe-north2"
-      SORTERING   = "av"
+      SORTERING   = "begransad"
     }
-    error_message = "Jobbet i prod ska ha SORTERING av tills T104, och i övrigt samma variabler som i test (R15 punkt 10)."
+    error_message = "Jobbet i prod ska ha SORTERING begransad tills T104, och i övrigt samma variabler som i test (R15 punkt 10 och 11)."
   }
 }
 
