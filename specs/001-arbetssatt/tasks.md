@@ -526,8 +526,8 @@ står i R9 punkt 10, 11 och 12. Varje stärkt eller sammanslaget prov faller vid
 - [ ] T185 Beslutet i R9 punkt 12, uppgifterna, och tiden för Python-proven före och efter
       (huvudagenten) (#100)
 - [ ] T186 Starkare prov för skydden i `tests/unit/test_agarens_godkannande.py`,
-      `test_konflikter.py`, `test_agentskydd.py` och `test_subagentskydd.py`: varje villkor och
-      varje kommando i reglerna har ett prov som faller när det tas bort, och anropen till GitHub
+      `test_konflikter.py`, `test_agentskydd.py` och `test_subagentskydd.py`: villkoren
+      och kommandona i ägarens lista har prov som faller när de tas bort, och anropen till GitHub
       prövas med ett påhittat `gh` (R9 punkt 12) (#100)
 - [ ] T187 Starkare prov för taggarna och konfigurationen i `tests/integration/sortering/` och
       `tests/unit/sortering/`: ID3v2.2, genren `gnre` och `.aac` i en MP4-behållare, och i
