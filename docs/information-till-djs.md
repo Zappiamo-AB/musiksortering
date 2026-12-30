@@ -15,12 +15,14 @@ packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist 
 **Så är Sorterat ordnat.** Överst ligger House, Dance och Radio, och i dem en mapp per stil, till exempel
 `Radio/Rock` och `House/Electro`. Låtarna ligger direkt i mappen, i ordning efter artist. Mappen
 bestäms av DJ-taggen i låtens genrefält, till exempel `2 RADIO ROCK`. En låt som bara har `2 DANCE`
-ligger direkt i Dance. En låt med en vanlig genre, som `Rock`, hamnar i Manuell hantering tills den
-har fått en DJ-tagg.
+ligger direkt i Dance. En låt med en vanlig genre, som `Rock`, hamnar i Manuell hantering och
+ligger kvar där. Ge den en DJ-tagg och lägg den i Osorterat igen, så sorteras den.
 
 **Välj genre själv med en mapp.** Genren kommer annars från låtens genretagg. Vill du ha en låt i en
 annan genre lägger du den i en mapp i Osorterat som heter precis som genremappen i Sorterat, till
-exempel `Osorterat/Radio/Rock`, innan den sorteras. Skapa båda mapparna: `Osorterat/Rock` räcker inte.
+exempel `Osorterat/Radio/Rock`, innan den sorteras. För en stil under
+House, Dance eller Radio skapar du båda mapparna: `Osorterat/Rock` räcker inte. `Osorterat/Dance` ger
+Dance.
 Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Det
 gäller också en zip-fil som ligger i mappen. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
 

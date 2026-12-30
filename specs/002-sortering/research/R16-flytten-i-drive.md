@@ -37,7 +37,7 @@ i Drive och vad som händer när Drive slutar svara.
    läsa ett byteintervall, hämta ett id, skapa mapp, ladda upp en ny fil, flytta), så ett anrop som raderar
    finns inte att ta till. Ett test visar att porten saknar sådana metoder.
 4. **Märkningen**: en fil som tjänsten lägger i Sorterat får `appProperties` med nyckeln
-   `plats` och ett hashvärde av platsen (genre, artist och filnamn, 32 tecken). Egenskaperna är
+   `plats` och ett hashvärde av platsen (genre och filnamn, 32 tecken). Egenskaperna är
    privata för appen och får vara högst 124 byte för nyckel och värde, därför hashvärdet och
    inte platsen själv. Hashvärdet (MD5 av platsens text i UTF-8, med `node:crypto`) räknas ut i
    adaptern för Drive, eftersom `doman` inte får importera något utanför `src/`. Domänen ger
