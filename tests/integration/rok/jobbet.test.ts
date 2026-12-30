@@ -151,8 +151,10 @@ test("en fil som har lämnat Osorterat startar inte jobbet igen, fast den ligger
   expect(moln.starterna()).toHaveLength(1);
 });
 
-// Med tre anrop på 2 sekunder före väntan på 60 sekunder och ett efter varje körning skulle den tredje
-// körningen starta efter 130 sekunder och två körningar. Väntan tar slut efter 270 sekunder.
+// Den tredje körningen startar 130 sekunder efter testets start, utöver tiden för de två första
+// körningarna: tre anrop på 2 sekunder, väntan på 60 sekunder och sedan två gånger ett anrop på
+// 2 sekunder och en väntan på 30 sekunder. När en körning tar 30 sekunder blir det efter 190 sekunder,
+// och 80 sekunder återstår då av väntan, som tar slut efter 270 sekunder.
 test.each([
   { namn: "80 sekunder återstår av väntan", korningenTar: 30_000, antal: 3 },
   { namn: "mindre än 80 sekunder återstår av väntan", korningenTar: 32_000, antal: 2 },
