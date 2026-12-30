@@ -86,10 +86,12 @@ gratisnivåns 240 000 (R15).
     Mejlkanalens namn blir miljöhemligheten `LARMKANAL` i `test` och `prod`. `infra/sortering/` får
     en variabel för miljön, eftersom schemat bara finns i prod.
 12. **Röktestet och väntetiden** (T082): filen laddas upp med `createdTime` och `modifiedTime` 10
-    minuter bakåt i tiden, så att jobbet tar den direkt. Tidsgränserna i punkt 8 gäller
-    oförändrade, och väntetiden prövas av acceptanstestet us1_s7. Titeln är unik för varje körning,
-    så att en fil som blev kvar inte ger en krock. Revisionsraden har filens id, så beviset anger
+    minuter bakåt i tiden, så att jobbet tar den direkt. Väntetiden prövas av
+    acceptanstestet us1_s7. Titeln är unik för varje körning, så att en fil som blev kvar inte ger en krock. Revisionsraden har filens id, så beviset anger
     bara om raden fanns och stämde (R23 punkt 7 i 001-arbetssatt).
+    En ny fil kan saknas i Drives listning i någon minut (R16). Ligger filen kvar i Osorterat efter en
+    lyckad körning startar röktestet därför jobbet igen, och `make rok` får ta 300 sekunder i stället
+    för 120 (ägarens beslut 2026-12-30). Väntan per körning och på posterna i punkt 8 är oförändrad.
 13. **Utförandet av punkt 11** (ägarens beslut 2026-12-30):
 
     | Resurs i OpenTofu | Rotmodul | Miljö | Innehåll |

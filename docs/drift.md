@@ -117,8 +117,9 @@ tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[
 Schemat är pausat i kod (`paused`) tills T104, och startas av en PR som ändrar värdet (R15 punkt 9
 i spec 002). Pausen hindrar bara de schemalagda körningarna:
 
-- En körning för hand utan `--prov` är en riktig körning. Den ändrar filer i Drive så snart
-  sorteringen är driftsatt (PR D). Kör alltid med `--prov` före T104.
+- En körning för hand utan `--prov` är en riktig körning. När PR D1 är driftsatt stoppas den i prod
+  av spärren `SORTERING` fram till T104 (R15 punkt 10 i spec 002), med slutkod 1 och ett larmmejl.
+  Ändra aldrig variabeln för en körning, och kör alltid med `--prov` före T104.
 - Schemat går att starta och köra i konsolen, också när det är pausat i koden. Gör det inte före T104.
 
 ## 5. Drive

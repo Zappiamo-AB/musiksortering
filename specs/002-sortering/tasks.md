@@ -139,7 +139,7 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Sex PR:er** (ägarens beslut 2026-12-29, B2 tillagd 2026-12-30), i den här ordningen, så att inget läge före T104 kan
+**Sju PR:er** (ägarens beslut 2026-12-29, B2 tillagd och D delad i D1 och D2 2026-12-30), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod:
 
 | PR | Uppgifter | Läget i prod efter mergen |
@@ -148,12 +148,14 @@ sortera riktiga filer i prod:
 | B. Provkörningen (US4 s1) | T068, T070–T074, T079, T083–T088, T091, T092, T097 | `--prov` läser Drive. Koden har inget anrop som ändrar Drive, och utan `--prov` skriver jobbet bara driftposter. Efter mergen kontrolleras flytten av taggen `aktuell` (R24), och ägaren provkör i prod |
 | B2. Farten och genrereglerna | T167–T170 | `--prov` går igenom hela Osorterat och använder genrereglerna. Fortfarande inget anrop som ändrar Drive |
 | C. Schemat, loggen och larmet | T080, T081, T099–T101, T172 | Schemat finns och är pausat. Jobbet skriver fortfarande bara driftposter |
-| D. Sorteringen | T069, T075–T078, T082, T089, T090, T093–T095, T102, T133, T134, T171 | Jobbet kan sortera, men schemat är pausat. T102 provas efter C |
-| E. Starten | T098, T103, T135, T166, T104 | Schemat startar med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
+| D1. Spärren och byggdelarna | T177, T069, T076, T077, T090, T093, T171, T102 | Utan `--prov` stannar jobbet på spärren, och ingen kod som flyttar filer är inkopplad. Efter mergen provas spärren i prod med en körning utan `--prov` |
+| D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134 | Koden kan sortera, men spärren är av och schemat är pausat |
+| E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
 konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
-blir klara i PR D.
+blir klara i PR D1 och D2. Porten `Drive` ur T089 skrivs i D1, eftersom T090 uppfyller den, utan metoden
+som laddar upp: den kommer i fas 4.
 
 ### Beroenden för fasen
 
@@ -200,7 +202,8 @@ blir klara i PR D.
       Drive-adaptern med en falsk klient läser bara fälten i R16 punkt 7, flyttar med ett anrop
       med märkningen och det gamla ändringsdatumet (R16 punkt 1 och 4, FR-005a) och gör om enligt R16 punkt 6, loggadaptern skriver
       raderna i `contracts/revisionslogg.md`, och konfigurationsadaptern läser
-      `config/sortering/`
+      `config/sortering/`. Adaptern för pågående körningar frågar Cloud Run med en falsk klient och
+      räknar inte den egna körningen (R15 punkt 4)
 - [ ] T078 [P] [US1] Acceptanstester i `tests/e2e/sortering/` genom ingången med Drive i minnet:
       us1_s1, us1_s2, us1_s3, us1_s4, us1_s5, us1_s6, us1_s7, us1_s10 och us1_s11, och två filer
       med samma taggar i samma körning följt av en omkörning (`quickstart.md:26`), och filer i en
@@ -263,7 +266,8 @@ blir klara i PR D.
       (`contracts/revisionslogg.md`, R20 punkt 1)
 - [ ] T093 [P] [US1] `src/sortering/adaptrar/korningar.ts` (R15 punkt 4)
 - [ ] T094 [US1] Kompositionsroten `src/ingangar/jobb.ts` med `--prov` och slutkoderna
-      (`contracts/jobbet.md:5-25`) (beror på T089–T093)
+      (`contracts/jobbet.md:5-25`) (beror på T089–T093). CI-steget som kör containern (T152) får en
+      körning som går att göra utan Drive
 - [ ] T095 [US1] `Makefile`: `make check` kör konfigurationens kontroll (R20 punkt 3), `make
       sammanstallning MILJO=…` (R19 punkt 2), och CI sparar acceptanstesternas bevis som
       artefakt (R22 punkt 6, plan.md, *Ändringar i verktygen*)
@@ -310,6 +314,10 @@ blir klara i PR D.
 - [ ] T171 [US1] Läsningarna som pågår när körningen slutar avbryts, så att omförsöken i dem inte
       håller jobbet igång förbi tidsgränsen eller skriver driftposter efter `slut` (R15 punkt 3).
       Tester först
+- [ ] T177 [US1] Spärren mot sortering i prod före T104: miljövariabeln `SORTERING` i jobbet och i
+      `infra/sortering/`, med ett värde i koden som styr både den och `paused` (R15 punkt 10,
+      `contracts/jobbet.md`, *Slutkoder*, `contracts/konfiguration.md`, *Miljövariabler på jobbet*).
+      CI-steget som kör containern (T152) sätter variabeln. Tester först
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 

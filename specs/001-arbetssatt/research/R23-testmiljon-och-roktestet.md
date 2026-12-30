@@ -55,7 +55,8 @@ röktestet genom hela kedjan behöver jobbet. R22 punkt 5 i spec 002 lägger rö
    filnamnet, mappens namn, om MD5 stämde, tiden och utfallet. Varken beviset eller ett fel från
    Drive visar enhetens id, filernas id, adressen till anropet eller svarets text: ett fel visar
    vilket steg det gäller och HTTP-statusen.
-8. **Kommandot** är `make rok`, med en total tidsgräns på 120 sekunder (R9 punkt 5). Det ingår
+8. **Kommandot** är `make rok`, med en total tidsgräns på 120 sekunder (R9 punkt 5), och
+   300 sekunder från T082 (R24 punkt 12 i spec 002). Det ingår
    inte i `make check`, och saknas token eller enhetens id fallerar det i stället för att hoppa över.
    Testet använder `fetch` mot Drives API. `@googleapis/drive` kommer med T068.
 9. **Ordningen**: medlemskapet och hemligheten finns före mergen, annars stoppar röktestet prod.
