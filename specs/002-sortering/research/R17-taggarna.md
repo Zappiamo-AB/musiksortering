@@ -82,6 +82,13 @@ Sorterat (R21). Regeln om formatets egen tagg är densamma som DJ-programmen vis
 - **Använda `common` i `music-metadata` direkt**: bibliotekets sammanslagning av taggtyper är
   inte specificerad för fallet att de säger olika. En egen regel i domänen kan testas.
 - **Dela på `/`**: "Drum/Bass" och "R&B/Soul" är genrer.
+- **Flera ID3v2-taggar** (FR-007a, #125). Den första valdes för att det är den som genreredigeraren (#122)
+  visar och ändrar, genom `mutagen`: annars kan ägaren rätta en genre som tjänsten aldrig läser.
+  - *Den senare taggen, som förut*: ger "genre saknades" fast genren syns i verktyget.
+  - *Bara den första, utan att fylla luckor*: en fil där artisten bara står i den andra går i onödan
+    till `Manuell hantering`.
+  - *Värdena hopslagna*: två skrivsätt av samma artist skulle stå bredvid varandra i filnamnet.
+  - *Inte kontrollerat*: vilken av taggarna Serato och Rekordbox visar.
 
 **Nya beroenden** (constitution III): `music-metadata` (MIT, R1) och `@tokenizer/range` (MIT,
 samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
