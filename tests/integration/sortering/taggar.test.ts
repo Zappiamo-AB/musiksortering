@@ -246,8 +246,8 @@ test.each(TVATAGGSFALLEN.flatMap((fall) => ORDNINGARNA.map((en) => ({ ...fall, .
   },
 );
 
-// Med samma version slår music-metadata ihop taggarna, och inget fält får gå förlorat (FR-007a,
-// Känd gräns i R17 punkt 2). Vilken som gäller när de säger olika är inte låst här.
+// Med samma version slår music-metadata ihop taggarna: den senare gäller när de säger olika, och
+// inget fält får gå förlorat (FR-007a, Känd gräns i R17 punkt 2).
 const SAMMA_VERSION = [
   {
     fallet: "genren i den första och artisten i den andra läses båda",
@@ -260,6 +260,18 @@ const SAMMA_VERSION = [
     forsta: TAGGARNA,
     andra: { genre: "  " },
     vantat: LASTA,
+  },
+  {
+    fallet: "den senare gäller när de säger olika, och artisterna läggs inte ihop",
+    forsta: TAGGARNA,
+    andra: ANDRA,
+    vantat: { genrer: ["Pop"], artister: ["Stig Spigg"], titel: "Kväll" },
+  },
+  {
+    fallet: "titeln i den andra läses när den är bara blanksteg i den första",
+    forsta: { ...TAGGARNA, titel: "  " },
+    andra: { titel: "Kväll" },
+    vantat: { ...LASTA, titel: "Kväll" },
   },
 ] as const;
 
