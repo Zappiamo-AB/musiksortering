@@ -323,6 +323,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Dance/Breakbeat | `2 DANCE BREAK BEAT`, `2 DANCE BIG BEAT` |
   | Dance/Latin | `3 DANCE LATIN` |
   | Radio/Pop | `2 RADIO POP`, `2 RADIO BRIT POP` |
+  | Radio/Pop svenskt | `2 RADIO POP SVENSKT` |
   | Radio/Hip-hop | `2 RADIO HIP HOP`, `2 RADIO HIP-HOP` |
   | Radio/Disco | `2 RADIO DISCO` |
   | Radio/70-tal | `2 RADIO 70s` |
@@ -337,7 +338,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | (`Manuell hantering`) | `5 OTHER` och alla andra taggar, också vanliga som `House` och `Pop`. En tagg som är exakt en genres namn, som `Dance`, matchar ändå listan (FR-003e) |
 
   Ägaren döper om `HIP HOP` till `HIP-HOP`, så båda skrivsätten har regler. Set/Avslut är för låten som
-  avslutar ett set. 70-tal och 80-tal är genrer här. Årtionden som filtertaggar hör fortfarande till #57.
+  avslutar ett set. 70-tal och 80-tal är genrer här. Radio/Pop svenskt är också
+  en genre (ägarens beslut 2026-12-31, T204). Årtionden och `#svenskt` som filtertaggar hör fortfarande till #57.
 - Q: Vart ska låtar med bara `2 DANCE`? → A: Direkt i `Sorterat/Dance/`, bredvid undermapparna. En genre
   får alltså vara den yttre mappen för andra genrer (FR-003e, ägarens beslut 2026-12-31).
 - Q: Ska låtarna ligga i en mapp per artist? → A: Nej, artistmapparna tas bort i hela Sorterat (FR-001,
