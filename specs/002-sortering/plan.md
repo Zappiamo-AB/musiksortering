@@ -103,6 +103,7 @@ Artistmapparna togs bort före starten (ägarens beslut 2026-12-31).
 | Drive otillgängligt eller kvoten slut | R16 punkt 6 | Omförsök med väntan, sedan felkod och larm. Det som hann flyttas är klart |
 | Överlappande körningar | R15 punkt 3–4 | Tidsgränsen under intervallet, och kontroll av pågående körningar |
 | ID3v1 och ID3v2 säger olika | R17 punkt 2 | Formatets egen tagg (ID3v2) gäller |
+| Två ID3v2-taggar efter varandra | R17 punkt 2 | Den första gäller, och luckorna fylls ur nästa (FR-007a) |
 | DJ ändrar cue points under en taggskrivning | R21 punkt 3–4 | Tjänsten skriver inte i Sorterat. I Osorterat kontrolleras MD5 och ändringstid precis före |
 | Fil utan taggar direkt i Sorterat | R21 punkt 2 | Tas upp i sammanställningen under *saknar taggar*, flyttas inte |
 | Regel som pekar på en genre utanför listan | R20 punkt 3 | Underkänns i `make check` och när jobbet startar |

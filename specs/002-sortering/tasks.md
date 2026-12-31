@@ -140,7 +140,7 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Tio PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30, D4 och D5 tillagda 2026-12-31), i den här ordningen, så att inget läge före T104 kan
+**Elva PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30, D4, D5 och D6 tillagda 2026-12-31), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar (D3, ägarens beslut 2026-12-30):
 
 | PR | Uppgifter | Läget i prod efter mergen |
@@ -154,6 +154,7 @@ sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar 
 | D3. Den begränsade körningen (#109) | T191, T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
 | D4. Den nya strukturen (#121) | T201–T203 | Sorterat får två genrenivåer och inga artistmappar. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
 | D5. Genren Radio/Pop svenskt | T204 | De svenska poplåtarna får en egen mapp bredvid Radio/Pop. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
+| D6. Flera ID3-taggar (#125) | T205, T206 | En fil med två ID3v2-taggar läses rätt. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -359,6 +360,10 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       *Clarifications*, FR-003e, FR-013) (beror på T202)
 - [X] T204 [US2] Genren Radio/Pop svenskt och regeln för `2 RADIO POP SVENSKT` i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T203)
+- [ ] T205 [US1] Röda tester för flera ID3v2-taggar i samma fil: `forstaVardena` i `tests/unit/sortering/doman/`
+      och läsningen av påhittade MP3-filer i `tests/integration/sortering/` (FR-007a, R17 punkt 2, #125)
+- [ ] T206 [US1] Den första ID3v2-taggen gäller och luckorna fylls ur nästa, i `src/sortering/`
+      (`data-model.md` `Taggar.genrer`, `Taggar.artister` och `Taggar.titel`, FR-007a, R17 punkt 2, #125) (beror på T205)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 

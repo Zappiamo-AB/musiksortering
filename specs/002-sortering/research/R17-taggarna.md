@@ -20,6 +20,13 @@ godkända med planen):
    Vorbis-kommentarer i FLAC och Ogg, `ilst` i M4A). ID3v1 och RIFF INFO används bara när
    filen saknar den egna taggen helt. Säger ID3v1 och ID3v2 olika gäller ID3v2, också när ett
    fält i ID3v2 är tomt. Regeln är en ren funktion i domänen som får taggarna per typ.
+   **Flera ID3v2-taggar** (FR-007a, ägarens beslut 2026-12-31, #125): en MP3 i prod hade ID3v2.3 med
+   genre och sedan ID3v2.4 utan, och tjänsten läste bara den senare. Nu gäller den första i filen,
+   och ett saknat eller tomt fält hämtas ur nästa. Fältet tas helt från en tagg: artister ur två
+   taggar läggs aldrig ihop. `music-metadata` ger taggarna per version i filens ordning, och
+   adaptern skickar dem i den ordningen till den rena funktionen `forstaVardena` i domänen, som tar
+   en lista av `Taggar` och ger en. **Känd gräns**: har taggarna samma version slår biblioteket ihop dem,
+   och då gäller den senare när de säger olika. Inget fält går förlorat.
 3. **Bara tre fält lämnar adaptern** (FR-007): genre, artist och titel. Övriga fält som
    biblioteket läser kastas i adaptern och loggas aldrig.
 4. **Flera genrer** (FR-015): ett fält med flera värden, eller ett värde med `;`, delas, och
