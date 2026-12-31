@@ -5,7 +5,13 @@ import { tokenizer, type IRangeRequestClient } from "@tokenizer/range";
 import { parseFromTokenizer, type IAudioMetadata, type ITag } from "music-metadata";
 
 import { andelsenUr } from "../doman/filnamn.ts";
-import { gallandeTaggar, type Taggar, type TaggarPerTyp, type Taggtyp } from "../doman/taggar.ts";
+import {
+  forstaVardena,
+  gallandeTaggar,
+  type Taggar,
+  type TaggarPerTyp,
+  type Taggtyp,
+} from "../doman/taggar.ts";
 import type { FilAttLasa, LasIntervall, Tagglasare } from "../tillampning/portar.ts";
 
 /** Minsta läsningen i byte. Varje anrop till Drive kostar mer än de extra byten. */
@@ -64,12 +70,15 @@ const trefalten = (taggarna: readonly ITag[]): Taggar => ({
   titel: vardena(taggarna, "titel")[0] ?? null,
 });
 
+/** music-metadata ger taggarna i filens ordning, och den ordningen avgör vilken som gäller. */
 const perTyp = (native: IAudioMetadata["native"]): TaggarPerTyp => {
-  const alla: Readonly<Partial<Record<string, readonly ITag[]>>> = native;
+  const iFilensOrdning = Object.entries(native);
   return Object.fromEntries(
     TAGGTYPERNA.flatMap(([typ, namnen]) => {
-      const taggarna = namnen.map((namn) => alla[namn]).find((en) => en !== undefined);
-      return taggarna === undefined ? [] : [[typ, trefalten(taggarna)]];
+      const avTypen = iFilensOrdning.filter(([namn]) => namnen.includes(namn));
+      return avTypen.length === 0
+        ? []
+        : [[typ, forstaVardena(avTypen.map(([, taggarna]) => trefalten(taggarna)))]];
     }),
   );
 };

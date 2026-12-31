@@ -1,7 +1,8 @@
-// Vilken tagg som gäller och vad som räknas som saknat (T070, R17 punkt 2, data-model.md `Taggar`).
+// Vilken tagg som gäller och vad som räknas som saknat (T070, R17 punkt 2, data-model.md `Taggar`),
+// också när filen har flera ID3v2-taggar (T205, FR-007a).
 import { expect, test } from "vitest";
 
-import { gallandeTaggar } from "../../../../src/sortering/doman/taggar.ts";
+import { forstaVardena, gallandeTaggar } from "../../../../src/sortering/doman/taggar.ts";
 
 const EGNA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
 const ANDRA = { genrer: ["Pop"], artister: ["Stig Spigg"], titel: "Kväll" };
@@ -87,4 +88,61 @@ test.each([
   },
 ])("artistvärdena behålls $fall", ({ artister, kvar }) => {
   expect(gallandeTaggar("flac", { vorbis: { ...EGNA, artister } }).artister).toEqual(kvar);
+});
+
+// Tabellen i specens Clarifications (FR-007a).
+test("den första taggen gäller, och fälten som saknas där hämtas ur nästa", () => {
+  const forsta = { genrer: ["2 RADIO ROCK"], artister: [], titel: "Natt" };
+  const andra = { genrer: [], artister: ["Ture Turbot"], titel: "Dag" };
+
+  expect(forstaVardena([forsta, andra])).toEqual({
+    genrer: ["2 RADIO ROCK"],
+    artister: ["Ture Turbot"],
+    titel: "Natt",
+  });
+});
+
+test.each([
+  { fallet: "saknas", forsta: TOMMA },
+  { fallet: "är tomt", forsta: { genrer: [""], artister: [""], titel: "" } },
+  { fallet: "har bara blanksteg", forsta: { genrer: ["  "], artister: [" ", ""], titel: "\t" } },
+])("ett fält som $fallet i den första taggen hämtas ur nästa", ({ forsta }) => {
+  expect(forstaVardena([forsta, EGNA])).toEqual(EGNA);
+});
+
+test("ett fält som saknas i de två första taggarna hämtas ur den tredje", () => {
+  const andra = { ...TOMMA, titel: "Kväll" };
+
+  expect(forstaVardena([TOMMA, andra, EGNA])).toEqual({ ...EGNA, titel: "Kväll" });
+});
+
+test("en ensam tagg ger sina egna värden", () => {
+  expect(forstaVardena([EGNA])).toEqual(EGNA);
+});
+
+test("flera taggar som alla har fälten ger den förstas, och värden läggs aldrig ihop", () => {
+  const forsta = { genrer: ["House", "Disco"], artister: ["Ture Turbot", "Gun"], titel: "Natt" };
+
+  expect(forstaVardena([forsta, ANDRA])).toEqual(forsta);
+});
+
+test("artisterna hämtas alla ur nästa tagg, i dess ordning, när den första saknar artist", () => {
+  const andra = { ...ANDRA, artister: ["Stig Spigg", "Ture Turbot"] };
+
+  expect(forstaVardena([{ ...EGNA, artister: [] }, andra])).toEqual({
+    ...EGNA,
+    artister: ["Stig Spigg", "Ture Turbot"],
+  });
+});
+
+test("ett fält med ett tomt värde före ett riktigt finns, och hämtas inte ur nästa", () => {
+  const forsta = { genrer: ["", "House"], artister: [" ", "Ture Turbot"], titel: "Natt" };
+
+  const id3v2 = forstaVardena([forsta, ANDRA]);
+
+  expect(gallandeTaggar("mp3", { id3v2 })).toEqual({
+    genrer: ["House"],
+    artister: ["Ture Turbot"],
+    titel: "Natt",
+  });
 });

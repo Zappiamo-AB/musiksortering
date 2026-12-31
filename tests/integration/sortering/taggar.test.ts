@@ -1,9 +1,10 @@
-// Taggadaptern mot påhittade ljudfiler i minnet (T077, FR-007, FR-008a och R17 punkt 1, 2, 3 och
-// 8 i specs/002-sortering).
+// Taggadaptern mot påhittade ljudfiler i minnet (T077, T205, FR-007, FR-007a, FR-008a och R17
+// punkt 1, 2, 3 och 8 i specs/002-sortering).
 import { expect, test } from "vitest";
 
 import { skapaTagglasare } from "../../../src/sortering/adaptrar/taggar.ts";
 import { ljudfil, LJUDFORMATEN, type Ljudfilen } from "../../hjalp/ljudfiler.ts";
+import type { Taggfalten } from "../../hjalp/taggformat.ts";
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
 const LASTA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
@@ -187,6 +188,103 @@ test.each<Taggfallet>([
   },
 ])("$fallet ($format)", async ({ format, filen, vantat }) => {
   expect(await lasTaggarna(`natt.${format}`, ljudfil(format, filen))).toEqual(vantat);
+});
+
+const ORDNINGARNA = [
+  { forst: 3, sedan: 4 },
+  { forst: 4, sedan: 3 },
+] as const;
+
+interface Tvataggsfallet {
+  readonly fallet: string;
+  readonly forsta: Taggfalten;
+  readonly andra: Taggfalten;
+  readonly id3v1?: Taggfalten;
+  readonly vantat: unknown;
+}
+
+const TVATAGGSFALLEN: readonly Tvataggsfallet[] = [
+  // Tabellen i specens Clarifications (FR-007a).
+  {
+    fallet: "den första gäller och fälten som saknas där hämtas ur nästa",
+    forsta: { genre: "2 RADIO ROCK", titel: "Natt" },
+    andra: { artist: "Ture Turbot", titel: "Dag" },
+    vantat: { genrer: ["2 RADIO ROCK"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "ett fält med bara blanksteg i den första hämtas ur nästa",
+    forsta: { genre: "  ", artist: "Ture Turbot", titel: "Natt" },
+    andra: { genre: "House", artist: "Stig Spigg", titel: "Dag" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "artisterna läggs inte ihop, och genren hämtas ur nästa",
+    forsta: { artist: "Ture Turbot", titel: "Natt" },
+    andra: { genre: "House", artist: "Stig Spigg" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "ID3v1 fyller inte ett fält som saknas i båda",
+    forsta: { genre: "House" },
+    andra: { artist: "Ture Turbot" },
+    id3v1: ANDRA,
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: null },
+  },
+];
+
+test.each(TVATAGGSFALLEN.flatMap((fall) => ORDNINGARNA.map((en) => ({ ...fall, ...en }))))(
+  "med ID3v2.$forst före ID3v2.$sedan: $fallet",
+  async ({ forst, sedan, forsta, andra, id3v1, vantat }) => {
+    const innehall = ljudfil("mp3", {
+      egen: forsta,
+      id3version: forst,
+      flerId3v2: [{ id3version: sedan, falten: andra }],
+      ...(id3v1 === undefined ? {} : { id3v1 }),
+    });
+
+    expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
+  },
+);
+
+// Med samma version slår music-metadata ihop taggarna: den senare gäller när de säger olika, och
+// inget fält får gå förlorat (FR-007a, Känd gräns i R17 punkt 2).
+const SAMMA_VERSION = [
+  {
+    fallet: "genren i den första och artisten i den andra läses båda",
+    forsta: { genre: "House" },
+    andra: { artist: "Ture Turbot" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: null },
+  },
+  {
+    fallet: "genren i den första används när den är tom i den andra",
+    forsta: TAGGARNA,
+    andra: { genre: "  " },
+    vantat: LASTA,
+  },
+  {
+    fallet: "den senare gäller när de säger olika, och artisterna läggs inte ihop",
+    forsta: TAGGARNA,
+    andra: ANDRA,
+    vantat: { genrer: ["Pop"], artister: ["Stig Spigg"], titel: "Kväll" },
+  },
+  {
+    fallet: "titeln i den andra läses när den är bara blanksteg i den första",
+    forsta: { ...TAGGARNA, titel: "  " },
+    andra: { titel: "Kväll" },
+    vantat: { ...LASTA, titel: "Kväll" },
+  },
+] as const;
+
+test.each(
+  SAMMA_VERSION.flatMap((fall) => ([3, 4] as const).map((version) => ({ ...fall, version }))),
+)("med ID3v2.$version två gånger: $fallet", async ({ version, forsta, andra, vantat }) => {
+  const innehall = ljudfil("mp3", {
+    egen: forsta,
+    id3version: version,
+    flerId3v2: [{ id3version: version, falten: andra }],
+  });
+
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
 });
 
 test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
