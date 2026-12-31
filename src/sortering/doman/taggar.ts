@@ -37,8 +37,8 @@ const utanUpprepningar = (vardena: readonly string[]): readonly string[] => {
 
 const omDenFinns = (text: string | null): string | null => (finns(text) ? text : null);
 
-/** Den första listan som har ett värde. Den lämnas hel, så att värden ur två taggar inte blandas. */
-const forstaMedVarde = (listorna: readonly (readonly string[])[]): readonly string[] =>
+/** Den första listan som har ett värde. Den lämnas hel, så att två källors värden inte blandas. */
+export const forstaMedVarde = (listorna: readonly (readonly string[])[]): readonly string[] =>
   listorna.find((vardena) => vardena.some(finns)) ?? [];
 
 /**

@@ -6,6 +6,7 @@ import { parseFromTokenizer, type IAudioMetadata, type ITag } from "music-metada
 
 import { andelsenUr } from "../doman/filnamn.ts";
 import {
+  forstaMedVarde,
   forstaVardena,
   gallandeTaggar,
   type Taggar,
@@ -52,7 +53,9 @@ const TAGGTYPERNA: readonly (readonly [Taggtyp, readonly string[]])[] = [
 
 /** Fältens namn i ID3v2.3 och 2.4, ID3v2.2, Vorbis, ilst, ID3v1 och RIFF INFO. */
 const FALTEN = {
-  genre: ["TCON", "TCO", "GENRE", "\u00a9gen", "gnre", "genre", "IGNR"],
+  genre: ["TCON", "TCO", "GENRE", "\u00a9gen", "genre", "IGNR"],
+  /** Genren som ett nummer i `ilst`, som music-metadata gör om till text. */
+  genrenummer: ["gnre"],
   artist: ["TPE1", "TP1", "ARTIST", "\u00a9ART", "artist", "IART"],
   titel: ["TIT2", "TT2", "TITLE", "\u00a9nam", "title", "INAM"],
 } as const;
@@ -65,7 +68,8 @@ const vardena = (taggarna: readonly ITag[], falt: keyof typeof FALTEN): string[]
 };
 
 const trefalten = (taggarna: readonly ITag[]): Taggar => ({
-  genrer: vardena(taggarna, "genre"),
+  // I M4A gäller `©gen` före `gnre`, oavsett ordningen i filen (FR-007b).
+  genrer: forstaMedVarde([vardena(taggarna, "genre"), vardena(taggarna, "genrenummer")]),
   artister: vardena(taggarna, "artist"),
   titel: vardena(taggarna, "titel")[0] ?? null,
 });
