@@ -37,6 +37,20 @@ const utanUpprepningar = (vardena: readonly string[]): readonly string[] => {
 
 const omDenFinns = (text: string | null): string | null => (finns(text) ? text : null);
 
+/** Den första listan som har ett värde. Den lämnas hel, så att värden ur två taggar inte blandas. */
+const forstaMedVarde = (listorna: readonly (readonly string[])[]): readonly string[] =>
+  listorna.find((vardena) => vardena.some(finns)) ?? [];
+
+/**
+ * Flera taggar av samma sort, i filens ordning, som en enda (FR-007a). Den första gäller, och ett
+ * fält som saknas eller är tomt där tas helt från nästa tagg som har det. Värden läggs aldrig ihop.
+ */
+export const forstaVardena = (taggarna: readonly Taggar[]): Taggar => ({
+  genrer: forstaMedVarde(taggarna.map(({ genrer }) => genrer)),
+  artister: forstaMedVarde(taggarna.map(({ artister }) => artister)),
+  titel: taggarna.map(({ titel }) => titel).find(finns) ?? null,
+});
+
 /**
  * Formatets egen tagg, eller en reserv när filen saknar den helt. Reserven fyller aldrig enstaka
  * fält. Ett fält med bara blanksteg räknas som saknat, och en upprepad artist är med en gång.
