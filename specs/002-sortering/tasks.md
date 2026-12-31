@@ -357,7 +357,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `src/ingangar/jobb.ts` (R20 punkt 3) (beror på T201)
 - [X] T203 [US2] Ägarens genrer och regler från 2026-12-31 i `config/sortering/genrer.json` (`spec.md`,
       *Clarifications*, FR-003e, FR-013) (beror på T202)
-- [ ] T204 [US2] Genren Radio/Pop svenskt och regeln för `2 RADIO POP SVENSKT` i
+- [X] T204 [US2] Genren Radio/Pop svenskt och regeln för `2 RADIO POP SVENSKT` i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T203)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
