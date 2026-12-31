@@ -360,9 +360,9 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       *Clarifications*, FR-003e, FR-013) (beror på T202)
 - [X] T204 [US2] Genren Radio/Pop svenskt och regeln för `2 RADIO POP SVENSKT` i
       `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T203)
-- [ ] T205 [US1] Röda tester för flera ID3v2-taggar i samma fil: `forstaVardena` i `tests/unit/sortering/doman/`
+- [X] T205 [US1] Röda tester för flera ID3v2-taggar i samma fil: `forstaVardena` i `tests/unit/sortering/doman/`
       och läsningen av påhittade MP3-filer i `tests/integration/sortering/` (FR-007a, R17 punkt 2, #125)
-- [ ] T206 [US1] Den första ID3v2-taggen gäller och luckorna fylls ur nästa, i `src/sortering/`
+- [X] T206 [US1] Den första ID3v2-taggen gäller och luckorna fylls ur nästa, i `src/sortering/`
       (`data-model.md` `Taggar.genrer`, `Taggar.artister` och `Taggar.titel`, FR-007a, R17 punkt 2, #125) (beror på T205)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
