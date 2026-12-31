@@ -190,6 +190,7 @@ vad en riktig körning sedan gör.
 - Två körningar överlappar, till exempel när en lång körning inte är klar vid nästa schemalagda start.
 - En fil har taggar i flera format (ID3v1 och ID3v2) som säger olika saker.
 - En MP3 har två ID3v2-taggar efter varandra, i olika versioner, och genren står bara i den ena (FR-007a).
+- En M4A har två genrefält som säger olika: `©gen` med text och det äldre `gnre` med ett nummer (FR-007b).
 - En DJ ändrar cue points i sin synkade kopia samtidigt som tjänsten skriver en tagg i filen i Sorterat.
 - En DJ lägger en fil utan genre, artist eller titel direkt i Sorterat.
 - En mappningsregel pekar på en genre som inte finns i genrelistan.
@@ -370,6 +371,14 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Genre | `2 RADIO ROCK` | saknas | `2 RADIO ROCK` |
   | Artist | saknas | `Ture Turbot` | `Ture Turbot` |
   | Titel | `Natt` | `Dag` | `Natt` |
+- Q: Vilken genre gäller när en M4A har både `©gen` och `gnre`? → A: `©gen`, oavsett ordningen i filen
+  (FR-007b, ägarens beslut 2026-12-31, #127):
+
+  | `©gen` | `gnre` | Tjänsten använder |
+  |--------|--------|-------------------|
+  | `2 RADIO ROCK` | numret för Pop | `2 RADIO ROCK` |
+  | tom eller bara blanksteg | numret för House | `House` |
+  | saknas | numret för House | `House` |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -427,6 +436,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-007a**: Har en fil flera ID3v2-taggar MUST den första i filen gälla, och ett fält som saknas eller
   är tomt där MUST hämtas ur nästa (ägarens beslut 2026-12-31, #125). Har taggarna samma version får den
   senare gälla när de säger olika, eftersom biblioteket slår ihop dem (R17 punkt 2).
+- **FR-007b**: Har en M4A både `©gen` och `gnre` MUST `©gen` gälla, oavsett ordningen i filen. `gnre` MUST
+  bara användas när `©gen` saknas, är tom eller bara har blanksteg (ägarens beslut 2026-12-31, #127).
 - **FR-008**: Tjänsten MUST bygga mapp- och filnamn ur taggarna så här: tecknen
   `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
   ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
