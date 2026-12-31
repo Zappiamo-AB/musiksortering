@@ -1,9 +1,10 @@
-// Taggadaptern mot påhittade ljudfiler i minnet (T077, FR-007, FR-008a och R17 punkt 1, 2, 3 och
-// 8 i specs/002-sortering).
+// Taggadaptern mot påhittade ljudfiler i minnet (T077, T205, FR-007, FR-007a, FR-008a och R17
+// punkt 1, 2, 3 och 8 i specs/002-sortering).
 import { expect, test } from "vitest";
 
 import { skapaTagglasare } from "../../../src/sortering/adaptrar/taggar.ts";
 import { ljudfil, LJUDFORMATEN, type Ljudfilen } from "../../hjalp/ljudfiler.ts";
+import type { Taggfalten } from "../../hjalp/taggformat.ts";
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
 const LASTA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
@@ -188,6 +189,62 @@ test.each<Taggfallet>([
 ])("$fallet ($format)", async ({ format, filen, vantat }) => {
   expect(await lasTaggarna(`natt.${format}`, ljudfil(format, filen))).toEqual(vantat);
 });
+
+const ORDNINGARNA = [
+  { forst: 3, sedan: 4 },
+  { forst: 4, sedan: 3 },
+] as const;
+
+interface Tvataggsfallet {
+  readonly fallet: string;
+  readonly forsta: Taggfalten;
+  readonly andra: Taggfalten;
+  readonly id3v1?: Taggfalten;
+  readonly vantat: unknown;
+}
+
+const TVATAGGSFALLEN: readonly Tvataggsfallet[] = [
+  // Tabellen i specens Clarifications (FR-007a).
+  {
+    fallet: "den första gäller och fälten som saknas där hämtas ur nästa",
+    forsta: { genre: "2 RADIO ROCK", titel: "Natt" },
+    andra: { artist: "Ture Turbot", titel: "Dag" },
+    vantat: { genrer: ["2 RADIO ROCK"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "ett fält med bara blanksteg i den första hämtas ur nästa",
+    forsta: { genre: "  ", artist: "Ture Turbot", titel: "Natt" },
+    andra: { genre: "House", artist: "Stig Spigg", titel: "Dag" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "artisterna läggs inte ihop, och genren hämtas ur nästa",
+    forsta: { artist: "Ture Turbot", titel: "Natt" },
+    andra: { genre: "House", artist: "Stig Spigg" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt" },
+  },
+  {
+    fallet: "ID3v1 fyller inte ett fält som saknas i båda",
+    forsta: { genre: "House" },
+    andra: { artist: "Ture Turbot" },
+    id3v1: ANDRA,
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: null },
+  },
+];
+
+test.each(TVATAGGSFALLEN.flatMap((fall) => ORDNINGARNA.map((en) => ({ ...fall, ...en }))))(
+  "med ID3v2.$forst före ID3v2.$sedan: $fallet",
+  async ({ forst, sedan, forsta, andra, id3v1, vantat }) => {
+    const innehall = ljudfil("mp3", {
+      egen: forsta,
+      id3version: forst,
+      flerId3v2: [{ id3version: sedan, falten: andra }],
+      ...(id3v1 === undefined ? {} : { id3v1 }),
+    });
+
+    expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
+  },
+);
 
 test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
   const egen = { genre: "R&B/Soul", artist: "Ture Turbot/Stig Spigg", titel: "Natt/Kväll" };
