@@ -365,9 +365,9 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       och läsningen av påhittade MP3-filer i `tests/integration/sortering/` (FR-007a, R17 punkt 2, #125)
 - [X] T206 [US1] Den första ID3v2-taggen gäller och luckorna fylls ur nästa, i `src/sortering/`
       (`data-model.md` `Taggar.genrer`, `Taggar.artister` och `Taggar.titel`, FR-007a, R17 punkt 2, #125) (beror på T205)
-- [ ] T207 [US1] Röda tester för en M4A med både `©gen` och `gnre`, i båda ordningarna och med tom `©gen`: läsningen
+- [X] T207 [US1] Röda tester för en M4A med både `©gen` och `gnre`, i båda ordningarna och med tom `©gen`: läsningen
       av påhittade filer i `tests/integration/sortering/`, med hjälpen i `tests/hjalp/` (FR-007b, R17 punkt 2, #127)
-- [ ] T208 [US1] `©gen` gäller före `gnre` i `src/sortering/` (`data-model.md` `Taggar.genrer`, FR-007b, R17
+- [X] T208 [US1] `©gen` gäller före `gnre` i `src/sortering/` (`data-model.md` `Taggar.genrer`, FR-007b, R17
       punkt 2, #127) (beror på T207)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
