@@ -1,4 +1,4 @@
-// Taggadaptern mot påhittade ljudfiler i minnet (T077, T205, FR-007, FR-007a, FR-008a och R17
+// Taggadaptern mot påhittade ljudfiler i minnet (T077, T205, T207, FR-007, FR-007a, FR-007b, FR-008a och R17
 // punkt 1, 2, 3 och 8 i specs/002-sortering).
 import { expect, test } from "vitest";
 
@@ -318,13 +318,61 @@ test("genre, artist och titel läses ur ID3v2.2", async () => {
   expect(await lasTaggarna("natt.mp3", innehall)).toEqual(LASTA);
 });
 
-// House är nummer 35 i ID3v1, och atomen `gnre` räknar från ett.
-test("genren i M4A läses också när den är ett nummer i atomen gnre", async () => {
-  const { artist, titel } = TAGGARNA;
-  const innehall = ljudfil("m4a", { egen: { artist, titel }, genrenummer: 36 });
+// Pop är nummer 13 i ID3v1 och House nummer 35, och atomen `gnre` räknar från ett.
+const GNRE_POP = 14;
+const GNRE_HOUSE = 36;
 
-  expect(await lasTaggarna("natt.m4a", innehall)).toEqual(LASTA);
-});
+interface Genrefallet {
+  readonly fallet: string;
+  /** Genren i `©gen`. Utelämnad saknas atomen. */
+  readonly gen?: string | readonly string[];
+  readonly nummer: number;
+  readonly genrer: readonly string[];
+}
+
+const GENREFALLEN: readonly Genrefallet[] = [
+  // Tabellen i specens Clarifications (FR-007b).
+  {
+    fallet: "©gen gäller när gnre säger något annat",
+    gen: "2 RADIO ROCK",
+    nummer: GNRE_POP,
+    genrer: ["2 RADIO ROCK"],
+  },
+  { fallet: "gnre används när ©gen är tom", gen: "", nummer: GNRE_HOUSE, genrer: ["House"] },
+  {
+    fallet: "gnre används när ©gen bara har blanksteg",
+    gen: "  ",
+    nummer: GNRE_HOUSE,
+    genrer: ["House"],
+  },
+  { fallet: "gnre används när ©gen saknas", nummer: GNRE_HOUSE, genrer: ["House"] },
+  // Genrerna tas helt från ett av fälten (R17 punkt 2).
+  {
+    fallet: "flera värden i ©gen behåller sin ordning, utan genren i gnre",
+    gen: ["2 RADIO ROCK", "House", "Disco"],
+    nummer: GNRE_POP,
+    genrer: ["2 RADIO ROCK", "House", "Disco"],
+  },
+  {
+    fallet: "©gen gäller när bara dess första värde är blanksteg",
+    gen: ["  ", "House"],
+    nummer: GNRE_POP,
+    genrer: ["House"],
+  },
+];
+
+const GNRES_PLATSER = ["före", "efter"] as const;
+
+test.each(GENREFALLEN.flatMap((fall) => GNRES_PLATSER.map((plats) => ({ ...fall, plats }))))(
+  "med gnre $plats textfälten i M4A: $fallet",
+  async ({ gen, nummer, plats, genrer }) => {
+    const { artist, titel } = TAGGARNA;
+    const egen = { artist, titel, ...(gen === undefined ? {} : { genre: gen }) };
+    const innehall = ljudfil("m4a", { egen, gnre: { nummer, plats } });
+
+    expect(await lasTaggarna("natt.m4a", innehall)).toEqual({ ...LASTA, genrer });
+  },
+);
 
 test("en ljudfil utan taggar går att tolka och saknar alla tre fälten", async () => {
   expect(await lasTaggarna("tyst.wav", ljudfil("wav"))).toEqual(INGA);
