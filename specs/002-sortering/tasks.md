@@ -153,6 +153,7 @@ sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar 
 | D2. Körningen | T075, T078, T082, T089, T094, T095, T133, T134, T185 | Koden kan sortera, men spärren är av och schemat är pausat |
 | D3. Den begränsade körningen (#109) | T191, T194–T196 | `SORTERING` är `begransad`: ägaren kan sortera högst 100 låtar per körning för hand. Schemat är pausat |
 | D4. Den nya strukturen (#121) | T201–T203 | Sorterat får två genrenivåer och inga artistmappar. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
+| D5. Genren Radio/Pop svenskt | T204 | De svenska poplåtarna får en egen mapp bredvid Radio/Pop |
 | E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
@@ -356,6 +357,8 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       `src/ingangar/jobb.ts` (R20 punkt 3) (beror på T201)
 - [X] T203 [US2] Ägarens genrer och regler från 2026-12-31 i `config/sortering/genrer.json` (`spec.md`,
       *Clarifications*, FR-003e, FR-013) (beror på T202)
+- [ ] T204 [US2] Genren Radio/Pop svenskt och regeln för `2 RADIO POP SVENSKT` i
+      `config/sortering/genrer.json` (`spec.md`, *Clarifications*, FR-003e, FR-013) (beror på T203)
 - [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
