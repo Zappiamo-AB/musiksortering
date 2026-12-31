@@ -45,6 +45,8 @@ from textual.widgets.option_list import Option
 ANDELSER = {".mp3", ".flac", ".m4a", ".aif", ".aiff", ".wav", ".ogg"}
 MED_ID3 = {".mp3": MP3, ".aif": AIFF, ".aiff": AIFF, ".wav": WAVE}
 UTAN_GENRE = "(ingen genretagg)"
+OSORTERAT = "Osorterat"
+FLYTTBARA = ("Manuell hantering", "Dubbletter")
 LOGGEN = Path.home() / ".local/state/genreredigerare/andringar.jsonl"
 
 
@@ -189,10 +191,28 @@ def andra(fil: Path, falt: Falt, varden: list[str]) -> list[str]:
     return fore_varden
 
 
-def logga(fil: Path, falt: Falt, fore: list[str], efter: list[str]) -> None:
+def malet_i_osorterat(fil: Path) -> Path:
+    """Platsen i Osorterat för en fil i Manuell hantering eller Dubbletter. Aldrig från Sorterat."""
+    for mapp in fil.parents:
+        osorterat = mapp.parent / OSORTERAT
+        if mapp.name in FLYTTBARA and osorterat.is_dir():
+            return osorterat / fil.name
+    raise Taggfel(f"bara filer i {' och '.join(FLYTTBARA)} kan flyttas till {OSORTERAT}")
+
+
+def flytta(fran: Path, till: Path) -> None:
+    """Flyttar filen utan att skriva över. Samma volym, så Google Drive ser en flytt."""
+    if not fran.exists():
+        raise Taggfel("filen finns inte kvar, den kan ha sorterats eller flyttats")
+    if till.exists():
+        raise Taggfel(f"det finns redan en fil med samma namn i {till.parent.name}")
+    fran.rename(till)
+
+
+def logga(fil: Path, falt: str, fore: list[str], efter: list[str]) -> None:
     LOGGEN.parent.mkdir(parents=True, exist_ok=True)
     rad = {"tid": datetime.now().astimezone().isoformat(timespec="seconds"), "fil": str(fil),
-           "falt": falt.namn, "fore": fore, "efter": efter}
+           "falt": falt, "fore": fore, "efter": efter}
     with LOGGEN.open("a", encoding="utf8") as ut:
         ut.write(json.dumps(rad, ensure_ascii=False) + "\n")
 
@@ -217,6 +237,11 @@ def las_lat(fil: Path) -> Lat:
         return Lat(fil, {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST)})
     except Exception as fel:  # en trasig fil ska inte stoppa listan
         return Lat(fil, fel=str(fel) or type(fel).__name__)
+
+
+def saknade(lat: Lat) -> list[str]:
+    """Fälten som är tomma, så att filen skulle hamna i Manuell hantering igen."""
+    return [f.namn for f in (GENRE, TITEL, ARTIST) if not "".join(lat.varden.get(f, [])).strip()]
 
 
 def forslag(lat: Lat, falt: Falt) -> str:
@@ -343,6 +368,7 @@ class Genreredigerare(App):
         Binding("g", "byt_genre", "Byt genre"),
         Binding("t", "byt_titel", "Titel"),
         Binding("r", "byt_artist", "Artist"),
+        Binding("o", "till_osorterat", "Till Osorterat"),
         Binding("slash", "sok", "Sök"),
         Binding("u", "angra", "Ångra senaste"),
         Binding("escape", "till_listan", "Till listan", show=False),
@@ -357,6 +383,7 @@ class Genreredigerare(App):
         self.vald_genre: str | None = None
         self.genreval: list[str | None] = [None]
         self.senaste: list[tuple[str, Falt, list[str]]] = []
+        self.flyttade: list[tuple[Path, Lat]] = []
         self.upptagen = True
 
     def compose(self) -> ComposeResult:
@@ -542,11 +569,59 @@ class Genreredigerare(App):
         del genrer[UTAN_GENRE]
         self.push_screen(Genreval(genrer, rubrik), klart)
 
+    def action_till_osorterat(self) -> None:
+        flyttar, felen = [], []
+        for nyckel in self.valda():
+            lat = self.latar[nyckel]
+            try:
+                if tomma := saknade(lat):
+                    raise Taggfel(f"saknar {', '.join(tomma)}, så den skulle inte gå att sortera")
+                flyttar.append((lat, malet_i_osorterat(lat.fil)))
+            except Taggfel as fel:
+                felen.append(f"{lat.fil.name}: {fel}")
+        if flyttar:
+            self.upptagen = True
+            self.flytta_filer(flyttar, angra=False)
+        self.visa_fel(felen)
+
+    @work(thread=True)
+    def flytta_filer(self, flyttar: list[tuple[Lat, Path]], angra: bool) -> None:
+        gjorda, felen = [], []
+        for lat, till in flyttar:
+            fran = lat.fil
+            try:
+                flytta(fran, till)
+                gjorda.append((fran, lat))
+                lat.fil = till
+                logga(till, "mapp", [str(fran.parent)], [str(till.parent)])
+            except Exception as fel:
+                felen.append(f"{fran.name}: {fel}")
+        self.call_from_thread(self.flyttat, gjorda, felen, angra)
+
+    def flyttat(self, gjorda: list[tuple[Path, Lat]], felen: list[str], angra: bool) -> None:
+        for fran, lat in gjorda:
+            self.latar.pop(str(fran), None)
+            if lat.fil.is_relative_to(self.mappen):
+                self.latar[str(lat.fil)] = lat
+        self.latar = dict(sorted(self.latar.items(), key=lambda par: par[1].fil))
+        if gjorda or angra:
+            self.flyttade, self.senaste = ([] if angra else gjorda), []
+        self.upptagen = False
+        self.markerade.clear()
+        self.rita()
+        if gjorda:
+            hur = "tillbakaflyttade" if angra else f"flyttade till {OSORTERAT}"
+            self.notify(f"{len(gjorda)} {hur}", markup=False)
+        self.visa_fel(felen)
+
     def action_angra(self) -> None:
-        if self.upptagen or not self.senaste:
+        if self.upptagen or not (self.senaste or self.flyttade):
             self.notify("Det finns inget att ångra.")
             return
         self.upptagen = True
+        if self.flyttade:
+            self.flytta_filer([(lat, ursprunget) for ursprunget, lat in self.flyttade], angra=True)
+            return
         self.skriv(self.senaste, angra=True)
 
     def action_avsluta(self) -> None:
@@ -568,18 +643,21 @@ class Genreredigerare(App):
                 fore = andra(lat.fil, falt, varden)
                 gjorda.append((nyckel, falt, fore))
                 lat.varden[falt] = varden
-                logga(lat.fil, falt, fore, varden)
+                logga(lat.fil, falt.namn, fore, varden)
             except Exception as fel:
                 felen.append(f"{lat.fil.name}: {fel}")
         self.call_from_thread(self.skrivet, gjorda, felen, angra)
 
     def skrivet(self, gjorda: list, felen: list[str], angra: bool) -> None:
         if gjorda or angra:
-            self.senaste = [] if angra else gjorda
+            self.senaste, self.flyttade = ([] if angra else gjorda), []
         self.upptagen = False
         self.markerade.clear()
         self.rita()
         self.notify(f"{len(gjorda)} {'återställda' if angra else 'ändrade'}", markup=False)
+        self.visa_fel(felen)
+
+    def visa_fel(self, felen: list[str]) -> None:
         if felen:
             self.notify("\n".join(felen[:5]), title=f"{len(felen)} fel", severity="error",
                         timeout=20, markup=False)

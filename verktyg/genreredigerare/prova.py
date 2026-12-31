@@ -122,4 +122,29 @@ async def appen():
         await p.press("space"); assert len(app.markerade)==1
         app.save_screenshot(str(Path(__file__).parent/"app.svg"))
         await p.press("q")
+async def flyttarna(bara_manuell):
+    enhet=Path(tempfile.mkdtemp())
+    for n in ("Osorterat","Sorterat/Dance","Manuell hantering/under","Dubbletter"): (enhet/n).mkdir(parents=True)
+    M,O=enhet/"Manuell hantering",enhet/"Osorterat"; kalla=(m/"v23.mp3").read_bytes()
+    for n in ("a.mp3","under/b.mp3","krock.mp3"): (M/n).write_bytes(kalla)
+    (O/"krock.mp3").write_bytes(b"annan"); (enhet/"Sorterat/Dance/s.mp3").write_bytes(kalla)
+    (M/"tom.mp3").write_bytes((m/"tom.mp3").read_bytes()); ino=(M/"a.mp3").stat().st_ino
+    app=g.Genreredigerare((M if bara_manuell else enhet).resolve())
+    async def vanta(p):
+        for _ in range(200):
+            await p.pause(0.05)
+            if not app.upptagen: return
+        raise SystemExit("hängde sig")
+    async with app.run_test(size=(150,40)) as p:
+        await vanta(p); n0=len(app.latar)
+        await p.press("a","o"); await vanta(p)
+        assert (O/"a.mp3").read_bytes()==kalla and (O/"a.mp3").stat().st_ino==ino and (O/"b.mp3").exists() and not (M/"a.mp3").exists()
+        assert (O/"krock.mp3").read_bytes()==b"annan" and (M/"krock.mp3").exists() and (M/"tom.mp3").exists() and (enhet/"Sorterat/Dance/s.mp3").exists()
+        assert len(app.latar)==(n0-2 if bara_manuell else n0) and len(app.flyttade)==2
+        await p.press("u"); await vanta(p); assert (M/"a.mp3").exists() and (M/"under/b.mp3").exists() and not (O/"a.mp3").exists() and len(app.latar)==n0
+        # sorterad av tjänsten innan ångra: ett fel och inget annat
+        await p.press("a","o"); await vanta(p); (O/"a.mp3").rename(enhet/"Sorterat/Dance/a.mp3"); await p.press("u"); await vanta(p)
+        assert not (M/"a.mp3").exists() and (M/"under/b.mp3").exists() and (enhet/"Sorterat/Dance/a.mp3").exists()
+    print("ok flytt till Osorterat", "från Manuell hantering" if bara_manuell else "från hela enheten")
+asyncio.run(flyttarna(True)); asyncio.run(flyttarna(False))
 asyncio.run(appen()); print("loggrader",len(g.LOGGEN.read_text().splitlines())); print("ALLT OK")
