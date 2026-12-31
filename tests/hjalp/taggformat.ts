@@ -5,7 +5,8 @@
 
 /** Taggarna som sorteringen behöver. Ett fält som utelämnas finns inte i filen. */
 export interface Taggfalten {
-  readonly genre?: string;
+  /** Flera värden skrivs på taggformatets eget sätt. ID3v1 har bara plats för det första. */
+  readonly genre?: string | readonly string[];
   /** Flera värden skrivs på taggformatets eget sätt. */
   readonly artist?: string | readonly string[];
   readonly titel?: string;
@@ -159,7 +160,8 @@ export const id3v1 = ({ genre = "", artist = "", titel = "" }: Taggfalten): Buff
   taggen.write("TAG", 0, "latin1");
   taggen.write(titel, 3, 30, "latin1");
   taggen.write([artist].flat().join("/"), 33, 30, "latin1");
-  taggen.writeUInt8(ID3V1_GENRER[genre] ?? ID3V1_INGEN_GENRE, 127);
+  const [forsta = ""] = [genre].flat();
+  taggen.writeUInt8(ID3V1_GENRER[forsta] ?? ID3V1_INGEN_GENRE, 127);
   return taggen;
 };
 
@@ -239,11 +241,20 @@ const ILST_PNG = 14;
 const ilstVarde = (typ: number, vardet: Buffer): Buffer =>
   atom("data", uint32BE(typ), Buffer.alloc(4), vardet);
 
-/** Genren som ett nummer i två byte, i atomen `gnre`. */
-const ilstGenrenummer = (nummer: number): Buffer =>
-  atom("gnre", ilstVarde(ILST_BINART, Buffer.from([nummer >> 8, nummer & 0xff])));
+/** Atomen `gnre`, med genren som numret i ID3v1 plus ett. */
+export interface Gnre {
+  readonly nummer: number;
+  /** Platsen i `ilst`: före eller efter textfälten, och därmed före eller efter `©gen`. */
+  readonly plats: "före" | "efter";
+}
 
-export const ilst = (falten: Taggfalten, genrenummer?: number): Buffer => {
+/** Genren som ett nummer i två byte, när atomen ska stå på platsen. */
+const gnrePa = (plats: Gnre["plats"], gnre: Gnre | undefined): Buffer[] =>
+  gnre?.plats === plats
+    ? [atom("gnre", ilstVarde(ILST_BINART, Buffer.from([gnre.nummer >> 8, gnre.nummer & 0xff])))]
+    : [];
+
+export const ilst = (falten: Taggfalten, gnre?: Gnre): Buffer => {
   const namnen = { titel: "\u00a9nam", artist: "\u00a9ART", genre: "\u00a9gen" };
   const texterna = textfalten(falten, namnen, [
     { namn: "\u00a9cmt", texter: [OVRIGA_FALT.kommentar] },
@@ -251,6 +262,11 @@ export const ilst = (falten: Taggfalten, genrenummer?: number): Buffer => {
   ]).map(({ namn, texter }) =>
     atom(namn, ...texter.map((text) => ilstVarde(ILST_TEXT, Buffer.from(text, "utf8")))),
   );
-  const numret = genrenummer === undefined ? [] : [ilstGenrenummer(genrenummer)];
-  return atom("ilst", ...texterna, ...numret, atom("covr", ilstVarde(ILST_PNG, OMSLAG)));
+  return atom(
+    "ilst",
+    ...gnrePa("före", gnre),
+    ...texterna,
+    ...gnrePa("efter", gnre),
+    atom("covr", ilstVarde(ILST_PNG, OMSLAG)),
+  );
 };

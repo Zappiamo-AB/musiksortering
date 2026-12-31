@@ -27,6 +27,11 @@ godkända med planen):
    adaptern skickar dem i den ordningen till den rena funktionen `forstaVardena` i domänen, som tar
    en lista av `Taggar` och ger en. **Känd gräns**: har taggarna samma version slår biblioteket ihop dem,
    och då gäller den senare när de säger olika. Inget fält går förlorat.
+   **Två genrefält i M4A** (FR-007b, ägarens beslut 2026-12-31, #127): en M4A i prod fick genren Pop fast
+   DJ-programmets genre var en annan. Den troliga orsaken är att `ilst` hade både `gnre` (ett nummer ur
+   ID3v1:s lista) och `©gen` (text), och att det första i filen gällde. Det är återskapat med en påhittad
+   fil. Nu gäller `©gen` oavsett ordningen, och `gnre` bara när `©gen` inte har något värde. Genrerna tas
+   helt från ett av fälten och läggs aldrig ihop.
 3. **Bara tre fält lämnar adaptern** (FR-007): genre, artist och titel. Övriga fält som
    biblioteket läser kastas i adaptern och loggas aldrig.
 4. **Flera genrer** (FR-015): ett fält med flera värden, eller ett värde med `;`, delas, och
@@ -89,6 +94,11 @@ Sorterat (R21). Regeln om formatets egen tagg är densamma som DJ-programmen vis
     till `Manuell hantering`.
   - *Värdena hopslagna*: två skrivsätt av samma artist skulle stå bredvid varandra i filnamnet.
   - *Inte kontrollerat*: vilken av taggarna Serato och Rekordbox visar.
+- **Två genrefält i M4A** (FR-007b, #127). `©gen` valdes för att `gnre` bara rymmer ID3v1:s fasta genrer,
+  så en DJ-tagg kan bara stå i `©gen`.
+  - *Det första i filen, som förut*: ordningen i filen säger inget om vilken genre DJ:n har valt.
+  - *Bara `©gen`*: en fil som bara har `gnre` går i onödan till `Manuell hantering`.
+  - *Inte kontrollerat*: vilket av fälten Serato och Rekordbox visar, och fälten i filen som visade felet.
 
 **Nya beroenden** (constitution III): `music-metadata` (MIT, R1) och `@tokenizer/range` (MIT,
 samma upphovsperson, beror på `strtok3` som `music-metadata` redan använder).
