@@ -246,6 +246,35 @@ test.each(TVATAGGSFALLEN.flatMap((fall) => ORDNINGARNA.map((en) => ({ ...fall, .
   },
 );
 
+// Med samma version slår music-metadata ihop taggarna, och inget fält får gå förlorat (FR-007a,
+// Känd gräns i R17 punkt 2). Vilken som gäller när de säger olika är inte låst här.
+const SAMMA_VERSION = [
+  {
+    fallet: "genren i den första och artisten i den andra läses båda",
+    forsta: { genre: "House" },
+    andra: { artist: "Ture Turbot" },
+    vantat: { genrer: ["House"], artister: ["Ture Turbot"], titel: null },
+  },
+  {
+    fallet: "genren i den första används när den är tom i den andra",
+    forsta: TAGGARNA,
+    andra: { genre: "  " },
+    vantat: LASTA,
+  },
+] as const;
+
+test.each(
+  SAMMA_VERSION.flatMap((fall) => ([3, 4] as const).map((version) => ({ ...fall, version }))),
+)("med ID3v2.$version två gånger: $fallet", async ({ version, forsta, andra, vantat }) => {
+  const innehall = ljudfil("mp3", {
+    egen: forsta,
+    id3version: version,
+    flerId3v2: [{ id3version: version, falten: andra }],
+  });
+
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
+});
+
 test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
   const egen = { genre: "R&B/Soul", artist: "Ture Turbot/Stig Spigg", titel: "Natt/Kväll" };
 
