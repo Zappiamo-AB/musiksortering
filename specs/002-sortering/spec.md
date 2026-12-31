@@ -425,7 +425,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-007**: Tjänsten MUST bara läsa de fält i Drive och de taggar som sorteringen behöver
   (genre, artist, titel). Kommentar, "encoded by" och omslagsbilder används inte (R10 punkt 5).
 - **FR-007a**: Har en fil flera ID3v2-taggar MUST den första i filen gälla, och ett fält som saknas eller
-  är tomt där MUST hämtas ur nästa (ägarens beslut 2026-12-31, #125).
+  är tomt där MUST hämtas ur nästa (ägarens beslut 2026-12-31, #125). Har taggarna samma version får den
+  senare gälla när de säger olika, eftersom biblioteket slår ihop dem (R17 punkt 2).
 - **FR-008**: Tjänsten MUST bygga mapp- och filnamn ur taggarna så här: tecknen
   `\ / < > : " ? * |` och styrtecken blir `_`, en inledande eller avslutande punkt blir `_`,
   ett inledande bindestreck blir `_`, och inledande och avslutande blanksteg tas bort. Ett filnamn får vara högst
