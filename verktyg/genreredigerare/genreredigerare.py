@@ -3,12 +3,12 @@
 # requires-python = ">=3.12"
 # dependencies = ["textual==8.2.8", "mutagen==1.48.1"]
 # ///
-"""Redigera genretaggen i lokala ljudfiler, en eller många åt gången.
+"""Redigera genre, titel och artist i lokala ljudfiler. Genren kan ändras på många åt gången.
 
     uv run genreredigerare.py <mapp>
 
-Bara genretaggen ändras. Ändringen görs först i en kopia, som kontrolleras (rätt genre, alla andra
-taggar lika, samma längd) innan originalet skrivs. Varje ändring loggas lokalt i
+Bara det valda fältet ändras. Ändringen görs först i en kopia, som kontrolleras (rätt värde, alla
+andra taggar lika, samma längd) innan originalet skrivs. Varje ändring loggas lokalt i
 ~/.local/state/genreredigerare/andringar.jsonl.
 """
 
@@ -29,7 +29,7 @@ from pathlib import Path
 
 import mutagen
 from mutagen.aiff import AIFF
-from mutagen.id3 import ID3, TCON, TXXX, TextFrame
+from mutagen.id3 import ID3, TCON, TIT2, TPE1, TXXX, TextFrame
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
@@ -55,6 +55,26 @@ class Taggfel(Exception):
     """Filen går inte att läsa eller ändra säkert."""
 
 
+@dataclass(frozen=True)
+class Falt:
+    """Ett fält som går att ändra, med namnet i varje taggformat."""
+
+    namn: str
+    ram: type[TextFrame]
+    mp4: str
+    vorbis: str
+
+    def nyckel(self, ljud) -> str:
+        if isinstance(ljud.tags, ID3):
+            return self.ram.__name__
+        return self.mp4 if isinstance(ljud, MP4) else self.vorbis
+
+
+GENRE = Falt("genre", TCON, "\xa9gen", "genre")
+TITEL = Falt("titel", TIT2, "\xa9nam", "title")
+ARTIST = Falt("artist", TPE1, "\xa9ART", "artist")
+
+
 def oppna(fil: Path):
     """Öppnar filen utan att byta ID3-version: en fil med ID3v2.3 behåller den."""
     klass = MED_ID3.get(fil.suffix.lower())
@@ -69,24 +89,11 @@ def oppna(fil: Path):
     return ljud
 
 
-def las_genre(ljud) -> list[str]:
+def las_falt(ljud, falt: Falt) -> list[str]:
     if ljud.tags is None:
         return []
-    if isinstance(ljud.tags, ID3):
-        ram = ljud.tags.get("TCON")
-        return [str(text) for text in ram.text] if ram else []
-    return list(ljud.tags.get("\xa9gen" if isinstance(ljud, MP4) else "genre", []))
-
-
-def las_text(ljud, id3: str, mp4: str, vorbis: str) -> str:
-    if ljud.tags is None:
-        return ""
-    if isinstance(ljud.tags, ID3):
-        ram = ljud.tags.get(id3)
-        varden = list(ram.text) if ram else []
-    else:
-        varden = ljud.tags.get(mp4 if isinstance(ljud, MP4) else vorbis, [])
-    return ", ".join(str(varde) for varde in varden)
+    varden = ljud.tags.get(falt.nyckel(ljud), [])
+    return [str(varde) for varde in (varden.text if isinstance(varden, TextFrame) else varden)]
 
 
 KODNINGEN = re.compile(r"encoding=<Encoding\.\w+: \d+>, ")
@@ -97,41 +104,43 @@ def ar_tomt(ram) -> bool:
     return isinstance(ram, TextFrame) and not isinstance(ram, TXXX) and not any(map(str, ram.text))
 
 
-def ovriga_taggar(ljud) -> Counter[tuple[str, str]]:
-    """Fälten utom genren, med namn och värde. Också cue points (GEOB i ID3) och bilder.
+def ovriga_taggar(ljud, falt: Falt) -> Counter[tuple[str, str]]:
+    """Alla fält utom `falt`, med namn och värde. Också cue points (GEOB i ID3) och bilder.
 
     Textens kodning räknas inte: ID3v2.3 med UTF-8 skrivs om till UTF-16 med samma text. Tomma
     textfält räknas inte heller.
     """
     if ljud.tags is None:
         return Counter()
+    undantaget = falt.nyckel(ljud)
     if isinstance(ljud.tags, ID3):
         falten = [
             (namn, KODNINGEN.sub("", repr(ram)))
             for namn, ram in ljud.tags.items()
-            if namn != "TCON" and not ar_tomt(ram)
+            if namn != undantaget and not ar_tomt(ram)
         ]
         langd = 3 if ljud.tags.version < (2, 3, 0) else 4
         okanda = [(r[:langd].decode("latin-1"), repr(r)) for r in ljud.tags.unknown_frames]
         return Counter(falten + okanda)
-    genren = "\xa9gen" if isinstance(ljud, MP4) else "genre"
-    falten = [(n, repr(v)) for n, v in dict(ljud.tags).items() if n.lower() != genren]
+    falten = [
+        (n, repr(v)) for n, v in dict(ljud.tags).items() if n.lower() != undantaget.lower()
+    ]
     bilder = [("bild", repr(bild.data)) for bild in getattr(ljud, "pictures", [])]
     return Counter(falten + bilder)
 
 
-def satt_genre(fil: Path, varden: list[str]) -> None:
+def satt_falt(fil: Path, falt: Falt, varden: list[str]) -> None:
     ljud = oppna(fil)
     if ljud.tags is None:
         ljud.add_tags()
+    nyckel = falt.nyckel(ljud)
     if isinstance(ljud.tags, ID3):
         gammal = ljud.tags.version < (2, 4, 0)
-        ljud.tags.delall("TCON")
+        ljud.tags.delall(nyckel)
         if varden:
-            ljud.tags.add(TCON(encoding=1 if gammal else 3, text=varden))
+            ljud.tags.add(falt.ram(encoding=1 if gammal else 3, text=varden))
         ljud.save(v2_version=3 if gammal else 4, v23_sep=None)
         return
-    nyckel = "\xa9gen" if isinstance(ljud, MP4) else "genre"
     if varden:
         ljud.tags[nyckel] = varden
     elif nyckel in ljud.tags:
@@ -148,8 +157,8 @@ def _skriv_over(original: Path, kalla: Path) -> None:
         os.fsync(ut.fileno())
 
 
-def andra_genre(fil: Path, varden: list[str]) -> list[str]:
-    """Ändrar genren via en kontrollerad kopia. Ger genren som filen hade före."""
+def andra(fil: Path, falt: Falt, varden: list[str]) -> list[str]:
+    """Ändrar fältet via en kontrollerad kopia. Ger värdena som filen hade före."""
     with tempfile.TemporaryDirectory(prefix="genre-") as katalog:
         orord = Path(katalog) / f"orord{fil.suffix}"
         kopia = Path(katalog) / f"kopia{fil.suffix}"
@@ -157,12 +166,12 @@ def andra_genre(fil: Path, varden: list[str]) -> list[str]:
         shutil.copyfile(fil, orord)
         shutil.copyfile(orord, kopia)
         fore = oppna(orord)
-        fore_genre = las_genre(fore)
-        satt_genre(kopia, varden)
+        fore_varden = las_falt(fore, falt)
+        satt_falt(kopia, falt, varden)
         efter = oppna(kopia)
-        if las_genre(efter) != varden:
-            raise Taggfel("genren blev inte rätt i kopian, filen är orörd")
-        taggar_fore, taggar_efter = ovriga_taggar(fore), ovriga_taggar(efter)
+        if las_falt(efter, falt) != varden:
+            raise Taggfel(f"fältet {falt.namn} blev inte rätt i kopian, filen är orörd")
+        taggar_fore, taggar_efter = ovriga_taggar(fore, falt), ovriga_taggar(efter, falt)
         if taggar_fore != taggar_efter:
             skillnaden = (taggar_fore - taggar_efter) + (taggar_efter - taggar_fore)
             falten = ", ".join(sorted({namn for namn, _ in skillnaden}))
@@ -177,13 +186,13 @@ def andra_genre(fil: Path, varden: list[str]) -> list[str]:
         except BaseException:
             _skriv_over(fil, orord)
             raise
-    return fore_genre
+    return fore_varden
 
 
-def logga(fil: Path, fore: list[str], efter: list[str]) -> None:
+def logga(fil: Path, falt: Falt, fore: list[str], efter: list[str]) -> None:
     LOGGEN.parent.mkdir(parents=True, exist_ok=True)
     rad = {"tid": datetime.now().astimezone().isoformat(timespec="seconds"), "fil": str(fil),
-           "fore": fore, "efter": efter}
+           "falt": falt.namn, "fore": fore, "efter": efter}
     with LOGGEN.open("a", encoding="utf8") as ut:
         ut.write(json.dumps(rad, ensure_ascii=False) + "\n")
 
@@ -191,23 +200,38 @@ def logga(fil: Path, fore: list[str], efter: list[str]) -> None:
 @dataclass
 class Lat:
     fil: Path
-    genre: list[str] = field(default_factory=list)
-    artist: str = ""
-    titel: str = ""
+    varden: dict[Falt, list[str]] = field(default_factory=dict)
     fel: str = ""
+
+    def text(self, falt: Falt) -> str:
+        return ", ".join(self.varden.get(falt, []))
 
     @property
     def genretext(self) -> str:
-        return "; ".join(self.genre).strip() or UTAN_GENRE
+        return "; ".join(self.varden.get(GENRE, [])).strip() or UTAN_GENRE
 
 
 def las_lat(fil: Path) -> Lat:
     try:
         ljud = oppna(fil)
-        return Lat(fil, las_genre(ljud), las_text(ljud, "TPE1", "\xa9ART", "artist"),
-                   las_text(ljud, "TIT2", "\xa9nam", "title"))
+        return Lat(fil, {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST)})
     except Exception as fel:  # en trasig fil ska inte stoppa listan
         return Lat(fil, fel=str(fel) or type(fel).__name__)
+
+
+def forslag(lat: Lat, falt: Falt) -> str:
+    """Texten som rutan börjar med. En titel som saknas föreslås ur filnamnet, utan spårnummer."""
+    varden = lat.varden.get(falt, [])
+    if falt == TITEL and not "".join(varden).strip():
+        return re.sub(r"^\d{1,2}(-\d{1,2})?[ ._-]+(?=\S)", "", lat.fil.stem)
+    return "; ".join(varden)
+
+
+def tolka(lat: Lat, falt: Falt, text: str) -> list[str]:
+    """Texten delas på `;` bara när fältet redan har flera värden, till exempel flera artister."""
+    if len(lat.varden.get(falt, [])) < 2:
+        return [text.strip()]
+    return [delen.strip() for delen in text.split(";") if delen.strip()]
 
 
 def hitta(mappen: Path) -> list[Path]:
@@ -277,6 +301,29 @@ class Genreval(ModalScreen[str | None]):
         self.dismiss(None)
 
 
+class Textruta(ModalScreen[str | None]):
+    """Skriv en ny titel eller artist för en låt."""
+
+    BINDINGS = [Binding("escape", "avbryt", "Avbryt")]
+
+    def __init__(self, rubrik: str, text: str) -> None:
+        super().__init__()
+        self.rubrik, self.text = rubrik, text
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="textruta"):
+            yield Static(Text(self.rubrik))
+            yield Input(self.text, id="text", select_on_focus=False)
+            yield Static("Enter spara   Esc avbryt")
+
+    def on_input_submitted(self, handelse: Input.Submitted) -> None:
+        handelse.stop()
+        self.dismiss(handelse.value)
+
+    def action_avbryt(self) -> None:
+        self.dismiss(None)
+
+
 class Genreredigerare(App):
     TITLE = "Genreredigerare"
     ENABLE_COMMAND_PALETTE = False
@@ -285,7 +332,8 @@ class Genreredigerare(App):
     #hoger { width: 1fr; }
     #latar { height: 1fr; }
     #status { height: 1; padding: 0 1; }
-    Genreval { align: center middle; }
+    Genreval, Textruta { align: center middle; }
+    #textruta { width: 90; height: 9; border: thick $primary; background: $surface; padding: 1; }
     #ruta { width: 64; height: 24; border: thick $primary; background: $surface; padding: 1; }
     #val { height: 1fr; }
     """
@@ -293,6 +341,8 @@ class Genreredigerare(App):
         Binding("space", "markera", "Markera"),
         Binding("a", "markera_alla", "Alla/inga"),
         Binding("g", "byt_genre", "Byt genre"),
+        Binding("t", "byt_titel", "Titel"),
+        Binding("r", "byt_artist", "Artist"),
         Binding("slash", "sok", "Sök"),
         Binding("u", "angra", "Ångra senaste"),
         Binding("escape", "till_listan", "Till listan", show=False),
@@ -306,7 +356,7 @@ class Genreredigerare(App):
         self.markerade: set[str] = set()
         self.vald_genre: str | None = None
         self.genreval: list[str | None] = [None]
-        self.senaste: list[tuple[str, list[str]]] = []
+        self.senaste: list[tuple[str, Falt, list[str]]] = []
         self.upptagen = True
 
     def compose(self) -> ComposeResult:
@@ -356,7 +406,7 @@ class Genreredigerare(App):
         return [
             nyckel for nyckel, lat in self.latar.items()
             if (self.vald_genre is None or (not lat.fel and lat.genretext == self.vald_genre))
-            and sokt in f"{lat.genretext}\n{lat.titel}\n{lat.artist}\n{lat.fil.name}".lower()
+            and sokt in f"{lat.genretext}\n{lat.text(TITEL)}\n{lat.text(ARTIST)}\n{lat.fil.name}".lower()
         ]
 
     def rita(self) -> None:
@@ -381,8 +431,8 @@ class Genreredigerare(App):
             lat = self.latar[nyckel]
             genren = Text(f"FEL: {lat.fel}", style="red") if lat.fel else Text(lat.genretext)
             tabellen.add_row(
-                Text("●" if nyckel in self.markerade else ""), genren, Text(lat.titel),
-                Text(lat.artist), Text(str(lat.fil.relative_to(self.mappen))), key=nyckel,
+                Text("●" if nyckel in self.markerade else ""), genren, Text(lat.text(TITEL)),
+                Text(lat.text(ARTIST)), Text(str(lat.fil.relative_to(self.mappen))), key=nyckel,
             )
         if tabellen.row_count:
             tabellen.move_cursor(row=min(rad, tabellen.row_count - 1))
@@ -437,23 +487,56 @@ class Genreredigerare(App):
         self.markerade = set() if alla <= self.markerade else alla
         self.rita_latarna()
 
-    def action_byt_genre(self) -> None:
+    def valda(self) -> list[str]:
+        """De markerade låtarna, eller den under markören. Tom när något annat pågår."""
         if self.upptagen:
             self.notify("Vänta tills det pågående är klart.", severity="warning")
-            return
+            return []
         under = self.under_markoren()
         valda = [n for n in self.latar if n in self.markerade] or ([under] if under else [])
-        valda = [nyckel for nyckel in valda if not self.latar[nyckel].fel]
+        return [nyckel for nyckel in valda if not self.latar[nyckel].fel]
+
+    def action_byt_titel(self) -> None:
+        self.byt_text(TITEL)
+
+    def action_byt_artist(self) -> None:
+        self.byt_text(ARTIST)
+
+    def byt_text(self, falt: Falt) -> None:
+        valda = self.valda()
+        if len(valda) > 1:
+            self.notify(f"Ändra {falt.namn} på en låt i taget.", severity="warning")
+        if len(valda) != 1:
+            return
+        nyckel, lat = valda[0], self.latar[valda[0]]
+
+        def klart(text: str | None) -> None:
+            if text is None:
+                return
+            varden = tolka(lat, falt, text)
+            if not any(varden):
+                self.notify(f"Fältet {falt.namn} får inte vara tomt.", severity="warning")
+                return
+            self.upptagen = True
+            self.skriv([(nyckel, falt, varden)], angra=False)
+
+        rubrik = f"Ny {falt.namn} för {lat.fil.name}"
+        if len(lat.varden[falt]) > 1:
+            rubrik += "\nFlera värden skiljs åt med ;"
+        self.push_screen(Textruta(rubrik, forslag(lat, falt)), klart)
+
+    def action_byt_genre(self) -> None:
+        valda = self.valda()
         if not valda:
             return
         forsta = self.latar[valda[0]]
         rubrik = (f"Ny genre för {len(valda)} låtar" if len(valda) > 1
-                  else f"Ny genre för {forsta.titel or forsta.fil.name} (nu {forsta.genretext})")
+                  else f"Ny genre för {forsta.text(TITEL) or forsta.fil.name} (nu {forsta.genretext})")
 
         def klart(genre: str | None) -> None:
             if genre:
                 self.upptagen = True
-                self.skriv([(nyckel, [genre]) for nyckel in valda], angra=False)
+                self.skriv([(nyckel, GENRE, [genre]) for nyckel in valda], angra=False)
 
         genrer = self.antal()
         del genrer[UTAN_GENRE]
@@ -473,18 +556,19 @@ class Genreredigerare(App):
         self.exit()
 
     @work(thread=True)
-    def skriv(self, andringar: list[tuple[str, list[str]]], angra: bool) -> None:
+    def skriv(self, andringar: list[tuple[str, Falt, list[str]]], angra: bool) -> None:
         gjorda, felen = [], []
-        for nummer, (nyckel, varden) in enumerate(andringar, 1):
+        for nummer, (nyckel, falt, varden) in enumerate(andringar, 1):
             self.call_from_thread(self.status, f"Skriver {nummer} av {len(andringar)} …")
             lat = self.latar[nyckel]
-            if lat.genre == varden:
+            # Samma genre skrivs om: då försvinner ett extra genrefält (gnre) i M4A som tjänsten läser.
+            if falt != GENRE and lat.varden[falt] == varden:
                 continue
             try:
-                fore = andra_genre(lat.fil, varden)
-                gjorda.append((nyckel, fore))
-                lat.genre = varden
-                logga(lat.fil, fore, varden)
+                fore = andra(lat.fil, falt, varden)
+                gjorda.append((nyckel, falt, fore))
+                lat.varden[falt] = varden
+                logga(lat.fil, falt, fore, varden)
             except Exception as fel:
                 felen.append(f"{lat.fil.name}: {fel}")
         self.call_from_thread(self.skrivet, gjorda, felen, angra)
@@ -502,7 +586,7 @@ class Genreredigerare(App):
 
 
 def main() -> None:
-    tolk = argparse.ArgumentParser(description="Redigera genretaggen i lokala ljudfiler.")
+    tolk = argparse.ArgumentParser(description="Redigera genre, titel och artist i lokala ljudfiler.")
     tolk.add_argument("mapp", type=Path, help="mappen med låtarna, undermappar är med")
     mappen = tolk.parse_args().mapp.expanduser().resolve()
     if not mappen.is_dir():

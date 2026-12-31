@@ -35,24 +35,35 @@ ff("m.m4a"); f=MP4(m/"m.m4a"); f["\xa9gen"]=["Pop"]; f["----:com.serato.dj:marke
 filer=[f for f in g.hitta(m) if f.name!="trasig.mp3"]
 for f in filer:
     a0,b0,ino=ljudet(f),f.read_bytes(),f.stat().st_ino
-    o0=g.ovriga_taggar(g.oppna(f)); v0=getattr(g.oppna(f).tags,"version",None)
-    fore=g.andra_genre(f,["2 RADIO 80s & Åäö"])
+    o0=g.ovriga_taggar(g.oppna(f),g.GENRE); v0=getattr(g.oppna(f).tags,"version",None)
+    fore=g.andra(f,g.GENRE,["2 RADIO 80s & Åäö"])
     ny=g.oppna(f)
-    assert g.las_genre(ny)==["2 RADIO 80s & Åäö"],f
+    assert g.las_falt(ny,g.GENRE)==["2 RADIO 80s & Åäö"],f
     assert ljudet(f)==a0,f; assert f.stat().st_ino==ino
-    assert o0==g.ovriga_taggar(ny),f
+    assert o0==g.ovriga_taggar(ny,g.GENRE),f
     if v0: assert ny.tags.version==v0,(f,v0,ny.tags.version)
     if f.name=="v23.mp3": assert ny.tags["GEOB:Serato Markers2"].data==cue.data and "TYER" in ny.tags and ny.tags["TPE1"].text==["Ture Turbot","Stig Spigg"], dict(ny.tags).keys()
-    g.andra_genre(f,fore); assert g.las_genre(g.oppna(f))==fore
+    g.andra(f,g.GENRE,fore); assert g.las_falt(g.oppna(f),g.GENRE)==fore
     print("ok",f.name,fore,v0,"identisk efter ångra" if f.read_bytes()==b0 else "")
+# titel och artist i varje format: bara det fältet ändras, och ångra ger tillbaka värdena
+for f in filer:
+    for falt in (g.TITEL,g.ARTIST):
+        a0,ovr=ljudet(f),g.ovriga_taggar(g.oppna(f),falt); fore=g.andra(f,falt,["Åäö (Remix); & 'x'"])
+        assert g.las_falt(g.oppna(f),falt)==["Åäö (Remix); & 'x'"] and g.ovriga_taggar(g.oppna(f),falt)==ovr and ljudet(f)==a0,(f,falt)
+        g.andra(f,falt,fore); assert g.las_falt(g.oppna(f),falt)==fore,(f,falt,fore)
+print("ok titel och artist i",len(filer),"filer")
+L=lambda namn,falt,*v: g.Lat(Path(namn),{falt:list(v)})
+assert g.forslag(L("01 Natt (Remix).wav",g.TITEL),g.TITEL)=="Natt (Remix)" and g.forslag(L("1-01 Natt.mp3",g.TITEL,""),g.TITEL)=="Natt"
+assert g.forslag(L("Natt.wav",g.TITEL),g.TITEL)=="Natt" and g.forslag(L("01 Natt.wav",g.TITEL,"99 X"),g.TITEL)=="99 X" and g.forslag(L("01 N.mp3",g.ARTIST),g.ARTIST)==""
+assert g.tolka(L("a",g.ARTIST,"A"),g.ARTIST," B; C ")==["B; C"] and g.tolka(L("a",g.ARTIST,"A","B"),g.ARTIST,"A; C;")==["A","C"]
 # en kontroll som fallerar lämnar filen orörd
-f=m/"v23.mp3"; b=f.read_bytes(); riktig=g.satt_genre
-def elak(fil,v):
-    riktig(fil,v); t=ID3(fil); t.delall("GEOB"); t.save(v2_version=3)
-g.satt_genre=elak
-try: g.andra_genre(f,["X"]); raise SystemExit("FEL: släpptes igenom")
+f=m/"v23.mp3"; b=f.read_bytes(); riktig=g.satt_falt
+def elak(fil,falt,v):
+    riktig(fil,falt,v); t=ID3(fil); t.delall("GEOB"); t.save(v2_version=3)
+g.satt_falt=elak
+try: g.andra(f,g.GENRE,["X"]); raise SystemExit("FEL: släpptes igenom")
 except g.Taggfel as e: print("ok nekad:",e)
-assert f.read_bytes()==b; g.satt_genre=riktig
+assert f.read_bytes()==b; g.satt_falt=riktig
 
 # ID3v2.3 med UTF-8 (otillåtet men vanligt) får ändras, och ett okänt fält i ID3v2.2 får inte tappas
 def ramen(namn,text,v):
@@ -61,11 +72,11 @@ def raa(v,*ramar):
     b=b"".join(ramar)+b"\0"*100
     return b"ID3"+bytes([v,0,0,0,0,len(b)>>7,len(b)&127])+b
 rent=(m/"tom.mp3").read_bytes(); u=d/"utf8.mp3"; u.write_bytes(raa(3,ramen("TIT2","\x03Är".encode(),3))+rent)
-g.andra_genre(u,["X"]); assert str(g.oppna(u).tags["TIT2"])=="Är"; print("ok utf8 i v2.3")
+g.andra(u,g.GENRE,["X"]); assert str(g.oppna(u).tags["TIT2"])=="Är"; print("ok utf8 i v2.3")
 e=d/"tom_kompositor.mp3"; e.write_bytes(raa(3,ramen("TIT2",b"\0Slut",3),ramen("TCOM",b"\1\xff\xfe",3))+rent); a0=ljudet(e)
-g.andra_genre(e,["9 SET AVSLUT"]); assert g.las_genre(g.oppna(e))==["9 SET AVSLUT"] and str(g.oppna(e).tags["TIT2"])=="Slut" and ljudet(e)==a0; print("ok tomt fält")
+g.andra(e,g.GENRE,["9 SET AVSLUT"]); assert g.las_falt(g.oppna(e),g.GENRE)==["9 SET AVSLUT"] and str(g.oppna(e).tags["TIT2"])=="Slut" and ljudet(e)==a0; print("ok tomt fält")
 o=d/"okand.mp3"; o.write_bytes(raa(2,ramen("TT2",b"\0Slut",2),ramen("XYZ",b"\0hej",2))+rent); b=o.read_bytes()
-try: g.andra_genre(o,["X"]); raise SystemExit("FEL: tappade fältet")
+try: g.andra(o,g.GENRE,["X"]); raise SystemExit("FEL: tappade fältet")
 except g.Taggfel as e: assert "(XYZ)" in str(e),e; print("ok nekad:",e)
 assert o.read_bytes()==b
 
@@ -91,6 +102,17 @@ async def appen():
         # en låt, befintlig genre med piltangent
         await p.press("g"); await p.pause(); await p.press(*"pop"); await p.pause(); await p.press("enter"); await vanta(p)
         assert app.antal()["Pop"]==2,app.antal()
+        # titel och artist på låten under markören, och ångra
+        nyckel=app.under_markoren(); lat=app.latar[nyckel]; fil=Path(nyckel); titeln,artisten=lat.varden[g.TITEL],lat.varden[g.ARTIST]
+        await p.press("t"); await p.pause(); app.screen.query_one("#text").value="Ny titel"; await p.pause()
+        app.save_screenshot(str(Path(__file__).parent/"text.svg")); await p.press("enter"); await vanta(p)
+        assert g.las_falt(g.oppna(fil),g.TITEL)==["Ny titel"] and app.latar[nyckel].text(g.TITEL)=="Ny titel"
+        await p.press("u"); await vanta(p); assert g.las_falt(g.oppna(fil),g.TITEL)==titeln
+        await p.press("r"); await p.pause(); app.screen.query_one("#text").value="   "; await p.press("enter"); await p.pause(); assert g.las_falt(g.oppna(fil),g.ARTIST)==artisten
+        await p.press("r"); await p.pause(); app.screen.query_one("#text").value="Stig Spigg; Ture Turbot"; await p.press("enter"); await vanta(p)
+        assert g.las_falt(g.oppna(fil),g.ARTIST)==(["Stig Spigg","Ture Turbot"] if len(artisten)>1 else ["Stig Spigg; Ture Turbot"])
+        await p.press("u"); await vanta(p); assert g.las_falt(g.oppna(fil),g.ARTIST)==artisten
+        await p.press("a","t"); await p.pause(); assert len(app.screen_stack)==1; await p.press("a"); print("ok titel och artist i appen")
         # esc avbryter
         await p.press("g"); await p.pause(); await p.press("escape"); await p.pause(); assert len(app.screen_stack)==1
         # sidolistan
