@@ -23,7 +23,7 @@ godkända med planen):
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
    på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
-   och tas av nästa körning. Kontrollen före flytten och flytten är två anrop, ungefär 2,8
+   och tas av nästa körning. Kontrollen före flytten och flytten är två anrop, ungefär 2,9
    sekunder per fil (mätt i T135, avsnittet *Mätt i testmiljön*). Med 5 000 filer blir det första
    beståndet sorterat på ungefär 30 körningar, fem timmar utöver nattpausen (SC-004). Filerna i Osorterat
    behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
@@ -138,7 +138,8 @@ körningens start till dess slut i Cloud Run:
   gränsen på 64 sekunder i snitt. De tomma körningarna i prod 2026-12-31, med ungefär 700 filer i
   Sorterat, tog 6–9 sekunder.
   De 30 körningarna för 5 000 filer tar ungefär 12 800 av de 16 800 vCPU-sekunder som är kvar i
-  gratisnivån.
+  gratisnivån. Med farten i prod blir det 45 körningar och ungefär 18 900, alltså 2 100 över
+  gratisnivån, eller mer när testmiljön också körs. Det kostar under en krona.
 - **SC-001**: körtiden är under 30 sekunder med upp till 5 filer, som uträkningen ovan förutsätter.
 - Kontrollen av Sorterat (R21 punkt 1) är inte byggd och ingår inte i måtten. Tiderna mäts om med den
   i T128.
