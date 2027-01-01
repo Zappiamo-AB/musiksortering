@@ -153,6 +153,17 @@ test("en signerad låt i en genremapp i Osorterat följer mappen och skapar inge
   expect(paborjade(revisionsrader)[0]).not.toHaveProperty("nyGenre");
 });
 
+test("en ny undermapp med flera ord får stor första bokstav bara i det första ordet", async () => {
+  const drive = enhetMed(signerad("natt.mp3", { ...NATT, genre: "1 HOUSE HIP HOP" }));
+
+  const { revisionsrader } = await korMotMinnet(drive);
+
+  expect(drive.skapadeGenrer()).toEqual(["Sorterat/House/Hip hop"]);
+  expect(paborjade(revisionsrader)).toEqual([
+    expect.objectContaining({ mappEfter: "Sorterat/House/Hip hop", nyGenre: "House/Hip hop" }),
+  ]);
+});
+
 test("en särskriven signerad genre använder den skapade genren med bindestreck, utan nyGenre", async () => {
   const drive = enhetMed(signerad("natt.mp3", { ...NATT, genre: "1 HOUSE HIP HOP" }))
     .laggMapp("house", "House", SORTERAT)
