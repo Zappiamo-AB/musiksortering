@@ -18,4 +18,4 @@ def ekosystemet(namnet: str) -> dict[str, Any]:
 
 def undantaget_for_alla(bevakningen: dict[str, Any]) -> list[dict[str, Any]]:
     """Undantagen som gäller alla paket. npm har också ett eget för typescript."""
-    return [u for u in bevakningen.get("ignore", []) if u["dependency-name"] == "*"]
+    return [u for u in bevakningen["ignore"] if u["dependency-name"] == "*"]

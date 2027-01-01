@@ -194,9 +194,9 @@ kopierar dem inte.
   vid första commiten med kod eller tester och till Review när PR:en öppnas. `/speckit-analyze`
   körs mot `research.md` och `tasks.md` före implementationen.
 - Dependabots PR:er (R27) mergas aldrig automatiskt, och ägaren godkänner varje PR. Läs
-  ändringsloggen och diffen i låsfilen först. Nya huvudversioner av actions, OpenTofus provider och
-  basbilden granskas dessutom manuellt. Säkerhetsuppdateringar tas först. Kräver uppdateringen
-  ändringar i koden görs den i en egen PR för en uppgift.
+  ändringsloggen och diffen i låsfilen först. Nya huvudversioner av actions, alla nya versioner av
+  OpenTofus provider och varje ny basbild granskas dessutom manuellt. Säkerhetsuppdateringar tas
+  först. Kräver uppdateringen ändringar i koden görs den i en egen PR för en uppgift.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->
 - `make check-dok` räcker före push när ändringen bara rör `specs/`, `docs/` och `CLAUDE.md`
