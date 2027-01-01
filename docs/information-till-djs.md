@@ -27,8 +27,8 @@ skapar du båda mapparna: `Osorterat/Rock` räcker inte. `Osorterat/Dance` ger
 Dance.
 Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
 
-**Skapa en ny genre med Genreredigeraren.** Det är ett program för Mac. Har du det inte, säg till så
-hjälper vi dig. Välj låten, tryck `g` och skriv en DJ-tagg som inte finns än, till exempel
+**Skapa en ny genre med Genreredigeraren.** Det är ett program för Mac, och längre ned står hur du
+installerar det. Välj låten, tryck `g` och skriv en DJ-tagg som inte finns än, till exempel
 `1 HOUSE ORKESTER`. Visas andra genrer ovanför väljer du raden `+ Skapa ny` längst ned med pilarna,
 för Enter tar annars den översta. Blev det fel ångrar du med `u`. Programmet visar vilken mapp det blir, här `House/Orkester`, och du bekräftar med
 Enter. Lägg sedan låten i Osorterat, så skapas mappen när den sorteras. Låten måste ha artist och titel.
@@ -48,6 +48,21 @@ avbryt med Esc och byt genre med `g`.
 - En mapp som du skapar själv i Sorterat blir ingen genre. Det räcker inte heller att skriva en ny tagg
   i Serato eller Rekordbox: då hamnar låten i Manuell hantering.
 - Byt inte DJ-taggen i ett annat program innan låten är sorterad, för då skapas inte genren.
+
+**Installera Genreredigeraren.** Google Drive för datorn ska vara igång.
+
+1. Öppna programmet Terminal på din Mac.
+2. Klistra in hela raden och tryck Enter:
+
+   ```sh
+   curl -fLsS https://raw.githubusercontent.com/Zappiamo-AB/musiksortering/main/verktyg/genreredigerare/installera.sh | sh
+   ```
+
+3. Dubbelklicka på *Genreredigeraren* på skrivbordet. Frågar Mac:en om Terminal får öppna filerna i
+   Google Drive svarar du ja.
+
+Programmet visar låtarna i Manuell hantering och uppdaterar sig självt när det startar. Avsluta med `q`.
+Fungerar det inte, säg till så hjälper vi dig.
 
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek

@@ -582,3 +582,20 @@ driftsättningen är gröna efter mergen.
       jämförs med npm i stället för `github-actions` (R27 punkt 2–4) (#3)
 - [X] T232 Actions i alla arbetsflöden enligt tabellen i R27 punkt 2, och `.github/dependabot.yml`
       med kommentarerna enligt R27 punkt 3 och 4 (#3)
+
+## Phase 13: Uppstart, installationen av genreredigeraren för DJ:arna (#149)
+
+**Mål**: en DJ installerar genreredigeraren med en rad i Terminal och startar den med en ikon
+(R25 punkt 8).
+
+**Klart när**: `make check` är grön, raden i README fungerar från `main`, och ikonen är provad med ett
+dubbelklick i Finder.
+
+- [ ] T236 Beslutet i R25 punkt 8, avsnittet i `README.md` och texten i `docs/information-till-djs.md`
+      (huvudagenten) (#149)
+- [ ] T237 Prov för `installera.sh` och ikonen i en tillfällig hemkatalog, med falska `curl`, `uv` och
+      `uname`, så att de går utan nät och i CI på Linux. Röda innan T238 (R25 punkt 8) (#149)
+- [ ] T238 `verktyg/genreredigerare/installera.sh` (R25 punkt 8) (beror på T237) (#149)
+- [ ] T239 Efter mergen: raden i README körd från `main`, ikonen provad med ett dubbelklick i Finder
+      och texten kopierad till README i den delade enheten, med datum i `docs/drift.md` (ägaren,
+      huvudagenten) (#149)

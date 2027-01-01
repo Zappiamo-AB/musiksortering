@@ -22,7 +22,17 @@ En terminal-app för macOS som ändrar genre, titel och artist i lokala ljudfile
 innan de läggs i Osorterat. Den visar genretaggarna som finns i Sorterat och föreslår en DJ-tagg
 för låtar som har en annan genre. Förslagen är gissningar och skrivs först när du väljer dem.
 
-Installera den från klonen. Det kräver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och
+Installera den med en rad i Terminal. Det kräver ingen klon, och [uv](https://docs.astral.sh/uv/)
+hämtas om det saknas:
+
+```sh
+curl -fLsS https://raw.githubusercontent.com/Zappiamo-AB/musiksortering/main/verktyg/genreredigerare/installera.sh | sh
+```
+
+Dubbelklicka sedan på *Genreredigeraren* på skrivbordet. Den öppnar `Manuell hantering` i Google Drive
+för datorn och hämtar den senaste versionen från `main` vid varje start.
+
+Med fish går den också att installera från klonen, med kommandot `genre`. Det kräver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och
 fish:
 
 ```fish
@@ -71,6 +81,9 @@ Avinstallera:
 ```fish
 rm -r ~/.local/share/genreredigerare ~/.config/fish/functions/genre.fish
 ```
+
+Installerades den med raden i Terminal tar du bort `~/.local/share/genreredigerare` och
+`Genreredigeraren.command` på skrivbordet.
 
 ## Arbetssätt
 
