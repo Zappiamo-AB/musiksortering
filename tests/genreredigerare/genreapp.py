@@ -10,7 +10,7 @@ from typing import Any
 
 from genreredigerare import Genreredigerare
 from textual.pilot import Pilot
-from textual.widgets import DataTable, Input, OptionList
+from textual.widgets import DataTable, Input, OptionList, Static
 
 GENRE, TITEL, ARTIST, FIL = 1, 2, 3, 4
 
@@ -65,6 +65,24 @@ class Anvandaren:
         await self.tryck("g")
         await self.tryck(*text)
         await self.tryck("enter")
+
+    async def klicka_i_valet(self, nummer: int) -> None:
+        """Klickar på en rad i det öppna genrevalet. Den översta raden är nummer 0."""
+        valet = self.app.screen.query_one("#val", OptionList)
+        hornet = valet.content_region.offset - valet.region.offset
+        await self.pilot.click(valet, offset=(hornet.x + 2, hornet.y + nummer))
+        await self.lugn()
+
+    async def tabba_i_valet(self, nummer: int) -> None:
+        """Går till listan i genrevalet med Tab och väljer raden med Enter."""
+        await self.tryck("tab", *["down"] * nummer)
+        await self.tryck("enter")
+
+    def statusen(self) -> str:
+        return str(self.app.screen_stack[0].query_one("#status", Static).content)
+
+    def ar_igang(self) -> bool:
+        return self.app.return_code is None
 
     def raderna(self) -> list[list[str]]:
         """Låtlistan: markeringen, genren, titeln, artisten och filen."""

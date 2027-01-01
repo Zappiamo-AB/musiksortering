@@ -50,7 +50,9 @@ Utan installation går den att köra från klonen med `make genrer MAPP=<mapp>`.
 
 Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med
 `--sorterat <mapp>`. Ändringarna loggas bara på datorn, i
-`~/.local/state/genreredigerare/andringar.jsonl`.
+`~/.local/state/genreredigerare/andringar.jsonl`. Avbryts en ändring så att låten inte går att
+återställa, till exempel för att Google Drive kopplas från, finns den orörda låten i mappen `raddade`
+bredvid loggen.
 
 Avinstallera:
 

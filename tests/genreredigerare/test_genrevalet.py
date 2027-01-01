@@ -174,3 +174,33 @@ async def test_inget_skrivs_forran_anvandaren_valjer(enhet: Path, loggen: Path) 
         assert not loggen.exists()
         await anvandaren.byt_genre("dance")
     assert vardet(fil, "genre") == ["2 DANCE"]
+
+
+# --- Ett val i rutan -----------------------------------------------------------------------------
+
+VALJARNA = {"klick": Anvandaren.klicka_i_valet, "tab och enter": Anvandaren.tabba_i_valet}
+
+
+@pytest.mark.parametrize("valj", VALJARNA.values(), ids=VALJARNA)
+@pytest.mark.parametrize(
+    ("nummer", "genren"),
+    [
+        pytest.param(1, "2 DANCE", id="en rad som ocksa finns i vansterlistan"),
+        pytest.param(3, "Fel tagg", id="en rad langre ner an vansterlistans sista"),
+    ],
+)
+@i_appen
+async def test_ett_val_i_rutan_andrar_bara_laten_och_inte_filtret(
+    enhet: Path, valj: Any, nummer: int, genren: str
+) -> None:
+    """Mappen har två genrer och valet fyra rader."""
+    fil = skriv_lat(enhet / MANUELL / "a.mp3", "Annan tagg")
+    skriv_lat(enhet / MANUELL / "b.mp3", "Annan tagg")
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
+        await anvandaren.tryck("g")
+        assert len(anvandaren.valets_rader()) == 4
+        await valj(anvandaren, nummer)
+        assert not anvandaren.rutan_ar_oppen()
+        assert anvandaren.kolumnen(FIL) == ["a.mp3", "b.mp3", "under/d.mp3"]
+        assert anvandaren.sidan().highlighted == 0, "raden Alla är inte vald"
+    assert vardet(fil, "genre") == [genren]

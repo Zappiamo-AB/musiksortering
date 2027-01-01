@@ -1,13 +1,16 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Listan, sökningen, markeringen, ändringarna och ångra i appen (T211, R25 punkt 7)."""
 
+import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import genreredigerare as verktyget
 import pytest
 from genreapp import ARTIST, FIL, GENRE, TITEL, appen, i_appen
 from genreljud import LATARNA, MED_ID3, skriv_lat, vardet
+from mutagen.mp3 import MP3
 
 
 def _genrerna(musik: Path, namnen: tuple[str, ...]) -> list[list[str]]:
@@ -132,6 +135,72 @@ async def test_vansterlistan_valjer_latarna_med_genren(musik: Path) -> None:
         assert anvandaren.kolumnen(GENRE) == ["[House]"] * 4
         await anvandaren.tryck("space")
         assert anvandaren.antal_markerade() == 1
+
+
+# --- Ångra som misslyckas ------------------------------------------------------------------------
+
+
+@i_appen
+async def test_angra_gar_att_gora_om_for_filen_som_misslyckades(tmp_path: Path) -> None:
+    mapp = tmp_path / "musik"
+    hel, borta = skriv_lat(mapp / "a.mp3"), skriv_lat(mapp / "b.mp3")
+    async with appen(mapp) as anvandaren:
+        await anvandaren.tryck("a")
+        await anvandaren.byt_genre("nytt")
+        borta.rename(tmp_path / "undan.mp3")
+        await anvandaren.tryck("u")
+        assert vardet(hel, "genre") == ["[House]"]
+        (tmp_path / "undan.mp3").rename(borta)
+        assert vardet(borta, "genre") == ["nytt"]
+        aterstalld = hel.stat().st_mtime_ns
+        await anvandaren.tryck("u")
+        assert vardet(borta, "genre") == ["[House]"]
+        assert hel.stat().st_mtime_ns == aterstalld, "den återställda filen skrevs en gång till"
+
+
+# --- Avslut --------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def trog_skrivning(monkeypatch: pytest.MonkeyPatch) -> threading.Event:
+    """Filerna går inte att spara förrän provet släpper dem."""
+    slapp, riktiga = threading.Event(), MP3.save
+
+    def vantande(ljud: MP3, *argument: Any, **namngivna: Any) -> None:
+        slapp.wait(10)
+        riktiga(ljud, *argument, **namngivna)
+
+    monkeypatch.setattr(MP3, "save", vantande)
+    return slapp
+
+
+@pytest.mark.parametrize("tangent", ["q", "ctrl+q"])
+@i_appen
+async def test_appen_avslutas_forst_nar_filerna_ar_skrivna(
+    tmp_path: Path, trog_skrivning: threading.Event, tangent: str
+) -> None:
+    fil = _skriv_lat_utan_att_vanta(tmp_path / "musik/a.mp3", trog_skrivning)
+    async with appen(tmp_path / "musik") as anvandaren:
+        await anvandaren.tryck("g")
+        await anvandaren.tryck(*"nytt")
+        await anvandaren.pilot.press("enter")
+        await anvandaren.tills(lambda: "Skriver" in anvandaren.statusen())
+        await anvandaren.pilot.press(tangent)
+        igang_under_skrivningen = anvandaren.ar_igang()
+        trog_skrivning.set()
+        assert igang_under_skrivningen
+        await anvandaren.lugn()
+        assert vardet(fil, "genre") == ["nytt"]
+        await anvandaren.pilot.press(tangent)
+        assert not anvandaren.ar_igang()
+
+
+def _skriv_lat_utan_att_vanta(fil: Path, trog_skrivning: threading.Event) -> Path:
+    """Skapar låten innan sparandet görs trögt."""
+    trog_skrivning.set()
+    skriv_lat(fil)
+    trog_skrivning.clear()
+    return fil
 
 
 # --- Texten i rutan ------------------------------------------------------------------------------

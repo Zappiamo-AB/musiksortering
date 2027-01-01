@@ -4,6 +4,7 @@ punkt 7)."""
 
 import os
 import shutil
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -239,3 +240,56 @@ def test_en_fil_som_nagot_annat_andrar_under_tiden_skrivs_inte_over(
     with pytest.raises(verktyget.Taggfel):
         _andra(fil, "genre")
     assert fil.read_bytes() == innehallet
+
+
+# --- Den orörda kopian ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def temp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """En egen katalog för tillfälliga filer."""
+    katalogen = tmp_path / "temp"
+    katalogen.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(katalogen))
+    return katalogen
+
+
+def _avbryt_skrivningarna(monkeypatch: pytest.MonkeyPatch, fil: Path, antal: int) -> None:
+    """Avbryter så många skrivningar av filen halvvägs. Den andra är återställningen."""
+    riktiga, kvar = shutil.copyfileobj, [OSError("disken är full")] * antal
+
+    def avbruten(inn: BinaryIO, ut: BinaryIO, *argument: Any) -> None:
+        if not kvar or Path(ut.name) != fil:
+            riktiga(inn, ut, *argument)
+            return
+        ut.write(inn.read()[:1000])
+        ut.truncate()
+        raise kvar.pop()
+
+    monkeypatch.setattr(shutil, "copyfileobj", avbruten)
+
+
+def test_den_ororda_kopian_finns_kvar_nar_aterstallningen_misslyckas(
+    tmp_path: Path, temp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    fore = fil.read_bytes()
+    _avbryt_skrivningarna(monkeypatch, fil, antal=2)
+    with pytest.raises(Exception) as fangat:
+        _andra(fil, "genre")
+    assert fil.read_bytes() != fore, "provet skadade inte originalet"
+    kopiorna = [f for f in tmp_path.rglob("*") if f.is_file() and f.read_bytes() == fore]
+    assert kopiorna, "den orörda kopian är borta"
+    assert [f for f in kopiorna if str(f) in str(fangat.value)], str(fangat.value)
+
+
+def test_inga_filer_ligger_kvar_nar_aterstallningen_lyckas(
+    tmp_path: Path, temp: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    fore = fil.read_bytes()
+    _avbryt_skrivningarna(monkeypatch, fil, antal=1)
+    with pytest.raises(OSError, match="disken är full"):
+        _andra(fil, "genre")
+    assert fil.read_bytes() == fore
+    assert list(temp.iterdir()) == []

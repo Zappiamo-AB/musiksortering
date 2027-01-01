@@ -79,6 +79,15 @@ def skriv_lat(fil: Path, genre: str = "[House]") -> Path:
     return tagga_id3(skriv_ton(fil), 3, genre)
 
 
+def skriv_flera_genrer(fil: Path, genrer: list[str]) -> Path:
+    """En MP3 med flera värden i genrefältet, i den ordningen."""
+    skriv_lat(fil)
+    taggarna = ID3(fil, v2_version=3)
+    taggarna.add(TCON(encoding=1, text=genrer))
+    taggarna.save(v2_version=3, v23_sep=None)
+    return fil
+
+
 def _tagga_flac(fil: Path) -> None:
     ljud = FLAC(fil)
     ljud["genre"] = ["Pop", "Disco"]

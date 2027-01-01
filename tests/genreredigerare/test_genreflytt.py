@@ -121,3 +121,19 @@ async def test_angra_later_en_fil_som_tjansten_har_sorterat_vara(enhet: Path) ->
         (enhet / "Osorterat/a.mp3").rename(enhet / "Sorterat/Dance/a.mp3")
         await anvandaren.tryck("u")
     assert _filerna(enhet) == _med_flyttade(fore, {f"{MANUELL}/a.mp3": "Sorterat/Dance/a.mp3"})
+
+
+@i_appen
+async def test_angra_gar_att_gora_om_for_flytten_som_misslyckades(enhet: Path) -> None:
+    fore = _filerna(enhet)
+    krocken = enhet / MANUELL / "a.mp3"
+    async with appen(enhet / MANUELL) as anvandaren:
+        await anvandaren.tryck("a")
+        await anvandaren.tryck("o")
+        krocken.write_bytes(b"annan")
+        await anvandaren.tryck("u")
+        assert (enhet / MANUELL / "under/b.mp3").exists()
+        assert krocken.read_bytes() == b"annan"
+        krocken.unlink()
+        await anvandaren.tryck("u")
+    assert _filerna(enhet) == fore

@@ -43,7 +43,9 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
    - När kontrollen av kopian fallerar är originalet orört, byte för byte.
    - Avbryts skrivningen av originalet får filen tillbaka sitt innehåll, byte för byte. Ändrar något
      annat filen under tiden skrivs den inte över.
-   - Misslyckas också återställningen finns den orörda kopian kvar på disken, och felet säger var.
+   - Misslyckas också återställningen finns den orörda kopian kvar i
+     `~/.local/state/genreredigerare/raddade/`, bredvid loggen, och felet säger var. Mappen är
+     fast, eftersom macOS städar de tillfälliga mapparna och felet bara visas en stund.
    - Ett val i en ruta hanteras bara av rutan, också med musen.
    - En låt med flera genrer räknas efter det första värdet som inte är tomt, som i tjänsten (FR-015
      i spec 002). En hopslagen text blir aldrig en genre i valet eller förslagen.
