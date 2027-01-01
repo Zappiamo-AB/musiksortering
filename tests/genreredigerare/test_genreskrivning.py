@@ -2,9 +2,11 @@
 """Bara det valda fältet ändras, och en kopia som inte håller lämnar originalet orört (T211, R25
 punkt 7)."""
 
+import os
+import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import genreredigerare as verktyget
 import pytest
@@ -182,3 +184,58 @@ def test_originalet_ar_orort_nar_kontrollen_av_kopian_fallerar(
     with pytest.raises(verktyget.Taggfel):
         _andra(fil, "genre")
     assert fil.read_bytes() == fore
+
+
+# --- Skrivningen av originalet -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("felet", [OSError("disken är full"), KeyboardInterrupt()], ids=repr)
+def test_originalet_ar_tillbaka_nar_skrivningen_avbryts_mitt_i(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, felet: BaseException
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    fore, riktiga = fil.read_bytes(), shutil.copyfileobj
+    halvskrivna: list[bytes] = []
+
+    def avbruten(inn: BinaryIO, ut: BinaryIO, *argument: Any) -> None:
+        """Avbryter den första skrivningen av originalet. Kopiorna och återställningen går fram."""
+        if halvskrivna or Path(ut.name) != fil:
+            riktiga(inn, ut, *argument)
+            return
+        ut.write(inn.read()[: len(fore) // 2])
+        ut.flush()
+        halvskrivna.append(fil.read_bytes())
+        raise felet
+
+    monkeypatch.setattr(shutil, "copyfileobj", avbruten)
+    with pytest.raises(type(felet)) as fangat:
+        _andra(fil, "genre")
+    assert fangat.value is felet
+    assert len(halvskrivna) == 1
+    assert halvskrivna[0] != fore, "provet hann inte skada originalet"
+    assert fil.read_bytes() == fore
+
+
+@pytest.mark.parametrize(
+    "den_andres",
+    [
+        pytest.param(lambda fore: fore + tonen(".mp3"), id="en annan storlek"),
+        pytest.param(lambda fore: fore[:-1] + bytes([fore[-1] ^ 1]), id="samma storlek"),
+    ],
+)
+def test_en_fil_som_nagot_annat_andrar_under_tiden_skrivs_inte_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, den_andres: Callable[[bytes], bytes]
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    innehallet = den_andres(fil.read_bytes())
+    senare = fil.stat().st_mtime_ns + 10**9
+
+    def sparar_medan_filen_andras(ljud: MP3, *argument: Any, **namngivna: Any) -> None:
+        RIKTIGA_SPARANDET(ljud, *argument, **namngivna)
+        fil.write_bytes(innehallet)
+        os.utime(fil, ns=(senare, senare))
+
+    monkeypatch.setattr(MP3, "save", sparar_medan_filen_andras)
+    with pytest.raises(verktyget.Taggfel):
+        _andra(fil, "genre")
+    assert fil.read_bytes() == innehallet

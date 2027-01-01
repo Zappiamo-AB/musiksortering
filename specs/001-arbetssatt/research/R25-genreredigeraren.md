@@ -41,6 +41,8 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
      fältet. Ljudet, övriga taggar och Seratos fält är lika före och efter, ID3-versionen behålls,
      och ångra ger tillbaka värdena.
    - När kontrollen av kopian fallerar är originalet orört, byte för byte.
+   - Avbryts skrivningen av originalet får filen tillbaka sitt innehåll, byte för byte. Ändrar något
+     annat filen under tiden skrivs den inte över.
    - En flytt till Osorterat skriver aldrig över en fil och görs aldrig från Sorterat.
    - Genrevalet och vänsterlistan visar genrerna i hela Sorterat. En genre som inte finns där är
      markerad.
