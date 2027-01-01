@@ -304,15 +304,15 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       miljöhemligheten `LARMKANAL` (R24 punkt 11) (huvudagenten)
 - [X] T102 [US4] Larmet provat i testmiljön med en körning som misslyckas och ett mottaget mejl
       (FR-024, constitution VII), med datum i `docs/drift.md` (huvudagenten)
-- [ ] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
+- [X] T103 [US1] Körtiden mätt i testmiljön, med snittet mot gränserna i R15 *Kostnad*, och
       resultatet i R15 (huvudagenten)
-- [ ] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
+- [X] T135 [US1] Antalet filer per körning mätt i testmiljön med påhittade filer, tiden för
       5 000 filer räknad fram mot SC-004 (`spec.md`, SC-004, R15 punkt 3) och resultatet i R15
       (huvudagenten)
-- [ ] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
+- [X] T098 [US1] Kontrollerat menyvalet för offline i Google Drive för datorn på en Mac och
       texten i `docs/information-till-djs.md` justerad efter det (plan.md, *Ändringar i verktygen*)
       (huvudagenten)
-- [ ] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
+- [X] T166 [US1] Kontrollerat i testmiljön vilken `createdTime` och `modifiedTime` en fil med
       gammalt datum får när den läggs i Osorterat med Google Drive för datorn, och utfallet i R16
       (FR-002a, R15 punkt 8). Görs före T104 (huvudagenten)
 - [X] T191 [US1] Mätt i testmiljön hur länge en flyttad fil och en ny mapp saknas i Drives listning, och
