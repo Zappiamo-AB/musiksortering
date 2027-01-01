@@ -529,20 +529,20 @@ driftsatt. T229 görs efter mergen av F2.
       `src/sortering/adaptrar/drive.ts` (R26 punkt 1–3 och 5, `data-model.md`, `Taggar.signerad`)
 - [X] T223 [US2] Låtar med okänd genre avgörs sist, och genren skapas, i `src/sortering/tillampning/`,
       också i provkörningen (R26 punkt 7 och 8)
-- [ ] T224 [US2] Kontroll i testmiljön efter driftsättningen: en signerad och en osignerad påhittad låt i
+- [X] T224 [US2] Kontroll i testmiljön efter driftsättningen: en signerad och en osignerad påhittad låt i
       samma körning, med en provkörning före (huvudagenten)
 
 ### F2. Genreredigeraren
 
-- [ ] T225 [US2] Prov i `tests/genreredigerare/`: signaturen mot facit i T218 i alla format, bekräftelsen
+- [X] T225 [US2] Prov i `tests/genreredigerare/`: signaturen mot facit i T218 i alla format, bekräftelsen
       med mappen och tipset om bindestreck, en tagg utan siffra, `5 OTHER`, Sorterat som inte är läst,
       en tagg som låten redan har, byte av genre, ångra och att övriga
       taggar är oförändrade (FR-016b, R26 punkt 1, 2, 9 och 10)
-- [ ] T226 [US2] Signaturen och bekräftelsen i `verktyg/genreredigerare/` (FR-016b, R26 punkt 9)
-- [ ] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre
+- [X] T226 [US2] Signaturen och bekräftelsen i `verktyg/genreredigerare/` (FR-016b, R26 punkt 9)
+- [X] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre
       skapas, bindestreck i ord som hör ihop, och att en mapp som skapas för hand inte blir en genre
       (huvudagenten)
-- [ ] T228 [US2] Ägaren kontrollerar i Serato att en signerad kopia av en låt har kvar signaturen och
+- [X] T228 [US2] Ägaren kontrollerar i Serato att en signerad kopia av en låt har kvar signaturen och
       cue points. Rekordbox provas inte (ägarens beslut 2027-01-01). Utfallet skrivs i R26 (huvudagenten)
 - [ ] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
       (huvudagenten)
