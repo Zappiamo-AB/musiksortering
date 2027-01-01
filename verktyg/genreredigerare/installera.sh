@@ -6,6 +6,8 @@ set -eu
 
 installera() {
     [ "$(uname)" = Darwin ] || { echo "Genreredigeraren finns bara för Mac." >&2; exit 1; }
+    # Körs när set -e stoppar skriptet. Tas bort när installationen har lyckats.
+    trap 'echo "Installationen misslyckades. Kontrollera nätet och försök igen." >&2' EXIT
     katalogen="$HOME/.local/share/genreredigerare"
     ikonen="$HOME/Desktop/Genreredigeraren.command"
     PATH="$PATH:$HOME/.local/bin"
@@ -14,7 +16,8 @@ installera() {
     if ! command -v uv >/dev/null 2>&1; then
         echo "Hämtar uv, som kör programmet …"
         tillfallig=$(mktemp -d)
-        curl -fLsS https://astral.sh/uv/install.sh -o "$tillfallig/uv.sh"
+        # Samma version som i .github/workflows/ci.yml.
+        curl -fLsS https://astral.sh/uv/0.14.0/install.sh -o "$tillfallig/uv.sh"
         UV_NO_MODIFY_PATH=1 UV_INSTALL_DIR="$HOME/.local/bin" sh "$tillfallig/uv.sh"
         rm -rf "$tillfallig"
     fi
@@ -60,6 +63,7 @@ fi
 exec uv run --frozen --project "$katalogen" python "$katalogen/genreredigerare.py" "$mappen"
 SLUT
     chmod +x "$ikonen"
+    trap - EXIT
     echo "Klart. Dubbelklicka på Genreredigeraren på skrivbordet."
 }
 
