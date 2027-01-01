@@ -444,6 +444,7 @@ Dubbletterna, före fas 3 (ägarens beslut 2027-01-01, #72):
 | Taggarna i raden för en dubblett | Är med när de gick att läsa |
 | Dubbletter i en begränsad körning (FR-022a) | Räknas inte i antalet, som filerna till `Manuell hantering` |
 | En dubblett i en mapp i Osorterat som inte är en känd genre | Avgörs direkt och väntar inte på nya genrer (R26 punkt 7) |
+| Två likadana låtar med genretaggen House, den äldre i `Osorterat/Skivor/`, som inte är en känd genre, och den yngre i genremappen `Osorterat/Pop/` | Den yngre hamnar i `Sorterat/Pop/`, och den äldre går till `Dubbletter` |
 
 ## Requirements *(mandatory)*
 
@@ -620,7 +621,7 @@ Dubbletterna, före fas 3 (ägarens beslut 2027-01-01, #72):
   låtar, 1 till 100, som läggs i Sorterat. Låtarna MUST väljas i en slumpmässig ordning som är
   likadan varje gång. Filer som inte går att sortera och som kommer före den sista låten går till
   `Manuell hantering` och räknas inte. Dubbletter som kommer före den går till `Dubbletter` och räknas
-  inte heller. Resten av filerna MUST ligga orörda i Osorterat.
+  inte heller, utom en låt som väntade på nya genrer, som ligger kvar (R26 punkt 7). Resten av filerna MUST ligga orörda i Osorterat.
 - **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
   antal till `Manuell hantering` med skäl, antal dubbletter, antal ändrade taggar och de filer
   i Sorterat som ligger på fel plats enligt taggarna.

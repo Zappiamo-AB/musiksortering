@@ -11,7 +11,7 @@ i Serato, Rekordbox och andra DJ-program.
 
 Den första versionen av sorteringen ([spec 002](specs/002-sortering/spec.md)) är byggd och körs i ett
 Cloud Run-jobb i `europe-north2`, skrivet i TypeScript
-([R1](specs/001-arbetssatt/research/R1-teknikstack.md)). Dubbletter, zip-filer och resten av specen
+([R1](specs/001-arbetssatt/research/R1-teknikstack.md)). Zip-filer och resten av specen
 byggs i de följande faserna i [`tasks.md`](specs/002-sortering/tasks.md). Läget syns på
 [projektboarden](https://github.com/orgs/Zappiamo-AB/projects/2), och det som är driftsatt står i
 [`docs/drift.md`](docs/drift.md).

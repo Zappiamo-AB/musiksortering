@@ -1,5 +1,5 @@
 // Dubbletterna och turordningen mellan låtarna: en dubblett avgörs direkt och väntar inte på nya
-// genrer (T105, FR-003a och R26 punkt 7 i specs/002-sortering).
+// genrer (T105, FR-003a, FR-022a och R26 punkt 7 i specs/002-sortering).
 import { expect, test } from "vitest";
 
 import { enhetMed, mp3, signerad } from "../../hjalp/acceptans.ts";
@@ -65,6 +65,57 @@ test.each(KORNINGARNA)(
     expect(await kor(drive, argument)).toEqual([
       ["fil-vantar.mp3", "Sorterat/Pop"],
       ["fil-senare.mp3", "Dubbletter"],
+    ]);
+  },
+);
+
+/**
+ * Två likadana låtar som skulle få olika platser: den äldre, morgon, väntar i Osorterat/Skivor och
+ * den yngre, dag, ligger i genremappen Osorterat/Pop. Morgon är först också efter MD5 av id:t (R15
+ * punkt 11), som i tests/e2e/sortering/begransadKorning.test.ts.
+ */
+const tvaLikadanaMedOlikaPlatser = (): DriveIMinnet => {
+  const taggar = { ...LATEN, genre: "House" };
+  return enheten(
+    mp3("morgon.mp3", taggar, { foralder: "skivor", ...skapadKlockan("08") }),
+    mp3("dag.mp3", taggar, { foralder: "genremappen", ...skapadKlockan("09") }),
+  ).laggMapp("genremappen", "Pop", mappId("Osorterat"));
+};
+
+test.each(KORNINGARNA)(
+  "av två likadana låtar med olika platser får den yngre sin plats när den äldre väntar i en $korningen",
+  async ({ argument }) => {
+    expect(await kor(tvaLikadanaMedOlikaPlatser(), argument)).toEqual([
+      ["fil-dag.mp3", "Sorterat/Pop"],
+      ["fil-morgon.mp3", "Dubbletter"],
+    ]);
+  },
+);
+
+test.each(KORNINGARNA)(
+  "en väntande låt som blir en dubblett när antalet är nått ligger kvar i en begränsad $korningen",
+  async ({ argument }) => {
+    const { slutkod, revisionsrader, sammanstallningar } = await korIngangen({
+      skapaDrive: tvaLikadanaMedOlikaPlatser,
+      argument: [...argument, "--hogst=1"],
+    });
+
+    expect(slutkod).toBe(0);
+    expect(platserna(revisionsrader)).toEqual([["fil-dag.mp3", "Sorterat/Pop"]]);
+    expect(sammanstallningar).toEqual([
+      expect.objectContaining({ flyttade: 1, manuell: [], dubbletter: [], kvar: 1 }),
+    ]);
+  },
+);
+
+test.each(KORNINGARNA)(
+  "låten som låg kvar efter en begränsad körning går till Dubbletter i nästa $korningen",
+  async ({ argument }) => {
+    const drive = tvaLikadanaMedOlikaPlatser();
+    await kor(drive, ["--hogst=1"]);
+
+    expect(await kor(drive, [...argument, "--hogst=1"])).toEqual([
+      ["fil-morgon.mp3", "Dubbletter"],
     ]);
   },
 );

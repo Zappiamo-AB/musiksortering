@@ -45,6 +45,9 @@ och hur de signerade låtarna kommer först.
      En dubblett väntar aldrig, eftersom en ny genre inte ändrar beslutet (ägarens beslut 2027-01-01, #72).
      Blir en väntande låt en dubblett först när en begränsad körning har nått sitt antal ligger den kvar
      till nästa körning.
+     Av två likadana låtar får den yngre platsen när den äldre väntar och de skulle få olika platser, till
+     exempel när den äldre ligger i `Osorterat/Skivor/` och den yngre i genremappen `Osorterat/Pop/`. Den
+     äldre blir då dubbletten (ägarens beslut 2027-01-01, #72).
    - När låtar väntar läses inga nya filer efter halva tidsbudgeten. Resten av tiden går till de väntande,
      de signerade först. Annars kunde ett stort bestånd i vanliga undermappar läsas om i varje körning utan
      att något flyttades (SC-004). En osignerad låt kan då gå till `Manuell hantering` innan den signerade
