@@ -1,5 +1,6 @@
 // Portarna som körningen når omvärlden genom, och felen som får avsluta den
 // (docs/doman/kontextkarta.md, avsnittet Portar i Sortering). Adaptrarna uppfyller dem.
+import type { Dubblettkalla } from "../doman/beslut.ts";
 import type { Filerna } from "../doman/konfiguration.ts";
 import type { Musikfil } from "../doman/musikfil.ts";
 import type { Sammanstallning } from "../doman/sammanstallning.ts";
@@ -117,7 +118,7 @@ export interface Konfigurationslasare {
 
 /** En rad i revisionsloggen (specs/002-sortering/contracts/revisionslogg.md). */
 export interface Revisionsrad {
-  readonly handelse: "flytt" | "manuell";
+  readonly handelse: "flytt" | "manuell" | "dubblett";
   readonly status: "paborjad" | "klar";
   readonly filId: string;
   readonly namnFore: string;
@@ -131,8 +132,10 @@ export interface Revisionsrad {
     readonly artist: string | null;
     readonly titel: string | null;
   };
-  /** Bara för `manuell`. */
+  /** Bara för `manuell` och `dubblett`. */
   readonly skal?: Skal;
+  /** Bara för `dubblett`: filen i Sorterat med samma innehåll (FR-010). */
+  readonly dubblettAv?: Dubblettkalla;
   /** Bara för `flytt`, när låten skapar genren: genrens namn (R26 punkt 8). */
   readonly nyGenre?: string;
 }

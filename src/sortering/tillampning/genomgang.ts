@@ -135,9 +135,11 @@ export const gaIgenom = (enheten: Enheten, namnen: Installningar["mappar"]): Gen
     osorterat: filernaUnder(barnen, osorterat),
     index: skapaIndex({
       // Nyckeln är sökvägen under Sorterat, som i `nyckeln` för en sorteringsplats.
-      platser: filernaUnder(barnen, sorterat).map(({ id, namn, mapp }) => ({
+      // I ordning, så att den som skapades först gäller av flera filer med samma MD5 (FR-003a).
+      platser: iOrdning(filernaUnder(barnen, sorterat)).map(({ id, namn, mapp, md5 }) => ({
         nyckel: `${mapp}/${namn}`.slice(sorterat.sokvag.length + 1),
         filId: id,
+        md5,
       })),
       manuell: namnenI(barnen, manuell),
       dubbletter: namnenI(barnen, dubbletter),
