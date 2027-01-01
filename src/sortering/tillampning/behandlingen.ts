@@ -89,7 +89,9 @@ const behandlaFilerna = async (
   framsteg.kvar = genomgangen.osorterat.length;
   const genomfor = await forbered(genomgangen, installningar.mappar);
   const ordna = hogst === undefined ? iOrdning : iSlumpordning;
-  const tidenSlut = start.getTime() + installningar.tidsbudgetMinuter * MS_PER_MINUT;
+  const tidsbudgeten = installningar.tidsbudgetMinuter * MS_PER_MINUT;
+  const tidenSlut = start.getTime() + tidsbudgeten;
+  const halvaTiden = start.getTime() + tidsbudgeten / 2;
   const lasningen = lasIForvag(portarna, {
     filerna: ordna(genomgangen.osorterat),
     installningar,
@@ -102,6 +104,7 @@ const behandlaFilerna = async (
       genomfor,
       hogst: hogst ?? Number.POSITIVE_INFINITY,
       tidenArSlut: () => klocka.nu().getTime() >= tidenSlut,
+      halvaTidenHarGatt: () => klocka.nu().getTime() >= halvaTiden,
     },
     genomgangen,
     framsteg,

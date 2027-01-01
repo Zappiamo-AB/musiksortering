@@ -29,6 +29,13 @@ export const arMarktSomGenre = ({ markning }: Pick<Musikfil, "markning">): boole
 /** Texten som genretaggar och genrer jämförs med: utan yttre blanksteg, i NFC och med gemener. */
 export const normaliserad = (text: string): string => text.trim().normalize("NFC").toLowerCase();
 
+/**
+ * Som `normaliserad`, och flera blanksteg i rad räknas som ett. Gäller de skapade genrerna och
+ * `5 OTHER`, men inte genrelistan och reglerna (R26 punkt 4).
+ */
+export const medEnkelaBlanksteg = (text: string): string =>
+  normaliserad(text).replace(/\s+/gu, " ");
+
 /** Genren i listan som genretaggen matchar, eller null när den inte finns där. */
 export const matchaGenre = (genretagg: string, genrer: readonly string[]): Genre | null => {
   const namn = genrer.find((genre) => normaliserad(genre) === normaliserad(genretagg));
@@ -70,19 +77,19 @@ export const genrenFor = (genretagg: string, { genrer, regler }: Genrelista): Ge
   return matchaGenre(regeln?.genre ?? genretagg, genrer);
 };
 
-/** Mappnamnet med stor första bokstav och resten små, efter FR-008. */
+/** Mappnamnet med stor första bokstav, efter FR-008. Texten har bara gemener. */
 const somMappnamn = (text: string): string => {
-  const [forsta = "", ...resten] = text.toLowerCase();
+  const [forsta = "", ...resten] = text;
   return mappnamnet(`${forsta.toUpperCase()}${resten.join("")}`);
 };
 
 /**
  * Genren som en genretagg med siffror, blanksteg och text beskriver, annars null (R26 punkt 4). Det
- * första ordet är den yttre mappen och resten är undermappen.
+ * första ordet är den yttre mappen och resten är undermappen. Flera blanksteg i rad räknas som ett.
  */
 export const genrenUrTaggen = (genretagg: string): Genre | null => {
-  const delarna = /^\d+\s+(?<yttre>\S+)(?:\s+(?<inre>.+))?$/su.exec(
-    genretagg.trim().normalize("NFC"),
+  const delarna = /^\d+ (?<yttre>\S+)(?: (?<inre>.+))?$/u.exec(
+    medEnkelaBlanksteg(genretagg),
   )?.groups;
   if (delarna === undefined) {
     return null;
@@ -93,8 +100,8 @@ export const genrenUrTaggen = (genretagg: string): Genre | null => {
 
 /** Den skapade genren som genretaggen ger samma mapp som, eller är exakt namnet på (FR-016a). */
 export const skapadGenreFor = (genretagg: string, skapade: readonly string[]): Genre | null => {
-  const sokta = [genretagg, genrenUrTaggen(genretagg)?.namn ?? genretagg].map(normaliserad);
-  const namn = skapade.find((genre) => sokta.includes(normaliserad(genre)));
+  const sokta = [genretagg, genrenUrTaggen(genretagg)?.namn ?? genretagg].map(medEnkelaBlanksteg);
+  const namn = skapade.find((genre) => sokta.includes(medEnkelaBlanksteg(genre)));
   return namn === undefined ? null : { namn: namn.normalize("NFC") };
 };
 

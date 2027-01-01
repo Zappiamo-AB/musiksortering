@@ -7,7 +7,7 @@ import {
   genrenFor,
   genrenForSignerad,
   matchaGenre,
-  normaliserad,
+  medEnkelaBlanksteg,
   skapadGenreFor,
   type Genre,
   type Genremappar,
@@ -123,7 +123,7 @@ const taggensGenre = (
   underlag: Genreunderlag,
 ): Genre | null => {
   const { genremappar = INGA_MAPPAR, konfiguration } = underlag;
-  if (normaliserad(genretagg) === normaliserad(UTAN_GENRE)) {
+  if (medEnkelaBlanksteg(genretagg) === medEnkelaBlanksteg(UTAN_GENRE)) {
     return null;
   }
   const kand =

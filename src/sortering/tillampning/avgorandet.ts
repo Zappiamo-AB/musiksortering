@@ -1,6 +1,7 @@
 // Besluten för filerna i Osorterat, en i taget, och turordningen mellan dem (R15 punkt 5 och R26
 // punkt 7 i specs/002-sortering). En låt vars beslut kan ändras av en ny genre skjuts upp tills de
-// andra filerna är avgjorda. Då finns genrerna som körningen skapar. Ingen fil läses två gånger.
+// andra filerna är avgjorda. Då finns genrerna som körningen skapar. En låt som vill ha samma plats som
+// en uppskjuten låt före den skjuts också upp. Ingen fil läses två gånger.
 import {
   besluta,
   harOkandGenre,
@@ -11,6 +12,7 @@ import {
 import { medGenren } from "../doman/genre.ts";
 import type { Konfiguration } from "../doman/konfiguration.ts";
 import { uppdateraIndex } from "../doman/platsindex.ts";
+import { nyckeln } from "../doman/sorteringsplats.ts";
 import type { Genomgang } from "./genomgang.ts";
 import type { LastFil } from "./lasningen.ts";
 import type { AvgjordFil } from "./revisionsrad.ts";
@@ -31,6 +33,8 @@ interface Avgorandevillkor {
   /** Antalet låtar i Sorterat som körningen slutar vid. Andra filer räknas inte. */
   readonly hogst: number;
   readonly tidenArSlut: () => boolean;
+  /** Då slutar läsningen om låtar är uppskjutna, så att de hinner avgöras. */
+  readonly halvaTidenHarGatt: () => boolean;
 }
 
 /** Vilka av de uppskjutna låtarna som står på tur. */
@@ -40,9 +44,39 @@ const skaparGenre: Urval = (beslut) => beslut.typ === "flytta" && beslut.nyGenre
 
 const alla: Urval = () => true;
 
+/** Låtarna som är uppskjutna, i ordning, och platserna som de skulle få med genrerna som finns nu. */
+const skapaUppskjutna = (beslutaNu: (last: LastFil) => Beslut) => {
+  const latarna: LastFil[] = [];
+  const platserna = new Set<string>();
+
+  const laggPlatsen = (last: LastFil): void => {
+    const beslut = beslutaNu(last);
+    if (beslut.typ === "flytta") {
+      platserna.add(nyckeln(beslut.plats));
+    }
+  };
+
+  return {
+    latarna: latarna as readonly LastFil[],
+    skjutUpp: (last: LastFil): void => {
+      latarna.push(last);
+      laggPlatsen(last);
+    },
+    villHaSammaPlats: (beslut: Beslut): boolean =>
+      beslut.typ === "flytta" && platserna.has(nyckeln(beslut.plats)),
+    /** Platserna räknas bara om när beslutet skapade en genre, som kan ge låtarna andra platser. */
+    uppdateraPlatserna: (beslut: Beslut): void => {
+      if (skaparGenre(beslut)) {
+        platserna.clear();
+        latarna.forEach(laggPlatsen);
+      }
+    },
+  };
+};
+
 /** Avgör filer mot indexet och genrerna, som uppdateras efter varje fil. */
 const skapaAvgorare = (
-  { konfiguration, genomfor, hogst, tidenArSlut }: Avgorandevillkor,
+  { konfiguration, genomfor, hogst, tidenArSlut, halvaTidenHarGatt }: Avgorandevillkor,
   genomgangen: Pick<Genomgang, "index" | "genremappar">,
   framsteg: Framsteg,
 ) => {
@@ -72,22 +106,28 @@ const skapaAvgorare = (
   };
 
   return {
-    /** Avgör filerna tills de är slut eller antalet är nått, och svarar med de uppskjutna. */
+    /**
+     * Avgör filerna och svarar med de uppskjutna. Slutar när filerna är slut, antalet är nått eller
+     * halva tiden har gått och låtar är uppskjutna.
+     */
     avgorLasta: async (lasningen: AsyncIterable<LastFil>): Promise<readonly LastFil[]> => {
-      const uppskjutna: LastFil[] = [];
+      const uppskjutna = skapaUppskjutna((last) => besluta(underlagetFor(last)));
+      const arKlar = (): boolean =>
+        platserKvar === 0 || (uppskjutna.latarna.length > 0 && halvaTidenHarGatt());
       for await (const last of lasningen) {
         const underlaget = underlagetFor(last);
         const beslutet = besluta(underlaget);
-        if (kanAndrasAvNyGenre(underlaget, beslutet)) {
-          uppskjutna.push(last);
+        if (kanAndrasAvNyGenre(underlaget, beslutet) || uppskjutna.villHaSammaPlats(beslutet)) {
+          uppskjutna.skjutUpp(last);
         } else {
           await avgor(last, beslutet);
+          uppskjutna.uppdateraPlatserna(beslutet);
         }
-        if (platserKvar === 0) {
+        if (arKlar()) {
           break;
         }
       }
-      return uppskjutna;
+      return uppskjutna.latarna;
     },
 
     /**
