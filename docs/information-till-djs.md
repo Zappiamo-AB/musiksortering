@@ -32,7 +32,8 @@ när den har sorterats.
 
 **Gör Sorterat tillgänglig offline.** Synkar du med "Stream files" i Google Drive för datorn
 finns filerna inte på datorn förrän du spelar dem, och utan nät kan du inte spela dem. Högerklicka
-på Sorterat i Finder och välj *Tillgänglig offline* (Available offline) innan en spelning.
+på Sorterat i Finder och välj *Gör tillgänglig offline* (på engelska *Available offline*) innan en
+spelning.
 
 **Flytta inte och byt inte namn på filer i Sorterat.** Alla DJ:s synkar samma mapp, så en flytt
 gör att låten blir saknad i allas bibliotek. Programmet flyttar aldrig något i Sorterat. Ligger
