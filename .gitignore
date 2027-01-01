@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+# Genreredigerarens låsta miljö, som uv skapar (R25 punkt 6).
+.venv/
 .pytest_cache/
 .tackning/
 node_modules/

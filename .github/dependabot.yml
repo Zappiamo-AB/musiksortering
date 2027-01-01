@@ -8,6 +8,9 @@
 # npm: paketen i package.json och package-lock.json (beslut R9), med samma inställningar och
 # en grupp som samlar veckans förslag i en PR.
 #
+# uv: genreredigerarens paket i verktyg/genreredigerare/pyproject.toml och uv.lock (beslut R25
+# punkt 3), med samma inställningar som npm och en egen grupp.
+#
 # docker: basbilden i Dockerfile, som är låst med digest (beslut R22 punkt 4 i
 # specs/002-sortering), med samma inställningar som github-actions.
 version: 2
@@ -38,6 +41,20 @@ updates:
           - ">=6.1.0"
     groups:
       veckans-npm:
+        patterns:
+          - "*"
+  - package-ecosystem: uv
+    directory: "/verktyg/genreredigerare"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    groups:
+      veckans-uv:
         patterns:
           - "*"
   - package-ecosystem: docker

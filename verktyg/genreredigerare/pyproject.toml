@@ -1,0 +1,13 @@
+# Genreredigerarens beroenden, låsta med de indirekta och kontrollsummorna i uv.lock (R25 punkt 3).
+# Ändra en version här och kör sedan: uv lock --project verktyg/genreredigerare
+[project]
+name = "genreredigerare"
+version = "1.0.0"
+description = "Redigera genre, titel och artist i lokala ljudfiler"
+requires-python = ">=3.12"
+license = "GPL-2.0-or-later"
+dependencies = ["mutagen==1.48.1", "textual==8.2.8"]
+
+# Verktyget körs från sin katalog och byggs inte till ett paket.
+[tool.uv]
+package = false

@@ -26,3 +26,4 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R14. Drift utan nyckelfiler](./research/R14-drift-utan-nyckelfiler.md)
 - [R15. CI-driftsättning med OIDC](./research/R15-ci-driftsattning-oidc.md)
 - [R23. Testmiljön och röktestet](./research/R23-testmiljon-och-roktestet.md)
+- [R25. Genreredigeraren i repot](./research/R25-genreredigeraren.md)

@@ -16,6 +16,50 @@ byggs i de följande faserna i [`tasks.md`](specs/002-sortering/tasks.md). Läge
 [projektboarden](https://github.com/orgs/Zappiamo-AB/projects/2), och det som är driftsatt står i
 [`docs/drift.md`](docs/drift.md).
 
+## Genreredigeraren
+
+En terminal-app för macOS som ändrar genre, titel och artist i lokala ljudfiler, till exempel
+innan de läggs i Osorterat. Den visar genretaggarna som finns i Sorterat och föreslår en DJ-tagg
+för låtar som har en annan genre. Förslagen är gissningar och skrivs först när du väljer dem.
+
+Installera den från klonen. Det kräver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och
+fish:
+
+```fish
+git pull
+fish verktyg/genreredigerare/installera.fish
+```
+
+Kör samma kommandon igen för att uppdatera. Starta den med mappen som låtarna ligger i:
+
+```fish
+genre <mapp>
+```
+
+| Tangent | Gör |
+|---------|-----|
+| Mellanslag, `a` | Markera en låt, alla eller inga |
+| `g` | Byt genre på de markerade låtarna. Förslagen ligger överst med ★ |
+| `t`, `r` | Ändra titel eller artist på en låt |
+| `o` | Flytta från Manuell hantering eller Dubbletter till Osorterat |
+| `/` | Sök |
+| `u` | Ångra det senaste |
+| `q` | Avsluta |
+
+Utan installation går den att köra från klonen med `make genrer MAPP=<mapp>`.
+
+Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med
+`--sorterat <mapp>`. Ändringarna loggas bara på datorn, i
+`~/.local/state/genreredigerare/andringar.jsonl`. Avbryts en ändring så att låten inte går att
+återställa, till exempel för att Google Drive kopplas från, finns den orörda låten i mappen `raddade`
+bredvid loggen.
+
+Avinstallera:
+
+```fish
+rm -r ~/.local/share/genreredigerare ~/.config/fish/functions/genre.fish
+```
+
 ## Arbetssätt
 
 Projektet utvecklas specdrivet med GitHub Spec Kit och Claude Code:
@@ -31,6 +75,7 @@ spec → clarify → plan → tasks → analyze → implement.
 | `docs/grindar.md` | Arkitekturgrinden, täckningsgrinden, kravmatrisens grind och måtten i varje PR |
 | `docs/autonomt.md` | Autonoma sessioner |
 | `.claude/agents/`, `.claude/skills/` | Subagenterna och skillsen |
+| `verktyg/genreredigerare/` | Genreredigeraren (R25). Proven ligger i `tests/genreredigerare/` |
 | `scripts/` | Hookarna och arbetssättets verktyg (Python, bara standardbiblioteket) |
 
 Repot är publikt. Inga riktiga personuppgifter, användardata, filnamn från den riktiga
@@ -39,6 +84,10 @@ musikmappen, loggar eller miljöns id hamnar i repot. Testdata är påhittade.
 ## Licens
 
 All rätt förbehålls, Zappiamo AB. Se [R1](specs/001-arbetssatt/research/R1-teknikstack.md).
+
+Undantag: genreredigeraren i `verktyg/genreredigerare/` och dess prov i `tests/genreredigerare/` har
+licensen [GPL-2.0-or-later](verktyg/genreredigerare/COPYING), eftersom den använder mutagen. Se
+[R25](specs/001-arbetssatt/research/R25-genreredigeraren.md).
 
 ## Ursprung
 

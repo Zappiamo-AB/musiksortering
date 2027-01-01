@@ -2,7 +2,8 @@
 #
 # `make check` kör formateringen, konfigurationens kontroll, den strikta typkontrollen, lint,
 # arkitekturkontrollen, testerna, täckningsgrinden, kravmatrisens grind, arkitekturgrinden,
-# infrastrukturens kontroller, lint för Python och hookarnas Python-prov, i den ordningen.
+# infrastrukturens kontroller, lint för Python, hookarnas Python-prov och genreredigerarens prov, i
+# den ordningen.
 # Infrastrukturens kontroller
 # (`make infrakontroll`) är `tofu fmt -check` för infra/ och tests/infra/, och `tofu validate` och
 # `tofu test` med en mockad provider för varje rotmodul under infra/ (R13 punkt 7).
@@ -13,8 +14,9 @@
 # OpenTofus providers sparas i ~/.cache/opentofu-providers, som alla worktrees delar (R9 punkt 11).
 # En annan katalog väljs med miljövariabeln TF_PLUGIN_CACHE_DIR.
 #
-# Hookarnas Python-prov och lint för Python körs lokalt men inte i CI-jobbet Projektets
-# kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8):
+# Lint för Python, hookarnas Python-prov och genreredigerarens prov körs lokalt men inte i CI-jobbet
+# Projektets kontroller, eftersom jobbet Arbetssättets verktyg redan kör dem (R9 punkt 6 och 8, R25
+# punkt 6):
 # `make check PYTHONPROV=nej`. Proven körs parallellt med pytest-xdist, och `ARBETARE` ändrar antalet
 # arbetare: `make pythonprov ARBETARE=4`, eller 0 för att köra dem i följd (R9 punkt 10).
 #
@@ -24,6 +26,9 @@
 # `make rok` kör röktestet mot testmiljöns delade enhet i Drive och jobbet i Cloud Run, i jobbet
 # roktest i driftsatt.yml. Det ingår inte i `make check`, och utan DRIVE_TOKEN, DELAD_ENHET,
 # MOLN_TOKEN eller GCP_PROJEKT fallerar det (R23 punkt 8, R24 punkt 8 i specs/002-sortering).
+#
+# `make genrer MAPP=<mapp>` kör genreredigeraren ur klonen, och `make genreprov` kör dess prov. Båda
+# använder den låsta miljön i verktyg/genreredigerare/ (R25 punkt 5 och 6).
 #
 # `make sammanstallning MILJO=test` eller `MILJO=prod` läser körningarnas sammanställning ur Cloud
 # Logging på ägarens maskin. En agentsession kör det aldrig (R19 punkt 2 i specs/002-sortering).
@@ -35,9 +40,12 @@
 
 NPX := npx --no-install
 TIDSGRANS := python3 scripts/tidsgrans.py
-PYTEST := uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 --with pytest-xdist==3.9.0 \
+PYTESTVERSION := pytest==8.4.2
+PYTEST := uv run --no-project --with $(PYTESTVERSION) --with pyyaml==6.0.4 --with pytest-xdist==3.9.0 \
   python -m pytest
 RUFF := uv run --no-project --with ruff==0.17.8 ruff
+# Den låsta miljön med mutagen och textual (R25 punkt 3).
+GENREMILJON := uv run --frozen --project verktyg/genreredigerare
 # Filerna som Prettier formaterar och kontrollerar.
 PRETTIERFILER := "**/*.{ts,js}" "config/sortering/**/*.json" package.json tsconfig.json \
   .prettierrc.json .dependency-cruiser.cjs
@@ -49,6 +57,7 @@ GRANS_TEST := 120
 GRANS_E2E := 300
 GRANS_ROK := 300
 GRANS_PYTHONPROV := 180
+GRANS_GENREPROV := 120
 GRANS_TOFUTEST := 120
 GRANS_TOFUINIT := 120
 
@@ -71,7 +80,8 @@ PYTHONPROV ?= ja
 ARBETARE ?= $(shell python3 -c 'import os; print(max(2, (os.cpu_count() or 1) // 2))')
 
 .PHONY: pythonversion tofuversion install format formatkontroll konfigurationskontroll typkontroll \
-	lint arkitektur test e2e rok sammanstallning infrakontroll pythonlint pythonprov check check-dok \
+	lint arkitektur test e2e rok sammanstallning infrakontroll pythonlint pythonprov genrer genreprov \
+	check check-dok \
 	arkitekturgrind tackningsgrind kravmatrisgrind \
 	arkitekturmatt tackning kravmatris arkitekturbaslinje tackningsbaslinje kravmatrisbaslinje
 
@@ -170,6 +180,16 @@ pythonlint:  ## Lint och formateringen för repots Python-filer med ruff
 pythonprov:  ## Hookarnas och skriptens Python-prov, högst 180 s totalt
 	$(TIDSGRANS) $(GRANS_PYTHONPROV) -- $(PYTEST) -n $(ARBETARE) -q -p no:cacheprovider tests/unit
 
+genreprov:  ## Genreredigerarens prov i den låsta miljön, högst 120 s totalt (R25 punkt 6)
+	$(TIDSGRANS) $(GRANS_GENREPROV) -- $(GENREMILJON) --with $(PYTESTVERSION) \
+	  python -m pytest -q -p no:cacheprovider tests/genreredigerare
+
+# Mappen går genom miljön, så att mellanslag och citattecken i namnet fungerar.
+genrer: export MAPP := $(MAPP)
+genrer:  ## Genreredigeraren ur klonen på låtarna i MAPP=<mapp> (R25 punkt 5)
+	@[ -n "$$MAPP" ] || { echo "Ange mappen med låtarna: make genrer MAPP=<mapp>" >&2; exit 1; }; \
+	$(GENREMILJON) python verktyg/genreredigerare/genreredigerare.py "$$MAPP"
+
 # Formateringen först, så att en felformaterad fil fäller målet innan något initieras (R13 punkt 7).
 # `exec` byter ut skalet mot skriptet. Annars dör skalet av SIGTERM, och make avslutas innan skriptet
 # har skrivit ut det som modulerna har hunnit med (R9 punkt 11).
@@ -182,7 +202,8 @@ infrakontroll: tofuversion  ## tofu fmt, validate och test för infra/, rotmodul
 
 # infrakontroll kontrollerar OpenTofus version först (tofuversion).
 check: pythonversion formatkontroll konfigurationskontroll typkontroll lint arkitektur test \
-	tackningsgrind kravmatrisgrind arkitekturgrind infrakontroll $(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov)
+	tackningsgrind kravmatrisgrind arkitekturgrind infrakontroll \
+	$(if $(filter ja,$(PYTHONPROV)),pythonlint pythonprov genreprov)
 
 # Provet körs ensamt och därför utan arbetare.
 check-dok: pythonversion kravmatrisgrind  ## För ändringar som bara rör specs/, docs/ och CLAUDE.md

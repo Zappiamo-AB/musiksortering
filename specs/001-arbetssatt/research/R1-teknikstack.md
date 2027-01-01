@@ -64,7 +64,8 @@ nyare på maskinen (R9 punkt 9), oavsett domänkodens språk. `Makefile` är det
 gränssnittet (`install`, `check`, `test`, `e2e`).
 
 **Licens**: All rätt förbehålls (Zappiamo AB). Repot är publikt men har ingen öppen licens
-(ägarens beslut 2026-12-22).
+(ägarens beslut 2026-12-22). Undantag: genreredigeraren i `verktyg/genreredigerare/` och dess prov
+har licensen GPL-2.0-or-later (R25, ägarens beslut 2027-01-01).
 
 **Alternativ som övervägdes**:
 
