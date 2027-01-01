@@ -23,9 +23,9 @@ godkända med planen):
 2. **Resurser**: 1 vCPU och 512 MiB, en uppgift (`tasks` 1, `parallelism` 1), `maxRetries` 0.
 3. **Tidsbudget**: en körning tar inga nya filer efter 8 minuter och avslutar den fil den håller
    på med. Jobbets tidsgräns är 9 minuter. Det som inte hann behandlas ligger kvar i Osorterat
-   och tas av nästa körning. Kontrollen före flytten och flytten är två anrop, ungefär två
-   sekunder per fil (rättat 2026-12-30, tidigare räknat med en). Med 5 000 filer blir det första
-   beståndet sorterat på drygt 20 körningar, ungefär fyra timmar utöver nattpausen (SC-004). T135 mäter det. Filerna i Osorterat
+   och tas av nästa körning. Kontrollen före flytten och flytten är två anrop, ungefär 2,9
+   sekunder per fil (mätt i T135, avsnittet *Mätt i testmiljön*). Med 5 000 filer blir det första
+   beståndet sorterat på ungefär 30 körningar, fem timmar utöver nattpausen (SC-004). Filerna i Osorterat
    behandlas först, och kontrollen av filer i Sorterat (R21 punkt 1) görs med den tid som är
    kvar. Körtiden är alltså genomgången, filerna i Osorterat och kontrollen i Sorterat.
    **Farten** (2026-12-30): den första provkörningen i prod tog 4,6 sekunder per fil. Ett anrop till
@@ -61,6 +61,8 @@ godkända med planen):
 8. **Väntetiden** (FR-002a, ägarens beslut 2026-12-29) räknas från den senaste av `createdTime`
    och `modifiedTime`. En tid som ligger längre fram än väntetiden räknas inte, eftersom den
    kommer från en dator med fel klocka. Annars skulle filen vänta tills den tiden har passerat.
+   En fil från Google Drive för datorn har båda tiderna från datorn och väntar därför bara om den
+   skapades eller ändrades där nyss (R16, T166). Ägaren godtog det 2027-01-01.
 9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar
    `local.sorteringen_startad` (punkt 10), så att starten är ägarens merge.
 10. **Spärren** (ägarens beslut 2026-12-30): pausen hindrar bara schemat, inte en körning för hand.
@@ -112,13 +114,35 @@ månad och faktureringskonto, gemensam för test och prod. Över den kostar en v
 Med pausen blir 16 800 vCPU-sekunder kvar i gratisnivån, ungefär 280 körningar på en minut,
 till röktesterna och provkörningarna i testmiljön. Minnet (512 MiB) ger 111 600 GiB-sekunder,
 inom gratisnivån. Med 10 minuter
-väntar en fil 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
+väntar en fil högst 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
 som sorteras inom 15 minuter blir ungefär (10 minuter minus körtiden) delat med 10 minuter, runt
 95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. 0 kr förutsätter att en
 körning i prod i snitt tar högst cirka 64 sekunder (240 000 vCPU-sekunder delat med 3 720
-körningar), utan att räkna testmiljön. Båda mäts i testmiljön, med kontrollen av Sorterat
-inräknad, innan schemat startas i prod.
+körningar), utan att räkna testmiljön. Båda är mätta i testmiljön (nedan).
 Cloud Scheduler har 3 jobb gratis per faktureringskonto, och prod behöver ett.
+
+**Mätt i testmiljön 2027-01-01** (svensk tid, T103 och T135), med påhittade filer och tiden från
+körningens start till dess slut i Cloud Run:
+
+| Körning | Tid |
+|---------|-----|
+| Inga nya filer, tre körningar | 8 sekunder var |
+| 1, 3 och 5 filer (`--hogst`) | 12, 18 och 24 sekunder |
+| 253 MP3- och WAV-filer på 1,5–3 MB | 8 minuter och 6 sekunder. 169 filer sorterades, och 84 var kvar när tidsbudgeten tog slut |
+
+- **SC-004**: 169 filer per körning ger 30 körningar för 5 000 filer, ungefär fem timmar, och högst
+  nio med nattpausen. Körningarna med `--hogst=100` i prod 2026-12-31 tog 5,4–7 minuter, alltså upp
+  till 4,2 sekunder per fil. Med den farten blir det ungefär 45 körningar, sju och en halv timme och
+  högst tolv med nattpausen. Båda ryms i ett dygn.
+- **Kostnaden** (SC-007): en körning utan nya filer eller med några få debiteras som 1 minut, under
+  gränsen på 64 sekunder i snitt. De tomma körningarna i prod 2026-12-31, med ungefär 700 filer i
+  Sorterat, tog 6–9 sekunder.
+  De 30 körningarna för 5 000 filer tar ungefär 12 800 av de 16 800 vCPU-sekunder som är kvar i
+  gratisnivån. Med farten i prod blir det 45 körningar och ungefär 18 900, alltså 2 100 över
+  gratisnivån, eller mer när testmiljön också körs. Det kostar under en krona.
+- **SC-001**: körtiden är under 30 sekunder med upp till 5 filer, som uträkningen ovan förutsätter.
+- Kontrollen av Sorterat (R21 punkt 1) är inte byggd och ingår inte i måtten. Tiderna mäts om med den
+  i T128.
 
 **Motivering**: tidsgränsen under intervallet gör överlappning omöjlig i det vanliga fallet
 utan någon lagringstjänst, och kontrollen mot Cloud Run fångar en manuell körning. En

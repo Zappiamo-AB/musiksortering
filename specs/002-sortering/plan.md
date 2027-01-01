@@ -98,7 +98,7 @@ Artistmapparna togs bort före starten (ägarens beslut 2026-12-31).
 | Otillåtna tecken i namn | FR-008, FR-008b, R17 punkt 7 | Beets förval, 255 byte i UTF-8 per namn och 140 tecken från `Sorterat/`, titeln kortas och artisten står kvar, tomt namn räknas som saknad tagg |
 | Två filer med samma taggar i samma körning | R15 punkt 5 | Den som skapades först får platsen, den andra är en krock. Samma vid omkörning |
 | Undermapp i Osorterat | R15 punkt 6, FR-013a | Filerna sorteras, mappen ligger kvar. En genremapp avgör genren |
-| Fil under uppladdning | FR-002a, R15 punkt 8 | 5 minuters väntetid från den senaste av `createdTime` och `modifiedTime` |
+| Fil under uppladdning | FR-002a, R15 punkt 8 | 5 minuters väntetid från den senaste av `createdTime` och `modifiedTime`. En fil från Google Drive för datorn har tiderna från datorn och väntar oftast inte (R16). Då skyddar kontrollen före flytten (R16 punkt 2) |
 | Tusentals filer | R15 punkt 3 | Tidsbudget 8 minuter, resten nästa körning |
 | Drive otillgängligt eller kvoten slut | R16 punkt 6 | Omförsök med väntan, sedan felkod och larm. Det som hann flyttas är klart |
 | Överlappande körningar | R15 punkt 3–4 | Tidsgränsen under intervallet, och kontroll av pågående körningar |

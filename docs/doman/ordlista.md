@@ -21,7 +21,7 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Skäl | `Skal` | Varför en fil gick till Manuell hantering eller Dubbletter |
 | Krock | `krock` | Sorteringsplatsen är upptagen av en fil med annat innehåll |
 | Dubblett | `Dubblett` | En fil med samma MD5 som en fil i Sorterat |
-| Väntetid | `vantetid` | Hur länge en fil ska ha legat orörd innan den sorteras, räknat från den senaste av när den skapades i Drive och när den ändrades (FR-002a) |
+| Väntetid | `vantetid` | Hur länge en fil ska ha legat orörd innan den sorteras, räknat från den senaste av när den skapades och när den ändrades enligt Drive. En fil från Google Drive för datorn har tiderna från datorn och väntar därför oftast inte (FR-002a) |
 | Löpnummer | `lopnummer` | ` (2)` före ändelsen när namnet redan finns i Manuell hantering eller Dubbletter |
 | Körning | `sortera`, `korning` | Ett varv av tjänsten: en genomgång och besluten för filerna i Osorterat, schemalagt eller manuellt |
 | Genomgång | `Genomgang` | Listningen av den delade enheten i början av en körning: mapparna, filerna i Osorterat och indexet |

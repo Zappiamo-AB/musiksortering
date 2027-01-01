@@ -7,8 +7,10 @@ här först och kopiera den sedan till Drive, så att repot visar vad DJ:arna ha
 
 ## Så använder du mapparna
 
-**Lägg nya filer i Osorterat.** Programmet tar filen när den har legat orörd i 5 minuter och
-lägger den i Sorterat, i mappen för sin genre, oftast inom en kvart. Mellan 03:00
+**Rätta taggarna och välj genremapp innan du lägger låten i Osorterat.** Den kan sorteras direkt.
+
+**Lägg nya filer i Osorterat.** Programmet tittar där var tionde minut och lägger
+filen i Sorterat, i mappen för sin genre, oftast inom en kvart. Mellan 03:00
 och 07:00 sorteras inget, och det du lägger efter 02:45 är sorterat senast 07:15. Zip-filer
 packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
 
@@ -32,7 +34,8 @@ när den har sorterats.
 
 **Gör Sorterat tillgänglig offline.** Synkar du med "Stream files" i Google Drive för datorn
 finns filerna inte på datorn förrän du spelar dem, och utan nät kan du inte spela dem. Högerklicka
-på Sorterat i Finder och välj *Tillgänglig offline* (Available offline) innan en spelning.
+på Sorterat i Finder och välj *Gör tillgänglig offline* (på engelska *Available offline*) innan en
+spelning.
 
 **Flytta inte och byt inte namn på filer i Sorterat.** Alla DJ:s synkar samma mapp, så en flytt
 gör att låten blir saknad i allas bibliotek. Programmet flyttar aldrig något i Sorterat. Ligger

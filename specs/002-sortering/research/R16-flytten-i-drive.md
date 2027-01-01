@@ -136,9 +136,21 @@ som sorteringen, var annan sekund, vid ett tillfälle:
 - `Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
   mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
 
-**Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
-prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
-väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
+**Tiderna från Google Drive för datorn** (T166, 2027-01-01 svensk tid), med version 135 på en Mac och
+påhittade filer i testmiljöns Osorterat:
+
+| Filen på datorn | `createdTime` | `modifiedTime` |
+|-----------------|---------------|----------------|
+| Skapad och ändrad 2014, dragen i Finder | 2014 | 2014 |
+| Nyss skapad och ändrad, kopierad med `cp -p` | Samma tid som på datorn | Samma tid som på datorn |
+
+`createdTime` är alltså när filen skapades på datorn, inte när den lades i Drive. En provkörning 74
+sekunder efter att den gamla filen lades dit ville flytta den direkt, med `vantar` 0. Väntetiden i
+FR-002a gäller därför inte en fil som skapades och ändrades på datorn för mer än 5 minuter sedan och
+läggs till på det sättet, och kontrollen i punkt 2 är det som skyddar en fil som ändras. **Ägarens
+beslut 2027-01-01**: det godtas, och DJ:arna får rådet att rätta taggarna och välja genremapp innan
+filen läggs i Osorterat. En annan väntetid, till exempel med tiden i Drives ändringslogg, valdes bort. En fil som är nyss skapad men har ett gammalt ändringsdatum är inte
+prövad.
 
 **Förhämtat id för en mapp** (T185, 2026-12-30), provat i testmiljöns delade enhet som jobbets konto:
 
