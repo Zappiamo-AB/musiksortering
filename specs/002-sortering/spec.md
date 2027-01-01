@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session
+**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session. Ändringen för #134 (FR-016a, FR-016b och US2 s9–s13) godkänd av ägaren 2027-01-01
 
 **Input**: User description: "DJ:s som spelar för DJ Piggvar lägger musikfiler i en osorterad mapp i Zappiamos Google Drive. Tjänsten ska flytta filerna till en sorterad mapp med hierarkin genre/artist/låt, så att DJ:s kan synka ned dem och dela cue points. Saknas eller är metadata (ID3) fel ska tjänsten hämta den från en extern källa och skriva den till filen. Tjänsten körs autonomt utan att någon startar den. Varje flytt och ändring av metadata ska gå att spåra i efterhand (audit-logg)."
 
@@ -415,6 +415,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Mappens namn | `1 HOUSE ORKESTER` ger `House/Orkester` och `4 LOUNGE` ger `Lounge`. Stor första bokstav i varje del, resten små. En mapp som finns behåller sitt skrivsätt |
   | Nya yttre mappar | Får skapas |
   | Ordningen | Genrelistan och reglerna i repot, sedan genrerna som tjänsten har skapat, sist signaturen |
+  | Flera låtar i samma körning | De signerade låtarna skapar sina genrer först, så ordningen spelar ingen roll |
   | `5 OTHER` | `Manuell hantering`, också med signatur |
   | En mapp som någon har skapat för hand | Ingen genre. En signerad låt gör den till en genre: mappen används och märks. `1 HOUSE` med signatur gör alltså House till en genre |
   | En genremapp i Osorterat | Skapade genrer gäller där också: `Osorterat/House/Orkester/` |
@@ -543,7 +544,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   MUST märka genremappen i Drive, och bara en märkt mapp är en skapad genre. Genrens namn är mappens
   nuvarande namn. En senare fil matchar en skapad genre när dess tagg ger samma mapp enligt samma
   princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST alltid gå till
-  `Manuell hantering`. En provkörning MUST visa genren som skulle skapas utan att skapa den (ägarens
+  `Manuell hantering`. Varje körning MUST skapa genrerna ur de signerade låtarna innan andra låtar
+  bedöms, så att en osignerad låt i samma körning hittar genren oavsett ordningen. En provkörning MUST
+  visa genren som skulle skapas utan att skapa den (ägarens
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
   efter att ha visat mappen den ger och fått en bekräftelse. Signaturen är en kontrollsumma av
