@@ -5,7 +5,8 @@ import type { Beslut } from "../doman/beslut.ts";
 import type { Installningar } from "../doman/konfiguration.ts";
 import type { Musikfil } from "../doman/musikfil.ts";
 import { nyckeln } from "../doman/sorteringsplats.ts";
-import { behandla, type Behandlingsportar, type Genomfor } from "./behandlingen.ts";
+import type { Genomfor } from "./avgorandet.ts";
+import { behandla, type Behandlingsportar } from "./behandlingen.ts";
 import type { Genomgang } from "./genomgang.ts";
 import { skapaMappuppslag } from "./mapparna.ts";
 import { Korningsfel, type Drive, type Flytt, type Korningar, type Slutkod } from "./portar.ts";
@@ -54,7 +55,7 @@ const forberedFlyttarna = async (
       return beslut;
     }
     // Mappen först, så att inget annat anrop ligger mellan läsningen och flytten.
-    const till = await mappensId(raden.mappEfter);
+    const till = await mappensId(raden.mappEfter, raden.nyGenre !== undefined);
     const fore = await drive.lasFil(fil.id);
     if (fore === null || !arOforandrad(fil, fore)) {
       return { typ: "vanta" };

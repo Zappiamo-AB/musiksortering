@@ -13,17 +13,18 @@ export interface AvgjordFil {
   readonly beslut: Beslut;
 }
 
-type Malet = Pick<Revisionsrad, "handelse" | "namnEfter" | "mappEfter" | "skal">;
+type Malet = Pick<Revisionsrad, "handelse" | "namnEfter" | "mappEfter" | "skal" | "nyGenre">;
 
 /** Vart filen ska, eller null när den ligger kvar. */
 const maletFor = (beslut: Beslut, mapparna: Installningar["mappar"]): Malet | null => {
   switch (beslut.typ) {
     case "flytta": {
-      const { genre, filnamn } = beslut.plats;
+      const { plats, nyGenre } = beslut;
       return {
         handelse: "flytt",
-        namnEfter: filnamn.namn,
-        mappEfter: `${mapparna.sorterat}/${genre.namn}`,
+        namnEfter: plats.filnamn.namn,
+        mappEfter: `${mapparna.sorterat}/${plats.genre.namn}`,
+        ...(nyGenre === undefined ? {} : { nyGenre }),
       };
     }
     case "manuell":
