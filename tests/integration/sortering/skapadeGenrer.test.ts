@@ -29,16 +29,26 @@ test("en skapad genre direkt i Sorterat känns igen", async () => {
   expect(sokvagarna(drive)).toEqual(["Sorterat/Lounge/Ture Turbot - Natt.mp3"]);
 });
 
+/** En enhet med en märkt mapp tre nivåer ned, `Sorterat/House/Nytt/Orkester/`. */
+const medTreNivaer = (genre: string): DriveIMinnet =>
+  enhetMedHouse(mp3("natt.mp3", { ...NATT, genre }))
+    .laggMapp("nytt", "Nytt", "house")
+    .laggGenre({ id: "orkester", namn: "Orkester", foralder: "nytt" });
+
 test.each([
   {
     fall: "tre nivåer ned",
-    drive: () =>
-      enhetMedHouse(mp3("natt.mp3", NATT))
-        .laggMapp("nytt", "Nytt", "house")
-        .laggGenre({ id: "orkester", namn: "Orkester", foralder: "nytt" }),
+    genre: NATT.genre,
+    drive: () => medTreNivaer(NATT.genre),
+  },
+  {
+    fall: "tre nivåer ned (sökvägen som tagg)",
+    genre: "House/Nytt/Orkester",
+    drive: () => medTreNivaer("House/Nytt/Orkester"),
   },
   {
     fall: "med / i namnet",
+    genre: NATT.genre,
     drive: () =>
       enhetMed(mp3("natt.mp3", NATT)).laggGenre({
         id: "orkester",
@@ -48,19 +58,20 @@ test.each([
   },
   {
     fall: "i Manuell hantering",
+    genre: NATT.genre,
     drive: () =>
       enhetMed(mp3("natt.mp3", NATT))
         .laggMapp("annan", "House", mappId("Manuell hantering"))
         .laggGenre({ id: "orkester", namn: "Orkester", foralder: "annan" }),
   },
-])("en märkt mapp $fall är ingen genre", async ({ drive: skapa }) => {
+])("en märkt mapp $fall är ingen genre", async ({ genre, drive: skapa }) => {
   const drive = skapa();
 
   const { revisionsrader } = await korMotMinnet(drive);
 
   expect(paborjade(revisionsrader)).toEqual([
     expect.objectContaining({
-      skal: { typ: "okand-genre", text: "okänd genre: 1 HOUSE ORKESTER" },
+      skal: { typ: "okand-genre", text: `okänd genre: ${genre}` },
     }),
   ]);
 });
