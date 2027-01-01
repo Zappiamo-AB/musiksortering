@@ -575,10 +575,10 @@ av `main`, och ägaren har sett att cue points finns kvar i Serato efter en änd
 **Klart när**: `make check` och CI är gröna utan varningen om Node.js 20, och *Bocka av* och
 driftsättningen är gröna efter mergen.
 
-- [ ] T230 Beslutet i R27, reglerna i `CLAUDE.md` och raden om #7 i `docs/drift.md` (huvudagenten) (#3)
-- [ ] T231 Prov, röda innan T232: varje action i arbetsflödena kör på Node.js 24 (projektmallens
+- [X] T230 Beslutet i R27, reglerna i `CLAUDE.md` och raden om #7 i `docs/drift.md` (huvudagenten) (#3)
+- [X] T231 Prov, röda innan T232: varje action i arbetsflödena kör på Node.js 24 (projektmallens
       `tests/unit/test_actions_node24.py` med det här repots actions), och `.github/dependabot.yml`
       följer R27 punkt 3 och 4. Provet av basbildens spärr i `tests/unit/test_containern.py`
       jämförs med npm i stället för `github-actions` (R27 punkt 2–4) (#3)
-- [ ] T232 Actions i alla arbetsflöden enligt tabellen i R27 punkt 2, och `.github/dependabot.yml`
+- [X] T232 Actions i alla arbetsflöden enligt tabellen i R27 punkt 2, och `.github/dependabot.yml`
       med kommentarerna enligt R27 punkt 3 och 4 (#3)
