@@ -29,7 +29,8 @@ Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant n
 
 **Skapa en ny genre med Genreredigeraren.** Det är ett program för Mac. Har du det inte, säg till så
 hjälper vi dig. Välj låten, tryck `g` och skriv en DJ-tagg som inte finns än, till exempel
-`1 HOUSE ORKESTER`. Programmet visar vilken mapp det blir, här `House/Orkester`, och du bekräftar med
+`1 HOUSE ORKESTER`. Visas andra genrer ovanför väljer du raden `+ Skapa ny` längst ned med pilarna,
+för Enter tar annars den översta. Blev det fel ångrar du med `u`. Programmet visar vilken mapp det blir, här `House/Orkester`, och du bekräftar med
 Enter. Lägg sedan låten i Osorterat, så skapas mappen när den sorteras. Låten måste ha artist och titel.
 Efter det räcker det att andra låtar har samma DJ-tagg.
 

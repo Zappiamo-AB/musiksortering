@@ -47,7 +47,8 @@ genre <mapp>
 | `q` | Avsluta |
 
 En ny genre skapas genom att skriva en genretagg som inte finns i Sorterat, till exempel
-`1 HOUSE ORKESTER`. Appen visar mappen den ger (`House/Orkester`) och signerar taggen när du bekräftar,
+`1 HOUSE ORKESTER`. Enter väljer den översta raden, så välj `+ Skapa ny: …` längst ned om andra genrer
+visas ovanför (`u` ångrar). Appen visar mappen den ger (`House/Orkester`) och signerar taggen när du bekräftar,
 och sorteringen skapar mappen när låten sorteras. Taggen ska börja med en siffra och ett mellanslag.
 Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`. En mapp
 som skapas för hand i Sorterat blir ingen genre.
