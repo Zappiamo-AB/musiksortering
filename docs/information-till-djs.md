@@ -62,7 +62,7 @@ avbryt med Esc och byt genre med `g`.
    Google Drive svarar du ja.
 
 Programmet visar låtarna i Manuell hantering och uppdaterar sig självt när det startar. Avsluta med `q`.
-Fungerar det inte, säg till så hjälper vi dig.
+Slutar ikonen att fungera gör du om steg 1 och 2. Hjälper inte det, säg till så hjälper vi dig.
 
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek

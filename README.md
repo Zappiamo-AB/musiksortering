@@ -32,8 +32,8 @@ curl -fLsS https://raw.githubusercontent.com/Zappiamo-AB/musiksortering/main/ver
 Dubbelklicka sedan på *Genreredigeraren* på skrivbordet. Den öppnar `Manuell hantering` i Google Drive
 för datorn och hämtar den senaste versionen från `main` vid varje start.
 
-Med fish går den också att installera från klonen, med kommandot `genre`. Det kräver [uv](https://docs.astral.sh/uv/) (`brew install uv`) och
-fish:
+Med fish går den också att installera från klonen, med kommandot `genre`.
+Det kräver uv (`brew install uv`) och fish:
 
 ```fish
 git pull
@@ -83,7 +83,8 @@ rm -r ~/.local/share/genreredigerare ~/.config/fish/functions/genre.fish
 ```
 
 Installerades den med raden i Terminal tar du bort `~/.local/share/genreredigerare` och
-`Genreredigeraren.command` på skrivbordet.
+`Genreredigeraren.command` på skrivbordet. Hämtade skriptet uv ligger det kvar i `~/.local/bin`
+(`uv` och `uvx`).
 
 ## Arbetssätt
 
