@@ -52,7 +52,7 @@ test.each(KORNINGARNA.flatMap((en) => ANTALEN.map((antalet) => ({ ...en, ...anta
     expect(slutkod).toBe(0);
     expect(paborjade(rader)).toEqual(behandlade);
     expect(sammanstallningar).toEqual([
-      { flyttade: behandlade.length, manuell: [], vantar: 0, kvar, utfall: "klar" },
+      { flyttade: behandlade.length, manuell: [], dubbletter: [], vantar: 0, kvar, utfall: "klar" },
     ]);
   },
 );

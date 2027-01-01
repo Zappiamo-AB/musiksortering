@@ -1,5 +1,5 @@
 // Besluten i ordningen i specs/002-sortering/data-model.md, avsnittet Beslut (T071).
-// `Dubblett` och övriga beslut om zip prövas i fas 3 och 4.
+// `Dubblett` prövas i dubbletter.test.ts, och övriga beslut om zip i fas 4.
 import { expect, test } from "vitest";
 
 import { besluta } from "../../../../src/sortering/doman/beslut.ts";
@@ -9,8 +9,10 @@ import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts"
 
 const PLATSEN = "House/Ture Turbot - Natt i Linköping.mp3";
 const TOMT = skapaIndex({ platser: [], manuell: [], dubbletter: [] });
+/** MD5 av en fil i Sorterat med annat innehåll än `natt.mp3`. */
+const ANNAN_MD5 = "fedcba9876543210fedcba9876543210";
 const UPPTAGET = skapaIndex({
-  platser: [{ nyckel: PLATSEN, filId: "fil-sorterad" }],
+  platser: [{ nyckel: PLATSEN, filId: "fil-sorterad", md5: ANNAN_MD5 }],
   manuell: [],
   dubbletter: [],
 });
@@ -229,7 +231,7 @@ test("titeln räknas som saknad när artisten fyller sökvägen", () => {
 test("två låtar med för långa sökvägar krockar när titlarna är lika fram till kortningen", () => {
   const nyckel = `House/Ture Turbot - ${"a".repeat(107)}.mp3`;
   const index = skapaIndex({
-    platser: [{ nyckel, filId: "fil-sorterad" }],
+    platser: [{ nyckel, filId: "fil-sorterad", md5: ANNAN_MD5 }],
     manuell: [],
     dubbletter: [],
   });
@@ -286,7 +288,7 @@ test.each(KODNINGARNA)(
   ({ iMappen, iFilen }) => {
     const nyckel = "House/Björn - Kväll.mp3".normalize(iMappen);
     const index = skapaIndex({
-      platser: [{ nyckel, filId: "fil-sorterad" }],
+      platser: [{ nyckel, filId: "fil-sorterad", md5: ANNAN_MD5 }],
       manuell: [],
       dubbletter: [],
     });

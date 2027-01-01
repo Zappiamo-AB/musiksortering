@@ -15,11 +15,26 @@ import {
 import type { Installningar, Konfiguration } from "./konfiguration.ts";
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
-import { INTE_LJUD, krockMed, okandGenre, OTOLKBAR, saknas, type Skal } from "./skal.ts";
+import {
+  dubblettAv,
+  INTE_LJUD,
+  krockMed,
+  okandGenre,
+  OTOLKBAR,
+  saknas,
+  type Skal,
+} from "./skal.ts";
 import { nyckeln, skapaSorteringsplats, type Sorteringsplats } from "./sorteringsplats.ts";
 import type { Taggar } from "./taggar.ts";
 
-/** För `manuell` är `namn` det lediga namnet i Manuell hantering. */
+/** Filen i Sorterat som en dubblett har samma innehåll som. */
+export interface Dubblettkalla {
+  readonly filId: string;
+  /** Sökvägen från enhetens rot, med filnamnet. */
+  readonly sokvag: string;
+}
+
+/** `namn` är det lediga namnet i Manuell hantering för `manuell` och i Dubbletter för `dubblett`. */
 export type Beslut =
   | { readonly typ: "vanta" }
   | {
@@ -28,7 +43,13 @@ export type Beslut =
       /** Genrens namn, när låten skapar genren (FR-016a). */
       readonly nyGenre?: string;
     }
-  | { readonly typ: "manuell"; readonly skal: Skal; readonly namn: string };
+  | { readonly typ: "manuell"; readonly skal: Skal; readonly namn: string }
+  | {
+      readonly typ: "dubblett";
+      readonly skal: Skal;
+      readonly dubblettAv: Dubblettkalla;
+      readonly namn: string;
+    };
 
 export interface Underlag {
   readonly fil: Musikfil;
@@ -154,18 +175,24 @@ const platsenUr = (taggar: Taggar, underlag: Underlag): Sorteringsplats | Skal =
   return skapaSorteringsplats(genre, { artister, titel, andelse }) ?? saknas("titel");
 };
 
-export const besluta = (underlag: Underlag): Beslut => {
-  const { fil, taggar, index, konfiguration, nu } = underlag;
-  const manuell = (skal: Skal): Beslut => ({
-    typ: "manuell",
-    skal,
-    namn: ledigtNamn(fil.namn, index.manuell),
-  });
-
-  const avgjort = avgorUtanTaggar(fil, konfiguration.installningar, nu);
-  if (avgjort !== null) {
-    return avgjort === "vanta" ? { typ: "vanta" } : manuell(avgjort);
+/** Beslutet för en fil med samma innehåll som en fil i Sorterat, annars null (FR-003a). */
+const dubblettbeslutet = ({ fil, index, konfiguration }: Underlag): Beslut | null => {
+  const sorterad = index.md5.get(fil.md5);
+  if (sorterad === undefined) {
+    return null;
   }
+  const { filId, plats } = sorterad;
+  return {
+    typ: "dubblett",
+    skal: dubblettAv(plats),
+    dubblettAv: { filId, sokvag: `${konfiguration.installningar.mappar.sorterat}/${plats}` },
+    namn: ledigtNamn(fil.namn, index.dubbletter),
+  };
+};
+
+/** Beslutet som taggarna och genremappen ger, för en ljudfil som inte är en dubblett. */
+const beslutetUrTaggarna = (underlag: Underlag, manuell: (skal: Skal) => Beslut): Beslut => {
+  const { taggar, index } = underlag;
   if (taggar === null) {
     return manuell(OTOLKBAR);
   }
@@ -182,14 +209,33 @@ export const besluta = (underlag: Underlag): Beslut => {
     : { typ: "flytta", plats };
 };
 
+export const besluta = (underlag: Underlag): Beslut => {
+  const { fil, index, konfiguration, nu } = underlag;
+  const manuell = (skal: Skal): Beslut => ({
+    typ: "manuell",
+    skal,
+    namn: ledigtNamn(fil.namn, index.manuell),
+  });
+
+  const avgjort = avgorUtanTaggar(fil, konfiguration.installningar, nu);
+  if (avgjort !== null) {
+    return avgjort === "vanta" ? { typ: "vanta" } : manuell(avgjort);
+  }
+  return dubblettbeslutet(underlag) ?? beslutetUrTaggarna(underlag, manuell);
+};
+
 export const harOkandGenre = (beslut: Beslut): boolean =>
   beslut.typ === "manuell" && beslut.skal.typ === "okand-genre";
 
 /**
  * Om beslutet kan bli ett annat när körningen har skapat sina genrer: genren är okänd, eller låten
- * ligger i en mapp i Osorterat som inte i sin helhet är en känd genre (R26 punkt 7).
+ * ligger i en mapp i Osorterat som inte i sin helhet är en känd genre. En dubblett förblir en
+ * dubblett (R26 punkt 7).
  */
 export const kanAndrasAvNyGenre = (underlag: Underlag, beslut: Beslut): boolean => {
+  if (beslut.typ === "dubblett") {
+    return false;
+  }
   const { taggar, undermappar } = underlag;
   const liggerIOkandMapp =
     undermappar.length > 0 && !arHelGenremapp(undermappar, allaGenrer(underlag));

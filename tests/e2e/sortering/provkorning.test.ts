@@ -86,6 +86,7 @@ test("us4_s1: en provkörning visar var varje fil skulle hamna och ändrar inget
             skal: { typ: "okand-genre", text: "okänd genre: Polka" },
           },
         ],
+        dubbletter: [],
         vantar: 0,
         kvar: 0,
         utfall: "klar",

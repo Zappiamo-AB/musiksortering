@@ -147,7 +147,7 @@ test("en fil i en genremapp vars taggar inte gick att läsa går inte att tolka"
 test("en upptagen plats i genremappens genre ger en krock", () => {
   const platsen = "Rock/Ture Turbot - Natt i Linköping.mp3";
   const index = skapaIndex({
-    platser: [{ nyckel: platsen, filId: "fil-sorterad" }],
+    platser: [{ nyckel: platsen, filId: "fil-sorterad", md5: null }],
     manuell: [],
     dubbletter: [],
   });

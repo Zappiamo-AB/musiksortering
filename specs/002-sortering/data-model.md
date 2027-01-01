@@ -20,7 +20,7 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 |---------|------|-----------|
 | `Musikfil` | `id`, `namn`, `mimeTyp`, `foralder`, `md5`, `storlek`, `skapad`, `andrad`, `markning` | Bara fälten i R16 punkt 7. `markning` är `appProperties` (R16 punkt 4, R18 punkt 1). Identiteten är Drives id |
 | `Korning` | `id` (Cloud Runs körning), `start`, `prov: boolean`, `tidsbudget` | Har indexet och sammanställningen. En körning per jobbkörning. Ingen egen typ i koden, eftersom inget sparas mellan körningarna: `id` och `prov` ligger i loggmiljön (`src/ingangar/jobb.ts`), `start` i behandlingen och `tidsbudget` i inställningarna |
-| `Index` | Platser i Sorterat → fil-id, MD5 i Sorterat → fil-id, upptagna namn i `Manuell hantering` och `Dubbletter` | Byggs ur genomgången och uppdateras efter varje genomfört beslut (R15 punkt 5) |
+| `Index` | Platser i Sorterat → fil-id, MD5 i Sorterat → fil-id och plats (av flera filer med samma MD5 den som skapades först i Drive, och sedan den med lägst id), upptagna namn i `Manuell hantering` och `Dubbletter` | Byggs ur genomgången och uppdateras efter varje genomfört beslut (R15 punkt 5) |
 | `Sammanstallning` | Antal per utfall, skäl per fil, felplacerade, utan taggar och okänd genre i Sorterat, förslag på genrer | Format i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 
 ## Beslut
@@ -35,7 +35,7 @@ nedan är också ordningen kontrollerna görs i.
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
 | `ManuellHantering("inte ett ljudformat")` | Varken ljudformat eller zip | FR-003c, US1 s10 |
-| `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |
+| `Dubblett(av)` | Samma MD5 som en fil i Sorterat, också när taggarna saknas eller inte går att tolka. Väntar aldrig på nya genrer (R26 punkt 7) | FR-003a, US1 s8 |
 | `ManuellHantering("går inte att tolka")` | Taggarna gick inte att läsa, eller formatet stämmer inte med ändelsen | FR-003, R17 punkt 8 |
 | `ManuellHantering("<fält> saknades")` | Genre, artist eller titel saknas. I en genremapp räknas genren aldrig som saknad | FR-003, FR-013a, US1 s4 |
 | `ManuellHantering("okänd genre: <genre>")` | Genren finns varken i listan efter reglerna eller bland de skapade, signaturen skapar den inte (FR-016a), och filen ligger inte i en genremapp. Avgörs sist i körningen (R26 punkt 7) | FR-003, FR-003e, US1 s3 |

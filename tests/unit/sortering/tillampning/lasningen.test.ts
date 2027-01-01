@@ -110,7 +110,7 @@ test("efter tidsbudgeten börjar ingen ny läsning, och de som pågår används 
   expect(lasaren.paborjade).toEqual(fore);
   expect(rader.map(({ filId }) => filId)).toEqual(["fil-10"]);
   expect(sammanstallningar).toEqual([
-    { flyttade: 1, manuell: [], vantar: 0, kvar: 39, utfall: "klar" },
+    { flyttade: 1, manuell: [], dubbletter: [], vantar: 0, kvar: 39, utfall: "klar" },
   ]);
 });
 

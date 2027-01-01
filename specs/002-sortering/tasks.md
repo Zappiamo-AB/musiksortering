@@ -388,9 +388,10 @@ står i `docs/doman/ordlista.md`.
 - [ ] T106 [P] [US1] Acceptanstest us1_s8, och att samma innehåll och samma taggar nu ger en
       dubblett och inte en krock
 - [ ] T107 [US1] `Dubblett` i `besluta` och MD5 i indexet i `src/sortering/doman/`, och fältet
-      `dubbletter` i sammanställningen (`contracts/revisionslogg.md:61`)
+      `dubbletter` i sammanställningen (`contracts/revisionslogg.md:67`)
 - [ ] T108 [US1] Körningen genomför `Dubblett` med revisionsraden `dubblett` och `dubblettAv`
-      (`contracts/revisionslogg.md:21-28`) i `src/sortering/tillampning/`
+      (`contracts/revisionslogg.md:21-29`) i `src/sortering/tillampning/`. Genomgången ger indexet MD5,
+      och en dubblett skjuts aldrig upp (R26 punkt 7)
 
 ---
 

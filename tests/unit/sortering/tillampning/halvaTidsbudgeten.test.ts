@@ -119,7 +119,7 @@ test.each(KORNINGARNA)(
 
     expect(Math.max(...lasningarna)).toBeGreaterThan(HALVA_BUDGETEN);
     expect(sammanstallningar).toEqual([
-      { flyttade: 70, manuell: [], vantar: 0, kvar: 0, utfall: "klar" },
+      { flyttade: 70, manuell: [], dubbletter: [], vantar: 0, kvar: 0, utfall: "klar" },
     ]);
   },
 );

@@ -1,5 +1,5 @@
 // Sorteringen genom ingången, med en Drive i minnet, påhittade ljudfiler och en egen
-// genrelista (T078, T134, T201 och T220, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
+// genrelista (T078, T106, T134, T201 och T220, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
 // avbrott.test.ts.
 import { expect, test } from "vitest";
 
@@ -56,6 +56,7 @@ test("us1_s1: en ny fil hamnar under sin genre och finns inte kvar i Osorterat",
     sammanstallningspost(KORNINGEN, {
       flyttade: 1,
       manuell: [],
+      dubbletter: [],
       vantar: 0,
       kvar: 0,
       utfall: "klar",
@@ -159,6 +160,56 @@ test("us1_s7: en fil som ändrades för 2 minuter sedan väntar tills den har le
   expect(forsta.sammanstallningar).toEqual([expect.objectContaining({ flyttade: 0, vantar: 1 })]);
   expect(sokvagarna(drive)).toEqual([PLATSEN]);
   await sparaBevis("us1_s7", beviset(forsta, andra));
+});
+
+// scenario: 002 us1_s8
+test("us1_s8: en fil med samma innehåll som en i Sorterat går till Dubbletter, och loggen anger vilken", async () => {
+  const drive = enhetMed(
+    mp3("natt (1).mp3", TAGGARNA),
+    mp3("sorterad", TAGGARNA, {
+      namn: "Ture Turbot - Natt i Linköping.mp3",
+      foralder: "genren",
+    }),
+  ).laggMapp("genren", "House", mappId("Sorterat"));
+  const [fore] = drive.filerna();
+  const iSorterat = () => drive.ogonblicksbild().find(({ id }) => id === "fil-sorterad");
+  const sorteradFore = iSorterat();
+
+  const korningen = await korMotMinnet(drive);
+
+  const dubblettAv = { filId: "fil-sorterad", sokvag: PLATSEN };
+  const falten = {
+    handelse: "dubblett",
+    filId: "fil-natt (1).mp3",
+    namnFore: "natt (1).mp3",
+    namnEfter: "natt (1).mp3",
+    mappFore: "Osorterat",
+    mappEfter: "Dubbletter",
+    taggar: TAGGARNA,
+    skal: { typ: "dubblett", text: "dubblett av House/Ture Turbot - Natt i Linköping.mp3" },
+    dubblettAv,
+  };
+  expect(korningen.slutkod).toBe(0);
+  expect(drive.filerna()).toEqual([
+    { sokvag: "Dubbletter/natt (1).mp3", md5: fore?.md5 },
+    { sokvag: PLATSEN, md5: fore?.md5 },
+  ]);
+  expect(iSorterat()).toEqual(sorteradFore);
+  expect(korningen.revisionsrader).toEqual([
+    revisionspost(KORNINGEN, { ...falten, status: "paborjad" }),
+    revisionspost(KORNINGEN, { ...falten, status: "klar" }),
+  ]);
+  expect(korningen.sammanstallningar).toEqual([
+    sammanstallningspost(KORNINGEN, {
+      flyttade: 0,
+      manuell: [],
+      dubbletter: [{ filId: "fil-natt (1).mp3", namn: "natt (1).mp3", dubblettAv }],
+      vantar: 0,
+      kvar: 0,
+      utfall: "klar",
+    }),
+  ]);
+  await sparaBevis("us1_s8", beviset(korningen));
 });
 
 // scenario: 002 us1_s10
@@ -344,6 +395,32 @@ test("av två filer med samma taggar får den som skapades först platsen, ocks�
   expect(drive.ogonblicksbild()).toEqual(efterForsta);
   expect(omkorningen.revisionsrader).toEqual([]);
   await sparaBevis("samma_taggar_och_omkorning", beviset(forsta, omkorningen));
+});
+
+test("av två likadana filer i samma körning sorteras den första, och den andra är en dubblett och ingen krock", async () => {
+  const drive = enhetMed(
+    natten({ id: "senare", namn: "a.mp3", skapad: new Date("2027-01-09T13:00:00Z") }),
+    natten({ id: "tidigare", namn: "b.mp3" }),
+  );
+
+  const forsta = await korMotMinnet(drive);
+  const efterForsta = drive.ogonblicksbild();
+  const omkorningen = await korMotMinnet(drive);
+
+  expect([forsta.slutkod, omkorningen.slutkod]).toEqual([0, 0]);
+  expect(sokvagarna(drive)).toEqual(["Dubbletter/a.mp3", PLATSEN]);
+  expect(forsta.sammanstallningar).toEqual([
+    expect.objectContaining({
+      flyttade: 1,
+      manuell: [],
+      dubbletter: [
+        { filId: "senare", namn: "a.mp3", dubblettAv: { filId: "tidigare", sokvag: PLATSEN } },
+      ],
+    }),
+  ]);
+  expect(omkorningen.revisionsrader).toEqual([]);
+  expect(drive.ogonblicksbild()).toEqual(efterForsta);
+  await sparaBevis("likadana_filer_i_samma_korning", beviset(forsta, omkorningen));
 });
 
 test("en fil i en undermapp till Osorterat sorteras, och undermappen ligger kvar", async () => {

@@ -10,9 +10,9 @@ import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts"
 const TIDIGT = new Date("2027-01-09T08:00:00Z");
 const SENARE = new Date("2027-01-09T09:00:00Z");
 
-const TIDIG_B = enFil({ id: "b", skapad: TIDIGT });
-const TIDIG_C = enFil({ id: "c", skapad: TIDIGT });
-const SEN_A = enFil({ id: "a", skapad: SENARE });
+const TIDIG_B = enFil({ id: "b", md5: "md5-b", skapad: TIDIGT });
+const TIDIG_C = enFil({ id: "c", md5: "md5-c", skapad: TIDIGT });
+const SEN_A = enFil({ id: "a", md5: "md5-a", skapad: SENARE });
 
 const idn = (filer: readonly Musikfil[]): string[] => filer.map((fil) => fil.id);
 
@@ -28,7 +28,7 @@ const beslutenFor = (filer: readonly Musikfil[]): (readonly [string, Beslut["typ
       konfiguration: KONFIGURATION,
       nu: NU,
     });
-    index = uppdateraIndex(index, fil.id, beslut);
+    index = uppdateraIndex(index, fil, beslut);
     return [fil.id, beslut.typ];
   });
 };

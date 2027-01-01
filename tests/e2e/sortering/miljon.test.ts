@@ -65,6 +65,7 @@ test("pågår en annan körning slutar jobbet med kod 0 utan att röra Drive", a
     sammanstallningspost(KORNINGEN, {
       flyttade: 0,
       manuell: [],
+      dubbletter: [],
       vantar: 0,
       kvar: 0,
       utfall: "upptagen",

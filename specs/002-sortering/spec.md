@@ -434,6 +434,18 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
+Dubbletterna, före fas 3 (ägarens beslut 2027-01-01, #72):
+
+| Fråga | Beslut |
+|-------|--------|
+| Flera filer i Sorterat har samma innehåll som den nya | Den som skapades först i Drive anges, och sedan den med lägst id |
+| Skälet i revisionsraden | `dubblett av House/Ture Turbot - Natt i Linköping.mp3`, utan `Sorterat/` som i en krock |
+| Filen som den är en dubblett av | Id och sökväg från enhetens rot: `Sorterat/House/Ture Turbot - Natt i Linköping.mp3` |
+| Taggarna i raden för en dubblett | Är med när de gick att läsa |
+| Dubbletter i en begränsad körning (FR-022a) | Räknas inte i antalet, som filerna till `Manuell hantering` |
+| En dubblett i en mapp i Osorterat som inte är en känd genre | Avgörs direkt och väntar inte på nya genrer (R26 punkt 7) |
+| Två likadana låtar med genretaggen House, den äldre i `Osorterat/Skivor/`, som inte är en känd genre, och den yngre i genremappen `Osorterat/Pop/` | Den yngre hamnar i `Sorterat/Pop/`, och den äldre går till `Dubbletter` |
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
@@ -468,7 +480,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   MAY ligga i en undermapp: "Radio/Punk" ger `Sorterat/Radio/Punk/`. Den yttre mappen MAY själv vara
   en genre: "Dance" ger `Sorterat/Dance/`, bredvid undermapparna.
 - **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
-  till mappen `Dubbletter`. Tjänsten tömmer aldrig mappen.
+  till mappen `Dubbletter`, också när taggar saknas eller inte går att tolka. Har flera filer i Sorterat
+  samma innehåll gäller den som skapades först i Drive, och sedan den med lägst id. Tjänsten tömmer
+  aldrig mappen.
 - **FR-003b**: Tjänsten MUST packa upp en zip-fil i Osorterat och behandla ljudfilerna i den
   som om de hade lagts i samma mapp som zip-filen (FR-013a). Övriga filer i arkivet och själva zip-filen MUST läggas i
   `Manuell hantering`. En zip-fil som inte går att packa upp läggs orörd i `Manuell hantering`.
@@ -606,7 +620,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-022a**: Ägaren MUST kunna begränsa en körning och en provkörning till ett högsta antal
   låtar, 1 till 100, som läggs i Sorterat. Låtarna MUST väljas i en slumpmässig ordning som är
   likadan varje gång. Filer som inte går att sortera och som kommer före den sista låten går till
-  `Manuell hantering` och räknas inte. Resten av filerna MUST ligga orörda i Osorterat.
+  `Manuell hantering` och räknas inte. Dubbletter som kommer före den går till `Dubbletter` och räknas
+  inte heller, utom en låt som väntade på nya genrer, som ligger kvar (R26 punkt 7). Resten av filerna MUST ligga orörda i Osorterat.
 - **FR-023**: Tjänsten MUST skriva en sammanställning per körning: antal flyttade filer,
   antal till `Manuell hantering` med skäl, antal dubbletter, antal ändrade taggar och de filer
   i Sorterat som ligger på fel plats enligt taggarna.

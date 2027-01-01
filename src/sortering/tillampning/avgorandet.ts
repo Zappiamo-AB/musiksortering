@@ -95,7 +95,7 @@ const skapaAvgorare = (
 
   const avgor = async ({ fil, taggar }: LastFil, beslutet: Beslut): Promise<void> => {
     const beslut = await genomfor({ fil, taggar, beslut: beslutet });
-    index = uppdateraIndex(index, fil.id, beslut);
+    index = uppdateraIndex(index, fil, beslut);
     if (beslutet.typ === "flytta") {
       // Mappen finns också när filen visade sig vara ändrad och hoppades över.
       genremappar = medGenren(genremappar, beslutet.plats.genre, skaparGenre(beslutet));

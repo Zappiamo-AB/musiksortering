@@ -47,6 +47,7 @@ godkända med planen):
    stigande. Indexet över Sorterat (platser och MD5) hålls i minnet och uppdateras efter varje
    flytt. Av två filer med samma taggar och olika innehåll i samma körning får den som
    skapades först platsen, också när den väntar på nya genrer (R26 punkt 7, med ett undantag), och den andra går till `Manuell hantering` som en krock (FR-003).
+   Av två filer med samma innehåll sorteras den första, och den andra är en dubblett (FR-003a, med ett undantag i R26 punkt 7).
    Omkörningen ger samma utfall, eftersom båda nycklarna är oföränderliga.
 6. **Genomgången**: en körning listar alla filer i den delade enheten (`files.list` mot
    enheten, sidor om 1 000) och bygger trädet i minnet. En fil i en undermapp till Osorterat
@@ -92,7 +93,8 @@ godkända med planen):
       däremellan. En fil som väntade i provkörningen (FR-002a) kan ha väntat klart i körningen, och
       då tränga undan en av de visade. Utan `--hogst` gäller ordningen i punkt 5.
     - Bara beslutet att flytta till Sorterat räknas. En fil som väntar, eller som hoppas över före
-      flytten (R16 punkt 2), räknas inte. Filer till `Manuell hantering` flyttas på vägen.
+      flytten (R16 punkt 2), räknas inte. Filer till `Manuell hantering`
+      och `Dubbletter` flyttas på vägen.
     - Körningen slutar direkt när antalet är nått, med utfallet `klar` och resten i `kvar`.
       Tidsbudgeten gäller också.
     - Av två filer med samma taggar får den första i slumpordningen platsen, också när den andra är

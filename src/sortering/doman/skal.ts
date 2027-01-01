@@ -3,7 +3,7 @@
 import { nyckeln, type Sorteringsplats } from "./sorteringsplats.ts";
 
 export interface Skal {
-  readonly typ: "inte-ljud" | "saknas" | "okand-genre" | "krock" | "otolkbar";
+  readonly typ: "inte-ljud" | "saknas" | "okand-genre" | "krock" | "otolkbar" | "dubblett";
   readonly text: string;
 }
 
@@ -24,4 +24,10 @@ export const okandGenre = (genretagg: string): Skal => ({
 export const krockMed = (plats: Sorteringsplats): Skal => ({
   typ: "krock",
   text: `krock med ${nyckeln(plats)}`,
+});
+
+/** `plats` är sökvägen under Sorterat. */
+export const dubblettAv = (plats: string): Skal => ({
+  typ: "dubblett",
+  text: `dubblett av ${plats}`,
 });

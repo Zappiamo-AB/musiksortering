@@ -35,7 +35,7 @@ const FLYTTRADEN = {
   taggar: TAGGARNA,
 };
 
-const EN_FLYTTAD = { flyttade: 1, manuell: [], vantar: 0, kvar: 0, utfall: "klar" };
+const EN_FLYTTAD = { flyttade: 1, manuell: [], dubbletter: [], vantar: 0, kvar: 0, utfall: "klar" };
 
 /** Omförsöket efter att den första listningen fick 503. */
 const OMFORSOKET = {
@@ -47,10 +47,15 @@ const OMFORSOKET = {
 };
 
 /**
- * En fil med samma innehåll som natt.mp3, skapad tidigare. MD5 av id:t börjar med 3dcc, och för
+ * En fil med samma taggar som natt.mp3 men en annan MD5 i Drive, skapad tidigare. MD5 av id:t börjar med 3dcc, och för
  * natt.mp3 med 0bff, så natt.mp3 är först i en begränsad körning (R15 punkt 11) men inte annars.
  */
-const DAGEN = { id: "fil-dag", name: "dag.mp3", createdTime: "2027-01-09T08:00:00.000Z" };
+const DAGEN = {
+  id: "fil-dag",
+  name: "dag.mp3",
+  createdTime: "2027-01-09T08:00:00.000Z",
+  md5Checksum: "fedcba9876543210fedcba9876543210",
+};
 
 /** Den delade enheten med mapparna, natt.mp3 och `fler`, där den första listningen får 503. */
 const natet = (fler: readonly object[]): FalsktDriveApi => {

@@ -45,7 +45,7 @@ test("en fil flyttas till sin plats, märkt, med samma innehåll och ändringsda
     markning: { plats: md5(`House/${PLATSENS_NAMN}`) },
   });
   expect(sammanstallningar).toEqual([
-    { flyttade: 1, manuell: [], vantar: 0, kvar: 0, utfall: "klar" },
+    { flyttade: 1, manuell: [], dubbletter: [], vantar: 0, kvar: 0, utfall: "klar" },
   ]);
 });
 
@@ -128,7 +128,7 @@ test.each(["skapad", "andrad"])(
     expect(drive.anropen.filter((anropet) => anropet.endsWith(" ny"))).toEqual([]);
     expect(rader.map(({ filId }) => filId)).toEqual(["natt", "natt"]);
     expect(sammanstallningar).toEqual([
-      { flyttade: 1, manuell: [], vantar: 1, kvar: 0, utfall: "klar" },
+      { flyttade: 1, manuell: [], dubbletter: [], vantar: 1, kvar: 0, utfall: "klar" },
     ]);
   },
 );
@@ -191,7 +191,7 @@ test.each(FORE_FLYTTEN)(
       ["b", "flytt", "klar"],
     ]);
     expect(sammanstallningar).toEqual([
-      { flyttade: 1, manuell: [], vantar: 1, kvar: 0, utfall: "klar" },
+      { flyttade: 1, manuell: [], dubbletter: [], vantar: 1, kvar: 0, utfall: "klar" },
     ]);
   },
 );
@@ -211,7 +211,7 @@ test("en fil till Manuell hantering som har ändrats hoppas över på samma sät
   expect(sokvagarna(drive)).toEqual(["Osorterat/nytt.mp3"]);
   expect(rader).toEqual([]);
   expect(sammanstallningar).toEqual([
-    { flyttade: 0, manuell: [], vantar: 1, kvar: 0, utfall: "klar" },
+    { flyttade: 0, manuell: [], dubbletter: [], vantar: 1, kvar: 0, utfall: "klar" },
   ]);
 });
 
@@ -308,7 +308,7 @@ test("efter tidsbudgeten avslutas filen som pågår, och resten ligger kvar", as
     ["a", "klar"],
   ]);
   expect(sammanstallningar).toEqual([
-    { flyttade: 1, manuell: [], vantar: 0, kvar: 1, utfall: "klar" },
+    { flyttade: 1, manuell: [], dubbletter: [], vantar: 0, kvar: 1, utfall: "klar" },
   ]);
 });
 
@@ -327,6 +327,6 @@ test("pågår en annan körning görs inget i Drive, och utfallet är upptagen m
     anropen: [],
   });
   expect(sammanstallningar).toEqual([
-    { flyttade: 0, manuell: [], vantar: 0, kvar: 0, utfall: "upptagen" },
+    { flyttade: 0, manuell: [], dubbletter: [], vantar: 0, kvar: 0, utfall: "upptagen" },
   ]);
 });

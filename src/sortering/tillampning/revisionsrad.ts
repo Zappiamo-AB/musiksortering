@@ -13,7 +13,10 @@ export interface AvgjordFil {
   readonly beslut: Beslut;
 }
 
-type Malet = Pick<Revisionsrad, "handelse" | "namnEfter" | "mappEfter" | "skal" | "nyGenre">;
+type Malet = Pick<
+  Revisionsrad,
+  "handelse" | "namnEfter" | "mappEfter" | "skal" | "dubblettAv" | "nyGenre"
+>;
 
 /** Vart filen ska, eller null när den ligger kvar. */
 const maletFor = (beslut: Beslut, mapparna: Installningar["mappar"]): Malet | null => {
@@ -33,6 +36,14 @@ const maletFor = (beslut: Beslut, mapparna: Installningar["mappar"]): Malet | nu
         namnEfter: beslut.namn,
         mappEfter: mapparna.manuell,
         skal: beslut.skal,
+      };
+    case "dubblett":
+      return {
+        handelse: "dubblett",
+        namnEfter: beslut.namn,
+        mappEfter: mapparna.dubbletter,
+        skal: beslut.skal,
+        dubblettAv: beslut.dubblettAv,
       };
     case "vanta":
       return null;
