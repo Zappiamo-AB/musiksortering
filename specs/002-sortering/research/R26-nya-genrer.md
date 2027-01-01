@@ -59,9 +59,19 @@ och hur de signerade låtarna kommer först.
 8. **Loggen**: revisionsraden för låten som skapar genren får fältet `nyGenre` med genrens namn, också i en
    provkörning. En provkörning räknar genren som skapad för resten av låtarna, utan att ändra Drive.
 9. **Verktyget**: en genre räknas som ny när ingen låt i Sorterat har taggen. Signaturen kan då skrivas i
-   onödan, när genren har en regel men inga låtar, och det gör inget eftersom reglerna gäller först. Börjar
-   taggen inte med en siffra säger verktyget att den inte skapar någon genre och signerar inte. Genretaggen
+   onödan, när genren har en regel men inga låtar, och det gör inget eftersom reglerna gäller först. Genretaggen
    och signaturen skrivs i samma kontrollerade kopia, så att filen aldrig har bara den ena ändringen.
+   Ägarens beslut 2027-01-01 om bekräftelsen:
+   - Rutan visar mappen som taggen ger enligt punkt 4, att en genre som redan finns med ett annat skrivsätt
+     används i stället, och tipset om bindestreck. Enter bekräftar. Esc går tillbaka till genrevalet med
+     texten kvar.
+   - Rutan visas också när låten redan har taggen men ingen låt i Sorterat har den, så att en väntande låt
+     kan signeras utan att taggen ändras.
+   - Är Sorterat inte läst, eller hittas det inte, räknas alla taggar som nya, och rutan säger att genren kan
+     redan finnas.
+   - En ny tagg som inte är siffror, blanksteg och text (punkt 4) går inte att skriva. Rutan säger hur en ny
+     genre skrivs, och bara Esc finns.
+   - `5 OTHER` skapar aldrig en genre (FR-016a). Rutan säger det, och Enter skriver taggen utan signatur.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 

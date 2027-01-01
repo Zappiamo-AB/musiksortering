@@ -535,7 +535,8 @@ driftsatt. T229 görs efter mergen av F2.
 ### F2. Genreredigeraren
 
 - [ ] T225 [US2] Prov i `tests/genreredigerare/`: signaturen mot facit i T218 i alla format, bekräftelsen
-      med mappen och tipset om bindestreck, en tagg utan siffra, byte av genre, ångra och att övriga
+      med mappen och tipset om bindestreck, en tagg utan siffra, `5 OTHER`, Sorterat som inte är läst,
+      en tagg som låten redan har, byte av genre, ångra och att övriga
       taggar är oförändrade (FR-016b, R26 punkt 1, 2, 9 och 10)
 - [ ] T226 [US2] Signaturen och bekräftelsen i `verktyg/genreredigerare/` (FR-016b, R26 punkt 9)
 - [ ] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre

@@ -564,7 +564,10 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
   efter att ha visat mappen den ger och fått en bekräftelse. Bekräftelsen MUST tipsa om att ord som hör
-  ihop skrivs med bindestreck (`3 HIP-HOP`), eftersom det första ordet blir den yttre mappen. Signaturen är en kontrollsumma av
+  ihop skrivs med bindestreck (`3 HIP-HOP`), eftersom det första ordet blir den yttre mappen.
+  Verktyget MUST neka en ny genretagg som inte är siffror, blanksteg och text, och säga hur en ny genre
+  skrivs. `5 OTHER` MUST skrivas utan signatur, eftersom den aldrig skapar en genre (ägarens beslut
+  2027-01-01). Signaturen är en kontrollsumma av
   genretaggen i ett eget fält i filen, utan hemlig nyckel. Den MUST sluta gälla när genretaggen ändras.
   Byter användaren genre i verktyget MUST den gamla signaturen tas bort, och ångra MUST återställa både
   genretaggen och signaturen. Övriga taggar MUST vara oförändrade (ägarens beslut 2027-01-01, #134).
