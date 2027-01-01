@@ -549,20 +549,20 @@ låsta beroenden, riktiga prov och en egen licens (R25).
 **Klart när**: `make check` kör verktygets prov och är grön, `genre` går att installera från en klon
 av `main`, och ägaren har sett att cue points finns kvar i Serato och Rekordbox efter en ändring.
 
-- [ ] T210 Beslutet i R25, licensen i R1 och avsnittet i `README.md` (huvudagenten) (#122)
-- [ ] T211 Prov i `tests/genreredigerare/` för det som R25 punkt 7 räknar upp, i stället för
+- [X] T210 Beslutet i R25, licensen i R1 och avsnittet i `README.md` (huvudagenten) (#122)
+- [X] T211 Prov i `tests/genreredigerare/` för det som R25 punkt 7 räknar upp, i stället för
       `verktyg/genreredigerare/prova.py`, med påhittade ljudfiler som ligger i repot. Koden finns
       redan, så varje grupp av prov visas röd mot en enkel mutation. Tills T213 är klar körs proven
       med `--with` och versionerna i R25 (#122)
-- [ ] T212 Prov för `make genrer`, `make genreprov` och dess plats i `make check` och `ci.yml`,
+- [X] T212 Prov för `make genrer`, `make genreprov` och dess plats i `make check` och `ci.yml`,
       för låsningen och Dependabot, och för installationen i en tillfällig hemkatalog. Röda innan
       T213 (R25 punkt 3–6) (#122)
-- [ ] T213 `pyproject.toml`, `uv.lock` och `COPYING` i `verktyg/genreredigerare/`, installationen,
+- [X] T213 `pyproject.toml`, `uv.lock` och `COPYING` i `verktyg/genreredigerare/`, installationen,
       målen i `Makefile`, steget i `ci.yml` och ekosystemet `uv` i `.github/dependabot.yml`
       (R25 punkt 2–6) (#122)
-- [ ] T214 Verktygets kod utan fynd från ruff och med kodhälsa 10,0, och `prova.py` borttagen (#122)
+- [X] T214 Verktygets kod utan fynd från ruff och med kodhälsa 10,0, och `prova.py` borttagen (#122)
 - [ ] T215 Ändra genren på en kopia av en låt med cue points, och kontrollera i Serato och Rekordbox
       att de finns kvar (ägaren) (R25) (#122)
-- [ ] T216 Rättelserna efter förgranskningen av #135, med prov som är röda först: valet med musen,
+- [X] T216 Rättelserna efter förgranskningen av #135, med prov som är röda först: valet med musen,
       kopian när återställningen misslyckas, låtar med flera genrer, Ctrl+Q under skrivning och ett
       ångra som misslyckas för några filer (R25 punkt 7) (#122)
