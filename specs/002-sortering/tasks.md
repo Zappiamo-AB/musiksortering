@@ -423,6 +423,8 @@ står i `docs/doman/ordlista.md` och demon är gjord.
       zip-filens mapp så att en genremapp gäller (R18 punkt 1, FR-013a, #121), uppladdade filer
       sist i kön och revisionsraden `uppackad` (R15 punkt 6, R18 punkt 1–3,
       `contracts/revisionslogg.md:29`)
+- [ ] T209 [US1] Texten i `docs/information-till-djs.md` säger igen att zip-filer packas upp, också i en
+      genremapp, och ägaren kopierar den till README i Drive. Görs när T116 är driftsatt (huvudagenten)
 - [ ] T117 [US1] Demo av US1 med DJ:s, med datum i `docs/drift.md` (`quickstart.md:57`)
       (huvudagenten)
 

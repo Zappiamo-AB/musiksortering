@@ -131,12 +131,17 @@ gcloud scheduler jobs pause sortering --location=europe-west1 --project=$GCP_PRO
   och `SORTERING` `begransad`.
 - Schemat startas igen med samma kommando, med `resume` i stället för `pause`.
 
-**Körningar för hand** med `gcloud run jobs execute`:
+**Körningar för hand** behövs sällan, eftersom schemat tar filerna. En provkörning med `--prov` ändrar inget
+och går att starta när som helst. Utan `--prov` är det en riktig körning av Osorterat, utan gräns för
+antalet, tills tidsbudgeten på 8 minuter är slut (R15 punkt 3), och spärren stoppar den inte längre. Gör så
+här med en riktig körning:
 
-- Utan `--prov` är det en riktig körning av hela Osorterat. Spärren stoppar den inte längre.
-- Två körningar som startar samtidigt kan båda avstå, med utfallet `upptagen` och kod 0 (R15 punkt 4).
-- Vänta minst 2 minuter efter att en körning är klar innan du startar nästa för hand, eftersom nya
-  mappar syns i Drives listning först efter ungefär en minut (R16 i spec 002).
+1. Pausa schemat med kommandot ovan.
+2. Vänta tills en pågående körning är klar, och 2 minuter till. Nya mappar syns i Drives listning först
+   efter ungefär en minut (R16 i spec 002). Startar du medan en annan körning pågår avstår den, med
+   utfallet `upptagen` och kod 0, så den ser lyckad ut fast inget sorterades (R15 punkt 4).
+3. Starta körningen och vänta tills den är klar.
+4. Starta schemat igen, tidigast 2 minuter efter att körningen blev klar.
 
 ## 5. Drive
 
@@ -161,6 +166,8 @@ gcloud scheduler jobs pause sortering --location=europe-west1 --project=$GCP_PRO
       *Musiksortering* (2026-12-28, R10 punkt 9)
 - [x] Mapparna `Osorterat` och `Sorterat` i *Musiksortering*: provkörningen i prod hade avslutats med
       ett fel om någon av dem saknades (2026-12-30, `quickstart.md` avsnitt 3 i spec 002, #71)
+- [x] `Manuell hantering` och `Dubbletter` i *Musiksortering*, bekräftat av ägaren före starten
+      (2027-01-01, R16 och R20 punkt 5 i spec 002, T104)
 - [x] En påminnelse till DJ:arna om att läsa README. Den andra DJ:n fick den 2026-12-29 (R10 punkt 9, #79)
 
 ## Logg

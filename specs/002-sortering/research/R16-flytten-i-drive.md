@@ -133,6 +133,8 @@ som sorteringen, var annan sekund, vid ett tillfälle:
   startar efter 10 (R15 punkt 2 och 3).
 - **Körningar för hand**: vänta minst 2 minuter efter att en körning är klar innan nästa startas,
   också mellan två omgångar med `--hogst`. En provkörning räknas inte, eftersom den inte ändrar något.
+  Från T104 pausas schemat före en riktig körning för hand, och startas igen tidigast 2 minuter efter att
+  den är klar (`docs/drift.md`, *Schemat i prod*).
 - `Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
   mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
 
