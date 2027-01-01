@@ -12,6 +12,7 @@ from genreljud import (
     avbryt_skrivningarna,
     satt_signaturen,
     signaturen,
+    skriv_flera_genrer,
     skriv_lat,
     ta_bort_titeln,
     vardet,
@@ -168,6 +169,17 @@ async def test_en_signatur_som_inte_stammer_med_taggen_raknas_inte(
     async with _appen(enhet) as anvandaren:
         await _skapa_genren_och_flytta_alla(anvandaren)
     assert _laget(enhet)["Osorterat/lat.mp3"] == ([NY], [SIGNATURERNA[NY]])
+
+
+@i_appen
+async def test_enter_behaller_alla_genrer_och_signerar_den_forsta(enhet: Path) -> None:
+    skriv_flera_genrer(enhet / MANUELL / "lat.mp3", [NY, KAND])
+    fore = _laget(enhet)
+    async with _appen(enhet) as anvandaren:
+        await _skapa_genren_och_flytta_alla(anvandaren)
+        assert _laget(enhet)["Osorterat/lat.mp3"] == ([NY, KAND], [SIGNATURERNA[NY]])
+        await anvandaren.tryck("u")
+    assert _laget(enhet) == fore
 
 
 # --- Utan ruta -----------------------------------------------------------------------------------
@@ -348,6 +360,59 @@ async def test_bara_latar_som_inte_gar_att_flytta_ger_fel_utan_ruta(enhet: Path)
     assert "utan_titel.mp3" in felen
     assert "utanfor.mp3" in felen
     assert _filerna(enhet) == fore
+
+
+# --- Meddelandet när inget gick att göra ---------------------------------------------------------
+
+
+def _nya_meddelanden(anvandaren: Anvandaren, antal_fore: int = 0) -> list[tuple[str, str]]:
+    """Slaget och texten för meddelandena efter de första `antal_fore`."""
+    return [(m.severity, m.message) for m in anvandaren.meddelandena()[antal_fore:]]
+
+
+@i_appen
+async def test_en_flytt_som_misslyckas_visar_bara_felet(enhet: Path) -> None:
+    _i_manuell(enhet, "krock.mp3", KAND)
+    skriv_lat(enhet / "Osorterat/krock.mp3", KAND)
+    async with _appen(enhet) as anvandaren:
+        await anvandaren.tryck("o")
+        assert not anvandaren.rutan_ar_oppen()
+        meddelandena = _nya_meddelanden(anvandaren)
+    assert [slaget for slaget, _ in meddelandena] == ["error"], meddelandena
+    assert "krock.mp3" in meddelandena[0][1]
+
+
+@pytest.mark.parametrize(
+    ("genretagg", "tangenterna"),
+    [
+        pytest.param(KAND, ["o"], id="bara flyttad"),
+        pytest.param(NY, ["o", "enter"], id="signerad och flyttad"),
+    ],
+)
+@i_appen
+async def test_ett_angra_av_en_flytt_som_misslyckas_visar_bara_felet(
+    enhet: Path, genretagg: str, tangenterna: list[str]
+) -> None:
+    _i_manuell(enhet, "lat.mp3", genretagg)
+    async with _appen(enhet) as anvandaren:
+        await anvandaren.tryck(*tangenterna)
+        (enhet / "Osorterat/lat.mp3").rename(enhet / "Sorterat/Dance/lat.mp3")
+        antal_fore = len(anvandaren.meddelandena())
+        await anvandaren.tryck("u")
+        meddelandena = _nya_meddelanden(anvandaren, antal_fore)
+    assert [slaget for slaget, _ in meddelandena] == ["error"], meddelandena
+    assert "lat.mp3" in meddelandena[0][1]
+
+
+@i_appen
+async def test_en_ren_skrivning_som_misslyckas_visar_noll_andrade_och_felet(enhet: Path) -> None:
+    fil = _i_manuell(enhet, "lat.mp3", INGEN_GENRE)
+    async with _appen(enhet) as anvandaren:
+        fil.unlink()
+        await anvandaren.byt_genre(KAND)
+        meddelandena = _nya_meddelanden(anvandaren)
+    assert ("information", "0 ändrade") in meddelandena
+    assert [slaget for slaget, _ in meddelandena].count("error") == 1
 
 
 # --- Ångra ---------------------------------------------------------------------------------------
