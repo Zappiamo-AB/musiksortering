@@ -23,7 +23,8 @@ och hur de signerade låtarna kommer först.
    används både för att skapa en genre och för att känna igen en skapad. Genrer med en regel, som
    `2 RADIO R&B`, skrivs som i genrelistan. Utan regel blir `1 HOUSE R&B` `House/R&b`, och då behövs en
    regel i repot eller ett nytt namn på mappen. Flera blanksteg i rad räknas som ett, också i `5  OTHER`.
-   Signaturen räknas ut på taggen som den står (punkt 1).
+   Signaturen räknas ut på taggen som den står (punkt 1), och genrelistan och reglerna jämförs som förut
+   (FR-013).
    Innan en signerad låt skapar en genre jämförs namnet med genrelistan och de skapade genrerna, utan
    skillnad mellan skiftlägen eller mellan bindestreck och mellanslag. `3 RADIO HIP HOP` hamnar därför i
    `Radio/Hip-hop`. Genrelistan går före de skapade. Då skapas ingen genre, och `nyGenre` utelämnas. En
@@ -44,10 +45,11 @@ och hur de signerade låtarna kommer först.
    - När låtar väntar läses inga nya filer efter halva tidsbudgeten. Resten av tiden går till de väntande,
      de signerade först. Annars kunde ett stort bestånd i vanliga undermappar läsas om i varje körning utan
      att något flyttades (SC-004). En osignerad låt kan då gå till `Manuell hantering` innan den signerade
-     är läst (ägarens beslut 2027-01-01).
+     är läst (ägarens beslut 2027-01-01). Läsningar som pågår då används inte, som när budgeten tar slut.
    - En låt som vill ha samma plats som en väntande låt före den i ordningen väntar också, så att den första
      får platsen (R15 punkt 5). Undantaget är den signerade låten som skapar genren: den avgörs före
-     osignerade med samma plats, eftersom genren inte finns utan den.
+     osignerade med samma plats, eftersom genren inte finns utan den. I en begränsad körning som har nått
+     sitt antal ligger låten som väntar på platsen kvar.
    - En signerad låt som krockar skapar ingen genre, och mappen märks inte.
    - Tar tidsbudgeten slut ligger de kvar i Osorterat och räknas i `kvar`.
    - I en begränsad körning som har nått sitt antal går de som fortfarande är okända till

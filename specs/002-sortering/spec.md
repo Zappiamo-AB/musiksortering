@@ -558,7 +558,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   bedöms, så att en osignerad låt i samma körning hittar genren oavsett ordningen. Det gäller också en låt
   i en mapp i Osorterat som har den nya genrens namn. Har Osorterat fler filer än körningen hinner läsa
   MUST körningen ändå sortera låtar, och då gäller ordningen bara de låtar som den har läst. En signerad
-  låt som krockar med en fil på sin plats skapar ingen genre. Flera blanksteg i rad i taggen räknas som ett. En provkörning MUST
+  låt som krockar med en fil på sin plats skapar ingen genre. Flera blanksteg i rad i taggen räknas som
+  ett när en ny genre skapas eller känns igen och för `5 OTHER`. En provkörning MUST
   visa genren som skulle skapas utan att skapa den (ägarens
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
