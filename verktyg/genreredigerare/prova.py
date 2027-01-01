@@ -176,6 +176,9 @@ async def genrerna_i_sorterat():
             assert ruta.val==["2 DANCE","2 RADIO 80s","Fel tagg"],ruta.val
             assert ruta.raden("2 DANCE").plain=="2 DANCE  (2)" and "finns inte i Sorterat" in ruta.raden("Fel tagg").plain
             assert app.kallan=="Genrer från 4 låtar i Sorterat, 1 gick inte att läsa",app.kallan
+            sidan=app.screen_stack[0].query_one("#genrer"); rader=[str(o.prompt) for o in sidan.options]
+            assert rader==["Alla  (1)","Fel tagg  (1)","Fler genrer i Sorterat (g byter)","2 DANCE  (2)","2 RADIO 80s  (1)"],rader
+            assert [o.disabled for o in sidan.options]==[False,False,True,True,True] and sidan.options[1].prompt.style=="yellow"
             await p.press(*"80s"); await p.press("enter"); await vanta_tills(p,lambda: not app.upptagen)
     assert g.las_falt(g.oppna(M/"under/d.mp3"),g.GENRE)==["2 RADIO 80s"]
     print("ok genrerna i hela Sorterat")

@@ -466,6 +466,7 @@ class Genreredigerare(App):
 
     def sorterat_last(self, genrer: Counter[str], kallan: str) -> None:
         self.sorterade_genrer, self.kallan = genrer, kallan
+        self.rita_sidan(self.antal())
         if isinstance(self.screen, Genreval):
             self.screen.nya_genrer(genrer, kallan)
 
@@ -491,15 +492,30 @@ class Genreredigerare(App):
         antal = self.antal()
         if self.vald_genre not in antal:
             self.vald_genre = None
-        self.genreval = [None, *sorted(antal, key=str.lower)]
-        sidan = self.query_one("#genrer", OptionList)
-        sidan.clear_options()
-        sidan.add_options([
-            Option(Text(f"Alla  ({len(self.latar)})" if g is None else f"{g}  ({antal[g]})"))
-            for g in self.genreval
-        ])
-        sidan.highlighted = self.genreval.index(self.vald_genre)
+        self.rita_sidan(antal)
         self.rita_latarna()
+
+    def rita_sidan(self, antal: Counter[str]) -> None:
+        """Mappens genrer, som går att välja, och under dem resten av genrerna i Sorterat."""
+        self.genreval = [None, *sorted(antal, key=str.lower)]
+        ovriga = sorted(set(self.sorterade_genrer) - set(antal), key=str.lower)
+        # Den understa skärmen: rutan för genrevalet kan vara öppen när Sorterat har lästs.
+        sidan = self.screen_stack[0].query_one("#genrer", OptionList)
+        sidan.clear_options()
+        sidan.add_option(Option(f"Alla  ({len(self.latar)})"))
+        sidan.add_options([Option(self.sidans_rad(g, antal[g])) for g in self.genreval[1:]])
+        if ovriga:
+            sidan.add_option(None)
+            sidan.add_option(Option(Text(f"Fler genrer i {SORTERAT} (g byter)"), disabled=True))
+            sidan.add_options([
+                Option(Text(f"{g}  ({self.sorterade_genrer[g]})"), disabled=True) for g in ovriga
+            ])
+        sidan.highlighted = self.genreval.index(self.vald_genre)
+
+    def sidans_rad(self, genre: str, antal: int) -> Text:
+        """Gul när Sorterat är läst och inte har genren, som kan vara felskriven."""
+        avviker = self.sorterade_genrer and genre not in self.sorterade_genrer
+        return Text(f"{genre}  ({antal})", style="yellow" if avviker else "")
 
     def rita_latarna(self) -> None:
         tabellen = self.query_one(DataTable)
