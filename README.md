@@ -46,6 +46,12 @@ genre <mapp>
 | `u` | Ångra det senaste |
 | `q` | Avsluta |
 
+En ny genre skapas genom att skriva en genretagg som inte finns i Sorterat, till exempel
+`1 HOUSE ORKESTER`. Appen visar mappen den ger (`House/Orkester`) och signerar taggen när du bekräftar,
+och sorteringen skapar mappen när låten sorteras. Taggen ska börja med en siffra och ett mellanslag.
+Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`. En mapp
+som skapas för hand i Sorterat blir ingen genre.
+
 Utan installation går den att köra från klonen med `make genrer MAPP=<mapp>`.
 
 Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med

@@ -72,6 +72,7 @@ och hur de signerade låtarna kommer först.
    - En ny tagg som inte är siffror, blanksteg och text (punkt 4) går inte att skriva. Rutan säger hur en ny
      genre skrivs, och bara Esc finns.
    - `5 OTHER` skapar aldrig en genre (FR-016a). Rutan säger det, och Enter skriver taggen utan signatur.
+     Taggen känns igen som i tjänsten, utan skillnad mellan skiftlägen och med flera blanksteg som ett.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 
