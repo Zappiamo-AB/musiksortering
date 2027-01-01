@@ -1,5 +1,6 @@
-import asyncio, hashlib, subprocess, sys, tempfile
+import asyncio, subprocess, sys, tempfile, threading
 from pathlib import Path
+from unittest import mock
 sys.path.insert(0, str(Path(__file__).parent))
 import genreredigerare as g
 from mutagen.id3 import ID3, GEOB, TPE1, TIT2, TCON, TDRC, TXXX, APIC
@@ -80,13 +81,15 @@ try: g.andra(o,g.GENRE,["X"]); raise SystemExit("FEL: tappade fältet")
 except g.Taggfel as e: assert "(XYZ)" in str(e),e; print("ok nekad:",e)
 assert o.read_bytes()==b
 
+async def vanta_tills(p,klart):
+    for _ in range(200):
+        await p.pause(0.05)
+        if klart(): return
+    raise SystemExit("hängde sig")
+
 async def appen():
     app=g.Genreredigerare(m)
-    async def vanta(p):
-        for _ in range(200):
-            await p.pause(0.05)
-            if not app.upptagen: return
-        raise SystemExit("hängde sig")
+    async def vanta(p): await vanta_tills(p,lambda: not app.upptagen)
     async with app.run_test(size=(150,40)) as p:
         await vanta(p); print("genrer",app.genreval, "filer",len(app.latar))
         assert "[House]" in app.genreval
@@ -130,11 +133,7 @@ async def flyttarna(bara_manuell):
     (O/"krock.mp3").write_bytes(b"annan"); (enhet/"Sorterat/Dance/s.mp3").write_bytes(kalla)
     (M/"tom.mp3").write_bytes((m/"tom.mp3").read_bytes()); ino=(M/"a.mp3").stat().st_ino
     app=g.Genreredigerare((M if bara_manuell else enhet).resolve())
-    async def vanta(p):
-        for _ in range(200):
-            await p.pause(0.05)
-            if not app.upptagen: return
-        raise SystemExit("hängde sig")
+    async def vanta(p): await vanta_tills(p,lambda: not app.upptagen)
     async with app.run_test(size=(150,40)) as p:
         await vanta(p); n0=len(app.latar)
         await p.press("a","o"); await vanta(p)
@@ -146,5 +145,40 @@ async def flyttarna(bara_manuell):
         await p.press("a","o"); await vanta(p); (O/"a.mp3").rename(enhet/"Sorterat/Dance/a.mp3"); await p.press("u"); await vanta(p)
         assert not (M/"a.mp3").exists() and (M/"under/b.mp3").exists() and (enhet/"Sorterat/Dance/a.mp3").exists()
     print("ok flytt till Osorterat", "från Manuell hantering" if bara_manuell else "från hela enheten")
+def enhet_med_sorterat():
+    enhet=Path(tempfile.mkdtemp()).resolve()
+    for n in ("Osorterat","Sorterat/Dance","Manuell hantering/under"): (enhet/n).mkdir(parents=True)
+    for plats,genre in (("Sorterat/Dance/a","2 DANCE"),("Sorterat/b","2 DANCE"),("Sorterat/c","2 RADIO 80s"),("Manuell hantering/under/d","Fel tagg")):
+        fil=enhet/f"{plats}.mp3"; fil.write_bytes((m/"v23.mp3").read_bytes()); g.andra(fil,g.GENRE,[genre])
+    (enhet/"Sorterat/trasig.mp3").write_bytes(b"inte ljud"*50)
+    return enhet
+def sorterat_hittas():
+    enhet=enhet_med_sorterat()
+    for start in (".","Manuell hantering","Manuell hantering/under","Sorterat","Sorterat/Dance","Osorterat"):
+        assert g.hitta_sorterat(enhet/start)==enhet/"Sorterat",start
+    with mock.patch.object(g.Path,"home",lambda: enhet):
+        assert g.hitta_sorterat(m) is None
+        drive=enhet/"Library/CloudStorage/GoogleDrive-x/Delade enheter/Musiksortering/Sorterat"; drive.mkdir(parents=True)
+        assert g.hitta_sorterat(m)==drive
+    print("ok Sorterat hittas")
+async def genrerna_i_sorterat():
+    """Rutan öppnas innan Sorterat är läst, och fylls på när det är klart."""
+    enhet=enhet_med_sorterat(); M,S=enhet/"Manuell hantering",enhet/"Sorterat"; slapp=threading.Event(); riktig=g.hitta
+    def trog(mappen):
+        if mappen==S: slapp.wait(10)
+        return riktig(mappen)
+    app=g.Genreredigerare(M,S)
+    with mock.patch.object(g,"hitta",trog):
+        async with app.run_test(size=(150,40)) as p:
+            await vanta_tills(p,lambda: not app.upptagen); await p.press("g"); await p.pause(); ruta=app.screen
+            assert ruta.val==["Fel tagg"] and "Läser" in ruta.kallan,ruta.val
+            slapp.set(); await vanta_tills(p,lambda: app.sorterade_genrer); await p.pause()
+            assert ruta.val==["2 DANCE","2 RADIO 80s","Fel tagg"],ruta.val
+            assert ruta.raden("2 DANCE").plain=="2 DANCE  (2)" and "finns inte i Sorterat" in ruta.raden("Fel tagg").plain
+            assert app.kallan=="Genrer från 4 låtar i Sorterat, 1 gick inte att läsa",app.kallan
+            await p.press(*"80s"); await p.press("enter"); await vanta_tills(p,lambda: not app.upptagen)
+    assert g.las_falt(g.oppna(M/"under/d.mp3"),g.GENRE)==["2 RADIO 80s"]
+    print("ok genrerna i hela Sorterat")
+sorterat_hittas(); asyncio.run(genrerna_i_sorterat())
 asyncio.run(flyttarna(True)); asyncio.run(flyttarna(False))
 asyncio.run(appen()); print("loggrader",len(g.LOGGEN.read_text().splitlines())); print("ALLT OK")

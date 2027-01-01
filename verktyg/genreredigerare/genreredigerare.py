@@ -10,6 +10,8 @@
 Bara det valda fältet ändras. Ändringen görs först i en kopia, som kontrolleras (rätt värde, alla
 andra taggar lika, samma längd) innan originalet skrivs. Varje ändring loggas lokalt i
 ~/.local/state/genreredigerare/andringar.jsonl.
+
+När genren byts visas taggarna från alla låtar i Sorterat, också när mappen är en annan.
 """
 
 from __future__ import annotations
@@ -46,6 +48,8 @@ ANDELSER = {".mp3", ".flac", ".m4a", ".aif", ".aiff", ".wav", ".ogg"}
 MED_ID3 = {".mp3": MP3, ".aif": AIFF, ".aiff": AIFF, ".wav": WAVE}
 UTAN_GENRE = "(ingen genretagg)"
 OSORTERAT = "Osorterat"
+SORTERAT = "Sorterat"
+SORTERAT_I_DRIVE = "Library/CloudStorage/GoogleDrive-*/*/Musiksortering/Sorterat"
 FLYTTBARA = ("Manuell hantering", "Dubbletter")
 LOGGEN = Path.home() / ".local/state/genreredigerare/andringar.jsonl"
 
@@ -267,6 +271,18 @@ def hitta(mappen: Path) -> list[Path]:
     )
 
 
+def hitta_sorterat(mappen: Path) -> Path | None:
+    """Sorterat i samma enhet som mappen, annars i Musiksortering i Google Drive för datorn."""
+    for niva in (mappen, *mappen.parents):
+        if niva.name == SORTERAT:
+            return niva
+        if niva.name in (OSORTERAT, *FLYTTBARA) and (niva.parent / SORTERAT).is_dir():
+            return niva.parent / SORTERAT
+        if (niva / SORTERAT).is_dir() and (niva / OSORTERAT).is_dir():
+            return niva / SORTERAT
+    return next((m for m in sorted(Path.home().glob(SORTERAT_I_DRIVE)) if m.is_dir()), None)
+
+
 # --- Appen ---------------------------------------------------------------------------------------
 
 
@@ -275,9 +291,9 @@ class Genreval(ModalScreen[str | None]):
 
     BINDINGS = [Binding("escape", "avbryt", "Avbryt")]
 
-    def __init__(self, genrer: Counter[str], rubrik: str) -> None:
+    def __init__(self, har: Counter[str], sorterat: Counter[str], rubrik: str, kallan: str) -> None:
         super().__init__()
-        self.genrer, self.rubrik = genrer, rubrik
+        self.har, self.sorterat, self.rubrik, self.kallan = har, sorterat, rubrik, kallan
         self.val: list[str] = []
 
     def compose(self) -> ComposeResult:
@@ -285,18 +301,30 @@ class Genreval(ModalScreen[str | None]):
             yield Static(Text(self.rubrik))
             yield Input(placeholder="Sök, eller skriv en ny genretagg", id="nytt")
             yield OptionList(id="val")
+            yield Static(Text(self.kallan), id="kallan")
             yield Static("↑↓ välj   Enter använd   Esc avbryt")
 
     def on_mount(self) -> None:
         self.fyll("")
         self.query_one("#nytt").focus()
 
+    def nya_genrer(self, sorterat: Counter[str], kallan: str) -> None:
+        """Sorterat blev läst medan rutan var öppen."""
+        self.sorterat = sorterat
+        self.query_one("#kallan", Static).update(Text(kallan))
+        self.fyll(self.query_one("#nytt", Input).value)
+
+    def raden(self, genre: str) -> Text:
+        if genre in self.sorterat:
+            return Text(f"{genre}  ({self.sorterat[genre]})")
+        return Text(f"{genre}  ({self.har[genre]}, finns inte i {SORTERAT})", style="yellow")
+
     def fyll(self, text: str) -> None:
         text = text.strip()
-        traffar = [g for g in sorted(self.genrer, key=str.lower) if text.lower() in g.lower()]
+        traffar = [g for g in sorted({*self.har, *self.sorterat}, key=str.lower) if text.lower() in g.lower()]
         exakt = [g for g in traffar if g == text]
         self.val = exakt + [g for g in traffar if g != text]
-        rader = [Text(f"{g}  ({self.genrer[g]})") for g in self.val]
+        rader = [self.raden(g) for g in self.val]
         if text and not exakt:
             self.val.append(text)
             rader.append(Text(f"+ Skapa ny: {text}", style="bold green"))
@@ -375,9 +403,11 @@ class Genreredigerare(App):
         Binding("q", "avsluta", "Avsluta"),
     ]
 
-    def __init__(self, mappen: Path) -> None:
+    def __init__(self, mappen: Path, sorterat: Path | None = None) -> None:
         super().__init__()
-        self.mappen = mappen
+        self.mappen, self.sorterat = mappen, sorterat
+        self.sorterade_genrer: Counter[str] = Counter()
+        self.kallan = f"Läser genrerna i {SORTERAT} …"
         self.latar: dict[str, Lat] = {}
         self.markerade: set[str] = set()
         self.vald_genre: str | None = None
@@ -403,6 +433,7 @@ class Genreredigerare(App):
             tabellen.add_column(namn, width=bredd)
         tabellen.focus()
         self.las_in()
+        self.las_sorterat()
 
     def status(self, text: str) -> None:
         self.query_one("#status", Static).update(Text(text))
@@ -417,6 +448,26 @@ class Genreredigerare(App):
                 if nummer % 20 == 0:
                     self.call_from_thread(self.status, f"Läser {nummer} av {len(filer)} …")
         self.call_from_thread(self.inlast, latar)
+
+    @work(thread=True)
+    def las_sorterat(self) -> None:
+        """Genretaggarna i hela Sorterat, så att valet inte bara visar dem i den egna mappen."""
+        genrer: Counter[str] = Counter()
+        kallan = f"Hittar inte {SORTERAT}, visar bara genrerna i mappen"
+        if self.sorterat is not None:
+            with ThreadPoolExecutor(8) as pool:
+                latar = list(pool.map(las_lat, hitta(self.sorterat)))
+            genrer.update(lat.genretext for lat in latar if not lat.fel)
+            del genrer[UTAN_GENRE]
+            kallan = f"Genrer från {len(latar)} låtar i {SORTERAT}"
+            if olasta := sum(bool(lat.fel) for lat in latar):
+                kallan += f", {olasta} gick inte att läsa"
+        self.call_from_thread(self.sorterat_last, genrer, kallan)
+
+    def sorterat_last(self, genrer: Counter[str], kallan: str) -> None:
+        self.sorterade_genrer, self.kallan = genrer, kallan
+        if isinstance(self.screen, Genreval):
+            self.screen.nya_genrer(genrer, kallan)
 
     def inlast(self, latar: list[Lat]) -> None:
         self.latar = {str(lat.fil): lat for lat in latar}
@@ -567,7 +618,7 @@ class Genreredigerare(App):
 
         genrer = self.antal()
         del genrer[UTAN_GENRE]
-        self.push_screen(Genreval(genrer, rubrik), klart)
+        self.push_screen(Genreval(genrer, self.sorterade_genrer, rubrik, self.kallan), klart)
 
     def action_till_osorterat(self) -> None:
         flyttar, felen = [], []
@@ -666,10 +717,16 @@ class Genreredigerare(App):
 def main() -> None:
     tolk = argparse.ArgumentParser(description="Redigera genre, titel och artist i lokala ljudfiler.")
     tolk.add_argument("mapp", type=Path, help="mappen med låtarna, undermappar är med")
-    mappen = tolk.parse_args().mapp.expanduser().resolve()
+    tolk.add_argument("--sorterat", type=Path, help="mappen som genrerna i valet hämtas från, "
+                      "annars hittas Sorterat automatiskt")
+    val = tolk.parse_args()
+    mappen = val.mapp.expanduser().resolve()
     if not mappen.is_dir():
         sys.exit(f"{mappen} är ingen mapp.")
-    Genreredigerare(mappen).run()
+    sorterat = val.sorterat.expanduser().resolve() if val.sorterat else hitta_sorterat(mappen)
+    if sorterat is not None and not sorterat.is_dir():
+        sys.exit(f"{sorterat} är ingen mapp.")
+    Genreredigerare(mappen, sorterat).run()
 
 
 if __name__ == "__main__":
