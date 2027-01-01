@@ -69,10 +69,21 @@ i hela Osorterat måste läsas innan något flyttas.
 | Fältet skrivet med mutagen 1.48.1 och läst med `music-metadata` 13.9.0 | Lika i MP3 (ID3v2.3 och 2.4), AIFF, WAV, FLAC, M4A och Ogg |
 | Kontrollsumman av samma tagg i Python och Node, med `Å` | Lika |
 
+**Kontrollerat i testmiljön 2027-01-01** (T217), som jobbets konto med påhittade mappar. Googles sidor om
+egenskaper nämner bara filer, inte mappar
+(developers.google.com/workspace/drive/api/guides/properties, läst 2027-01-01):
+
+| Vad | Utfall |
+|-----|--------|
+| `files.create` av en mapp med `appProperties` `genre=skapad` | 200, och mappen är märkt |
+| `files.update` av `appProperties` på en omärkt mapp | 200, och mappen är märkt |
+| `files.update` av namnet på en märkt mapp | 200, och märkningen finns kvar |
+| Mapparna i tjänstens listning | Syntes efter 59 sekunder, med det nya namnet och märkningen |
+
+En körning som startar inom ungefär en minut efter att en genre skapades kan alltså sakna den. Schemat går
+var tionde minut, så det gäller en körning som startar direkt efter en annan.
+
 **Inte kontrollerat**:
 
-- **Märkning av en mapp**: Googles sidor om egenskaper och `files` nämner bara filer, inte mappar
-  (developers.google.com/workspace/drive/api/guides/properties, läst 2027-01-01). Provas i testmiljön före
-  koden: skapa en märkt mapp, märk en befintlig, byt namn och läs dem i listningen.
 - **Serato och Rekordbox**: att de behåller fältet och cue points. Ägaren provar med en signerad kopia av en
   låt före provet i prod. Tappas fältet efter att låten har sorterats gör det inget, eftersom genren finns.

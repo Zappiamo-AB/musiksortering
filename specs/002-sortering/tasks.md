@@ -524,9 +524,9 @@ driftsatt. T229 görs efter mergen av F2.
       körningen (R26 punkt 2, 3 och 5–8)
 - [ ] T220 [US2] Acceptanstester för US2 s9–s14 i `tests/e2e/sortering/sortering.test.ts`
 - [ ] T221 [US2] Genren ur taggen, de skapade genrerna och jämförelsen i `src/sortering/doman/`
-      (R26 punkt 4 och 6)
+      (R26 punkt 4 och 6, `data-model.md`, `Genre.namn`)
 - [ ] T222 [P] [US2] Signaturen i `src/sortering/adaptrar/taggar.ts` och märkningen av mappar i
-      `src/sortering/adaptrar/drive.ts` (R26 punkt 1–3 och 5)
+      `src/sortering/adaptrar/drive.ts` (R26 punkt 1–3 och 5, `data-model.md`, `Taggar.signerad`)
 - [ ] T223 [US2] Låtar med okänd genre avgörs sist, och genren skapas, i `src/sortering/tillampning/`,
       också i provkörningen (R26 punkt 7 och 8)
 - [ ] T224 [US2] Kontroll i testmiljön efter driftsättningen: en signerad och en osignerad påhittad låt i
