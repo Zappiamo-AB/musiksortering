@@ -2,7 +2,8 @@
 """Läser och ändrar ett fält i en ljudfil utan att röra ljudet eller de andra taggarna.
 
 Ändringen görs först i en kopia, som kontrolleras (rätt värde, alla andra taggar lika, samma
-längd) innan originalet skrivs. Det skyddar bland annat cue points.
+längd) innan originalet skrivs. Det skyddar bland annat cue points. Går originalet varken att
+skriva eller återställa finns en orörd kopia i ~/.local/state/genreredigerare/raddade/.
 """
 
 from __future__ import annotations
@@ -12,7 +13,10 @@ import re
 import shutil
 import tempfile
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import mutagen
@@ -23,10 +27,16 @@ from mutagen.mp4 import MP4
 from mutagen.wave import WAVE
 
 MED_ID3 = {".mp3": MP3, ".aif": AIFF, ".aiff": AIFF, ".wav": WAVE}
+# Loggens och de räddade kopiornas mapp i hemkatalogen.
+TILLSTANDET = ".local/state/genreredigerare"
 
 
 class Taggfel(Exception):
     """Filen går inte att läsa eller ändra säkert."""
+
+
+class Aterstallningsfel(Taggfel):
+    """Filen kan vara skadad. Felet säger var den orörda kopian finns."""
 
 
 @dataclass(frozen=True)
@@ -175,20 +185,64 @@ def _kontrollera_att_filen_ar_oandrad(fil: Path, fore: os.stat_result) -> None:
 
 def _ersatt(fil: Path, kopia: Path, orord: Path) -> None:
     """Skriver den kontrollerade kopian i filen, och det gamla innehållet igen om det avbryts."""
+    # En fil som inte går att skriva i stoppar ändringen här, innan något är skrivet.
+    fil.open("r+b").close()
     try:
         _skriv_over(fil, kopia)
-    except BaseException:
-        _skriv_over(fil, orord)
+    except BaseException as felet:
+        _aterstall(fil, orord, felet)
         raise
+
+
+def _aterstall(fil: Path, orord: Path, felet: BaseException) -> None:
+    try:
+        _skriv_over(fil, orord)
+    except BaseException as nytt_fel:
+        raise Aterstallningsfel(
+            f"skrivningen avbröts ({felet}) och filen gick inte att återställa ({nytt_fel}). "
+            f"Den orörda låten finns i {orord}"
+        ) from nytt_fel
+
+
+def _raddade() -> Path:
+    """Mappen för de orörda kopiorna. Den är fast, eftersom macOS städar de tillfälliga."""
+    return Path.home() / TILLSTANDET / "raddade"
+
+
+def _stada(katalogen: Path) -> None:
+    """Tar bort den orörda kopian, och mappen för dem när den är tom."""
+    shutil.rmtree(katalogen, ignore_errors=True)
+    with suppress(OSError):  # en tidigare räddad kopia ligger kvar
+        katalogen.parent.rmdir()
+
+
+@contextmanager
+def _orord_kopia(fil: Path) -> Iterator[Path]:
+    """En kopia av filen, som bara blir kvar om filen inte går att återställa.
+
+    Kopian ligger från början där den ska finnas kvar, så att inget behöver skrivas när disken redan
+    krånglar. Den får en egen katalog, så att den behåller sitt namn och aldrig skriver över en
+    tidigare.
+    """
+    _raddade().mkdir(parents=True, exist_ok=True)
+    katalogen = Path(tempfile.mkdtemp(prefix=f"{datetime.now():%Y-%m-%d}-", dir=_raddade()))
+    try:
+        orord = katalogen / fil.name
+        shutil.copyfile(fil, orord)
+        yield orord
+    except Aterstallningsfel:
+        raise
+    except BaseException:
+        _stada(katalogen)
+        raise
+    _stada(katalogen)
 
 
 def andra(fil: Path, falt: Falt, varden: list[str]) -> list[str]:
     """Ändrar fältet via en kontrollerad kopia. Ger värdena som filen hade före."""
-    with tempfile.TemporaryDirectory(prefix="genre-") as katalog:
-        orord = Path(katalog) / f"orord{fil.suffix}"
+    fore_stat = fil.stat()
+    with _orord_kopia(fil) as orord, tempfile.TemporaryDirectory(prefix="genre-") as katalog:
         kopia = Path(katalog) / f"kopia{fil.suffix}"
-        fore_stat = fil.stat()
-        shutil.copyfile(fil, orord)
         shutil.copyfile(orord, kopia)
         fore = oppna(orord)
         fore_varden = las_falt(fore, falt)

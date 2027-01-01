@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from genregissning import UTAN_GENRE
+from genregissning import forsta_genren
 from genretaggar import ARTIST, GENRE, TITEL, Falt, Taggfel, forsta_vardet, las_falt, oppna
 
 ANDELSER = {".mp3", ".flac", ".m4a", ".aif", ".aiff", ".wav", ".ogg"}
@@ -57,7 +57,7 @@ class Lat:
 
     @property
     def genretext(self) -> str:
-        return "; ".join(self.varden.get(GENRE, [])).strip() or UTAN_GENRE
+        return forsta_genren(self.varden.get(GENRE, []))
 
 
 BPM = ("TBPM", "tmpo", "bpm")

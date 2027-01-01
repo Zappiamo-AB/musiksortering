@@ -44,6 +44,11 @@ class Lat(Protocol):
     def artister(self) -> list[str]: ...
 
 
+def forsta_genren(varden: list[str]) -> str:
+    """Genren som låten räknas till: det första värdet som inte är tomt, som i tjänsten."""
+    return next((varde.strip() for varde in varden if varde.strip()), UTAN_GENRE)
+
+
 def artisterna(lat: Lat) -> set[str]:
     """Artisterna, gästerna och remixarna."""
     delar = [*lat.artister, *GASTEN.findall(lat.titel), *REMIXAREN.findall(lat.titel)]
@@ -72,7 +77,7 @@ def tidigare_byten(loggen: Path) -> dict[str, Counter[str]]:
         try:
             rad = json.loads(raden)
             if rad.get("falt", "genre") == "genre":  # de äldsta raderna saknar fältets namn
-                byten["; ".join(rad["fore"])]["; ".join(rad["efter"])] += 1
+                byten[forsta_genren(rad["fore"])][forsta_genren(rad["efter"])] += 1
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
     return byten
@@ -113,8 +118,7 @@ class Gissare:
 
     def fran_loggen(self, genren: str, genrer: Counter[str]) -> dict[str, float]:
         """Hur mycket troligare varje genre blir av bytena från låtens nuvarande genre."""
-        gamla = "" if genren == UTAN_GENRE else genren
-        byten = self.byten.get(gamla, Counter())
+        byten = self.byten.get(genren, Counter())
         return {genre: 1 + 5 * byten[genre] for genre in genrer}
 
     def forslag(self, latar: list[Lat]) -> list[str]:

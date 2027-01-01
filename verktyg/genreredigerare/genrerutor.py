@@ -72,7 +72,10 @@ class Genreval(ModalScreen[str | None]):
         lista.add_options([Option(rad) for rad in rader])
         lista.highlighted = 0 if rader else None
 
+    # Händelserna stoppas här. Annars når de också appen, som byter filtret i listan under rutan.
+
     def on_input_changed(self, handelse: Input.Changed) -> None:
+        handelse.stop()
         self.fyll(handelse.value)
 
     def on_key(self, handelse) -> None:
@@ -81,12 +84,14 @@ class Genreval(ModalScreen[str | None]):
             lista.action_cursor_up() if handelse.key == "up" else lista.action_cursor_down()
             handelse.stop()
 
-    def on_input_submitted(self) -> None:
+    def on_input_submitted(self, handelse: Input.Submitted) -> None:
+        handelse.stop()
         plats = self.query_one("#val", OptionList).highlighted
         if plats is not None:
             self.dismiss(self.val[plats])
 
     def on_option_list_option_selected(self, handelse: OptionList.OptionSelected) -> None:
+        handelse.stop()
         self.dismiss(self.val[handelse.option_index])
 
     def action_avbryt(self) -> None:

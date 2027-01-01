@@ -45,7 +45,9 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
      annat filen under tiden skrivs den inte över.
    - Misslyckas också återställningen finns den orörda kopian kvar i
      `~/.local/state/genreredigerare/raddade/`, bredvid loggen, och felet säger var. Mappen är
-     fast, eftersom macOS städar de tillfälliga mapparna och felet bara visas en stund.
+     fast, eftersom macOS städar de tillfälliga mapparna. Felet visas före andra fel och försvinner
+     inte av sig självt. Låten är märkt som skadad och går inte att ändra förrän appen startas om.
+     En ny räddad kopia skriver aldrig över en tidigare, och efter en lyckad ändring finns ingen kvar.
    - Ett val i en ruta hanteras bara av rutan, också med musen.
    - En låt med flera genrer räknas efter det första värdet som inte är tomt, som i tjänsten (FR-015
      i spec 002). En hopslagen text blir aldrig en genre i valet eller förslagen.
