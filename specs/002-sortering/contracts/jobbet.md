@@ -45,6 +45,8 @@ gcloud run jobs execute sortering --region=europe-north2 --project=$GCP_PROJEKT 
 ```
 
 Tjänsten skapar mappar under Sorterat och `Manuell hantering` och `Dubbletter` om de saknas.
+Genremappen för en ny genre märks med `appProperties` `genre=skapad`, också när någon har skapat den för
+hand (FR-016a, R26 punkt 5).
 Den raderar aldrig något, flyttar aldrig något ur Sorterat, `Manuell hantering` eller
 `Dubbletter` och ändrar aldrig README (R16, R20 punkt 5).
 

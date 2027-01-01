@@ -40,7 +40,7 @@ nedan är också ordningen kontrollerna görs i.
 | `ManuellHantering("<fält> saknades")` | Genre, artist eller titel saknas. I en genremapp räknas genren aldrig som saknad | FR-003, FR-013a, US1 s4 |
 | `ManuellHantering("okänd genre: <genre>")` | Genren finns varken i listan efter reglerna eller bland de skapade, signaturen skapar den inte (FR-016a), och filen ligger inte i en genremapp. Avgörs sist i körningen (R26 punkt 7) | FR-003, FR-003e, US1 s3 |
 | `ManuellHantering("krock med <plats>")` | Platsen är upptagen i indexet | FR-003, US1 s6, R15 punkt 5 |
-| `Flytta(plats)` | Annars | FR-001, US1 s1 |
+| `Flytta(plats, nyGenre)` | Annars. `nyGenre` är genrens namn när låten skapar genren, annars utelämnat | FR-001, FR-016a, US1 s1 |
 
 Tills fas 4 byggs ger en zip-fil med MD5 alltid `Vanta`, oavsett tiderna: den ligger kvar i
 Osorterat och räknas i `vantar` (ägarens beslut 2026-12-29).

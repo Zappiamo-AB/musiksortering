@@ -22,7 +22,8 @@ och hur de signerade låtarna kommer först.
 4. **Genren ur taggen** är en ren funktion i domänen: taggen ska vara siffror, blanksteg och text. Den
    används både för att skapa en genre och för att känna igen en skapad. Genrer med en regel, som
    `2 RADIO R&B`, skrivs som i genrelistan. Utan regel blir `1 HOUSE R&B` `House/R&b`, och då behövs en
-   regel i repot eller ett nytt namn på mappen.
+   regel i repot eller ett nytt namn på mappen. Flera blanksteg i rad räknas som ett, också i `5  OTHER`.
+   Signaturen räknas ut på taggen som den står (punkt 1).
    Innan en signerad låt skapar en genre jämförs namnet med genrelistan och de skapade genrerna, utan
    skillnad mellan skiftlägen eller mellan bindestreck och mellanslag. `3 RADIO HIP HOP` hamnar därför i
    `Radio/Hip-hop`. Genrelistan går före de skapade. Då skapas ingen genre, och `nyGenre` utelämnas. En
@@ -40,6 +41,14 @@ och hur de signerade låtarna kommer först.
    avgjorda och avgörs sedan på nytt. Då finns alla genrer som körningen skapar. Ingen fil läses två gånger.
    - En låt i Osorterat läggs också åt sidan när den ligger i en mapp som inte i sin helhet är en känd
      genre, till exempel `Osorterat/House/Orkester/` när bara House finns (ägarens beslut 2027-01-01).
+   - När låtar väntar läses inga nya filer efter halva tidsbudgeten. Resten av tiden går till de väntande,
+     de signerade först. Annars kunde ett stort bestånd i vanliga undermappar läsas om i varje körning utan
+     att något flyttades (SC-004). En osignerad låt kan då gå till `Manuell hantering` innan den signerade
+     är läst (ägarens beslut 2027-01-01).
+   - En låt som vill ha samma plats som en väntande låt före den i ordningen väntar också, så att den första
+     får platsen (R15 punkt 5). Undantaget är den signerade låten som skapar genren: den avgörs före
+     osignerade med samma plats, eftersom genren inte finns utan den.
+   - En signerad låt som krockar skapar ingen genre, och mappen märks inte.
    - Tar tidsbudgeten slut ligger de kvar i Osorterat och räknas i `kvar`.
    - I en begränsad körning som har nått sitt antal går de som fortfarande är okända till
      `Manuell hantering`, och de andra ligger kvar (FR-022a).

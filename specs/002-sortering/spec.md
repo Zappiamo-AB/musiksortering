@@ -422,6 +422,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Särskrivna ord först i taggen | `3 HIP HOP` ger `Hip/Hop`. Den som vill ha en mapp skriver `3 HIP-HOP`, som ger `Hip-hop`, och verktyget tipsar om det |
   | Ordningen | Genrelistan och reglerna i repot, sedan genrerna som tjänsten har skapat, sist signaturen |
   | Flera låtar i samma körning | De signerade låtarna skapar sina genrer först, så ordningen spelar ingen roll |
+  | Fler filer än en körning hinner läsa | Läsningen slutar efter halva tidsbudgeten när låtar väntar, och sedan avgörs de. En osignerad låt kan då gå till `Manuell hantering` innan den signerade är läst |
+  | En signerad låt som krockar | Går till `Manuell hantering` och skapar ingen genre. Nästa signerade låt utan krock skapar den |
   | `5 OTHER` | `Manuell hantering`, också med signatur. I en genremapp i Osorterat avgör mappen, som för andra genretaggar |
   | En mapp som någon har skapat för hand | Ingen genre. En signerad låt gör den till en genre: mappen används och märks. `1 HOUSE` med signatur gör alltså House till en genre |
   | En genremapp i Osorterat | Skapade genrer gäller där också: `Osorterat/House/Orkester/`. En låt i en undermapp som inte är en känd genre väntar tills körningens nya genrer är skapade |
@@ -554,7 +556,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST gå till
   `Manuell hantering`, också med signatur, utom i en genremapp i Osorterat (FR-013a). Varje körning MUST skapa genrerna ur de signerade låtarna innan andra låtar
   bedöms, så att en osignerad låt i samma körning hittar genren oavsett ordningen. Det gäller också en låt
-  i en mapp i Osorterat som har den nya genrens namn. En provkörning MUST
+  i en mapp i Osorterat som har den nya genrens namn. Har Osorterat fler filer än körningen hinner läsa
+  MUST körningen ändå sortera låtar, och då gäller ordningen bara de låtar som den har läst. En signerad
+  låt som krockar med en fil på sin plats skapar ingen genre. Flera blanksteg i rad i taggen räknas som ett. En provkörning MUST
   visa genren som skulle skapas utan att skapa den (ägarens
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
