@@ -26,7 +26,7 @@ och hur de signerade låtarna kommer först.
    Innan en signerad låt skapar en genre jämförs namnet med genrelistan och de skapade genrerna, utan
    skillnad mellan skiftlägen eller mellan bindestreck och mellanslag. `3 RADIO HIP HOP` hamnar därför i
    `Radio/Hip-hop`. Genrelistan går före de skapade. Då skapas ingen genre, och `nyGenre` utelämnas. En
-   osignerad låt jämförs inte så. Verktyget känner inte till genrelistan och visar `Radio/Hip Hop`.
+   osignerad låt jämförs inte så. Verktyget känner inte till genrelistan och visar `Radio/Hip hop`.
 5. **Märkningen**: mappen får `appProperties` `genre=skapad`. En ny mapp skapas med märkningen i samma
    anrop, före flytten av låten. Finns mappen omärkt får den märkningen med `files.update`. En yttre mapp
    som bara skapas för undermappens skull märks inte. Avbryts körningen efter mappen finns en tom genre,
@@ -37,6 +37,8 @@ och hur de signerade låtarna kommer först.
    andra mappar. Inget slås ihop.
 7. **Signerade låtar först**: en låt med en okänd genre läggs åt sidan tills alla andra filer i körningen är
    avgjorda och avgörs sedan på nytt. Då finns alla genrer som körningen skapar. Ingen fil läses två gånger.
+   - En låt i Osorterat läggs också åt sidan när den ligger i en mapp som inte i sin helhet är en känd
+     genre, till exempel `Osorterat/House/Orkester/` när bara House finns (ägarens beslut 2027-01-01).
    - Tar tidsbudgeten slut ligger de kvar i Osorterat och räknas i `kvar`.
    - I en begränsad körning som har nått sitt antal går de som fortfarande är okända till
      `Manuell hantering`, och de andra ligger kvar (FR-022a).

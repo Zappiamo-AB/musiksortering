@@ -129,7 +129,7 @@ kontrollera att de hamnar i en och samma mapp.
 14. **Given** att genrelistan har Radio/Hip-hop men ingen regel för "3 RADIO HIP HOP", och filen `natt.mp3`
     i Osorterat med genren "3 RADIO HIP HOP", en giltig signatur, artisten "Ture Turbot" och titeln "Natt",
     **When** körningen är klar, **Then** ligger filen som `Sorterat/Radio/Hip-hop/Ture Turbot - Natt.mp3`,
-    och mappen `Sorterat/Radio/Hip Hop/` finns inte.
+    och mappen `Sorterat/Radio/Hip hop/` finns inte.
 
 ---
 
@@ -416,15 +416,15 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   |-------|--------|
   | Signaturen | En kontrollsumma av genretaggen, utan hemlig nyckel, i ett eget fält. Den skyddar mot misstag, inte mot någon som vill efterlikna den. Alla med verktyget får skapa genrer |
   | Vad skapar en genre? | En låt med giltig signatur, artist och titel, vars genretagg börjar med en siffra. Annars skulle `Deep House` ge `Deep/House` |
-  | Mappens namn | `1 HOUSE ORKESTER` ger `House/Orkester` och `4 LOUNGE` ger `Lounge`. Stor första bokstav i varje del, resten små. En mapp som finns behåller sitt skrivsätt |
+  | Mappens namn | `1 HOUSE ORKESTER` ger `House/Orkester` och `4 LOUNGE` ger `Lounge`. Stor första bokstav i varje mappnamn, resten små: `1 HOUSE HIP HOP` ger `House/Hip hop`. En mapp som finns behåller sitt skrivsätt |
   | Nya yttre mappar | Får skapas |
   | Särskrivna ord | En signerad `3 RADIO HIP HOP` använder genren `Radio/Hip-hop` som finns. Siffran, skiftläget och skillnaden mellan bindestreck och mellanslag räknas inte. En osignerad går till `Manuell hantering` |
   | Särskrivna ord först i taggen | `3 HIP HOP` ger `Hip/Hop`. Den som vill ha en mapp skriver `3 HIP-HOP`, som ger `Hip-hop`, och verktyget tipsar om det |
   | Ordningen | Genrelistan och reglerna i repot, sedan genrerna som tjänsten har skapat, sist signaturen |
   | Flera låtar i samma körning | De signerade låtarna skapar sina genrer först, så ordningen spelar ingen roll |
-  | `5 OTHER` | `Manuell hantering`, också med signatur |
+  | `5 OTHER` | `Manuell hantering`, också med signatur. I en genremapp i Osorterat avgör mappen, som för andra genretaggar |
   | En mapp som någon har skapat för hand | Ingen genre. En signerad låt gör den till en genre: mappen används och märks. `1 HOUSE` med signatur gör alltså House till en genre |
-  | En genremapp i Osorterat | Skapade genrer gäller där också: `Osorterat/House/Orkester/` |
+  | En genremapp i Osorterat | Skapade genrer gäller där också: `Osorterat/House/Orkester/`. En låt i en undermapp som inte är en känd genre väntar tills körningens nya genrer är skapade |
   | Mappen byter namn | Genren får det nya namnet. En osignerad låt med den gamla taggen går till `Manuell hantering`, och en signerad skapar den gamla mappen igen |
   | Mappen tas bort | Genren försvinner, tills en signerad låt skapar den igen |
   | Provkörning | Visar mappen som skulle skapas, men skapar inget |
@@ -545,15 +545,16 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-016a**: När en genretagg varken ger en genre genom genrelistan och reglerna eller är en skapad
   genre, MUST tjänsten skapa genren om filen har en giltig signatur (FR-016b), taggen börjar med en
   siffra och filen har artist och titel. Genren byggs ur taggen: siffran tas bort, det första ordet är den
-  yttre mappen och resten är undermappen, med stor första bokstav i varje del och resten små, och FR-008
+  yttre mappen och resten är undermappen, med stor första bokstav i varje mappnamn och resten små (`House/Hip hop`), och FR-008
   gäller varje del. Finns redan en genre i genrelistan eller en skapad genre med samma namn, när skiftläget
   och skillnaden mellan bindestreck och mellanslag inte räknas, MUST den användas, och ingen ny genre
   skapas. Finns mappen redan, oavsett skiftläge, MUST den användas med sitt skrivsätt. Tjänsten
   MUST märka genremappen i Drive, och bara en märkt mapp är en skapad genre. Genrens namn är mappens
   nuvarande namn. En senare fil matchar en skapad genre när dess tagg ger samma mapp enligt samma
-  princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST alltid gå till
-  `Manuell hantering`. Varje körning MUST skapa genrerna ur de signerade låtarna innan andra låtar
-  bedöms, så att en osignerad låt i samma körning hittar genren oavsett ordningen. En provkörning MUST
+  princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST gå till
+  `Manuell hantering`, också med signatur, utom i en genremapp i Osorterat (FR-013a). Varje körning MUST skapa genrerna ur de signerade låtarna innan andra låtar
+  bedöms, så att en osignerad låt i samma körning hittar genren oavsett ordningen. Det gäller också en låt
+  i en mapp i Osorterat som har den nya genrens namn. En provkörning MUST
   visa genren som skulle skapas utan att skapa den (ägarens
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
