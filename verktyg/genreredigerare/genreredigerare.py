@@ -4,11 +4,13 @@
     genre <mapp>                efter installera.fish
     make genrer MAPP=<mapp>     från klonen
 
-Bara det valda fältet ändras, och genretaggar.py kontrollerar varje ändring i en kopia innan
-originalet skrivs. Varje ändring loggas lokalt i ~/.local/state/genreredigerare/andringar.jsonl.
+Bara det valda fältet ändras, och med genren också dess signatur. genretaggar.py kontrollerar varje
+ändring i en kopia innan originalet skrivs. Varje ändring loggas lokalt i
+~/.local/state/genreredigerare/andringar.jsonl.
 
 När genren byts visas taggarna från alla låtar i Sorterat, också när mappen är en annan.
 En låt med en genre som inte finns där får förslag, gissade ur de sorterade låtarna och loggen.
+En ny genre bekräftas och signeras, så att tjänsten skapar den (FR-016b i specs/002-sortering).
 """
 
 from __future__ import annotations
@@ -41,12 +43,15 @@ from genrerutor import Genreval, Textruta
 from genretaggar import (
     ARTIST,
     GENRE,
+    SIGNATUR,
     TILLSTANDET,
     TITEL,
     Aterstallningsfel,
     Falt,
     Taggfel,
+    Varden,
     andra,
+    andra_falten,
 )
 from rich.text import Text
 from textual import work
@@ -56,9 +61,12 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+# Appen skriver med andra_falten. Skrivproven når andra, för ett enda fält, genom den här modulen.
+__all__ = ["Genreredigerare", "andra", "main"]
+
 LOGGEN = Path.home() / TILLSTANDET / "andringar.jsonl"
 ETT_AR = 365 * 24 * 3600  # sekunder: ett fel som ska synas tills användaren klickar bort det
-Andring = tuple[str, Falt, list[str]]
+Andring = tuple[str, Varden]  # låtens nyckel och de nya värdena
 Flytt = tuple[Lat, Path]
 Fel = tuple[str, Exception]
 
@@ -76,20 +84,28 @@ def logga(fil: Path, falt: str, fore: list[str], efter: list[str]) -> None:
         ut.write(json.dumps(rad, ensure_ascii=False) + "\n")
 
 
+def logga_andringen(fil: Path, fore: Varden, efter: Varden) -> None:
+    """En rad per fält. Signaturen loggas inte."""
+    for falt in efter:
+        if falt != SIGNATUR:
+            logga(fil, falt.namn, fore[falt], efter[falt])
+
+
 def soktext(lat: Lat) -> str:
     """Det som sökningen letar i, med alla genrer."""
     delarna = (lat.genretext, lat.text(GENRE), lat.titel, lat.text(ARTIST), lat.fil.name)
     return "\n".join(delarna).lower()
 
 
-def behover_skrivas(lat: Lat, falt: Falt, varden: list[str]) -> bool:
+def behover_skrivas(lat: Lat, nya: Varden) -> bool:
     """En fil som kan vara skadad skrivs inte, inte heller av ett ångra.
 
-    Samma genre skrivs om: då försvinner ett extra genrefält (gnre) i M4A, som tjänsten läser.
+    Samma genre skrivs om: då försvinner ett extra genrefält (gnre) i M4A, som tjänsten läser, och
+    en låt som redan har taggen kan signeras.
     """
     if lat.fel:
         return False
-    return falt == GENRE or lat.varden[falt] != varden
+    return GENRE in nya or any(lat.varden[falt] != varden for falt, varden in nya.items())
 
 
 @dataclass
@@ -118,10 +134,14 @@ class Genreredigerare(App):
     #hoger { width: 1fr; }
     #latar { height: 1fr; }
     #status { height: 1; padding: 0 1; }
-    Genreval, Textruta { align: center middle; }
+    Genreval, Bekraftelse, Textruta { align: center middle; }
     #textruta { width: 90; height: 9; border: thick $primary; background: $surface; padding: 1; }
     #ruta { width: 64; height: 24; border: thick $primary; background: $surface; padding: 1; }
     #val { height: 1fr; }
+    #bekraftelse { width: 78; height: auto; border: thick $primary; background: $surface; }
+    #bekraftelse { padding: 1; }
+    #bekraftelse Static { margin-bottom: 1; }
+    #bekraftelse Static:last-of-type { margin-bottom: 0; }
     """
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("space", "markera", "Markera"),
@@ -139,7 +159,7 @@ class Genreredigerare(App):
     def __init__(self, mappen: Path, sorterat: Path | None = None) -> None:
         super().__init__()
         self.mappen, self.sorterat = mappen, sorterat
-        self.gissare = Gissare([], {}, f"Läser genrerna i {SORTERAT} …")
+        self.gissare = Gissare([], {}, f"Läser genrerna i {SORTERAT} …", sorterat_ar_last=False)
         self.latar: dict[str, Lat] = {}
         self.markerade: set[str] = set()
         self.vald_genre: str | None = None
@@ -192,14 +212,16 @@ class Genreredigerare(App):
             kallan = f"Genrer från {len(latar)} låtar i {SORTERAT}"
             if olasta := sum(bool(lat.fel) for lat in latar):
                 kallan += f", {olasta} gick inte att läsa"
-        self.call_from_thread(self.sorterat_last, Gissare(latar, tidigare_byten(LOGGEN), kallan))
+        gissare = Gissare(latar, tidigare_byten(LOGGEN), kallan, self.sorterat is not None)
+        self.call_from_thread(self.sorterat_last, gissare)
 
     def sorterat_last(self, gissare: Gissare) -> None:
         self.gissare = gissare
         self.rita_sidan(self.antal())
         self.rita_latarna()
-        if isinstance(self.screen, Genreval):
-            self.screen.nya_genrer(gissare)
+        for skarmen in self.screen_stack:  # bekräftelsen kan ligga ovanpå genrevalet
+            if isinstance(skarmen, Genreval):
+                skarmen.nya_genrer(gissare)
 
     @property
     def sorterade_genrer(self) -> Counter[str]:
@@ -368,7 +390,7 @@ class Genreredigerare(App):
                 self.notify(f"Fältet {falt.namn} får inte vara tomt.", severity="warning")
                 return
             self.upptagen = True
-            self.skriv([(nyckel, falt, varden)], angra=False)
+            self.skriv([(nyckel, {falt: varden})], angra=False)
 
         rubrik = f"Ny {falt.namn} för {lat.fil.name}"
         if len(lat.varden[falt]) > 1:
@@ -384,10 +406,10 @@ class Genreredigerare(App):
         if len(valda) > 1:
             rubrik = f"Ny genre för {len(valda)} låtar"
 
-        def klart(genre: str | None) -> None:
-            if genre:
+        def klart(nya: Varden | None) -> None:
+            if nya:
                 self.upptagen = True
-                self.skriv([(nyckel, GENRE, [genre]) for nyckel in valda], angra=False)
+                self.skriv([(nyckel, nya) for nyckel in valda], angra=False)
 
         genrer = self.antal()
         del genrer[UTAN_GENRE]
@@ -469,16 +491,16 @@ class Genreredigerare(App):
         utfall = Utfall(list(andringar), angra)
         for nummer, andringen in enumerate(andringar, 1):
             self.call_from_thread(self.status, f"Skriver {nummer} av {len(andringar)} …")
-            nyckel, falt, varden = andringen
+            nyckel, nya = andringen
             lat = self.latar[nyckel]
-            if not behover_skrivas(lat, falt, varden):
+            if not behover_skrivas(lat, nya):
                 utfall.kvar.remove(andringen)
                 continue
             try:
-                fore = andra(lat.fil, falt, varden)
-                utfall.klar(andringen, (nyckel, falt, fore))
-                lat.varden[falt] = varden
-                logga(lat.fil, falt.namn, fore, varden)
+                fore = andra_falten(lat.fil, nya)
+                utfall.klar(andringen, (nyckel, fore))
+                lat.varden.update(nya)
+                logga_andringen(lat.fil, fore, nya)
             except Exception as fel:  # noqa: BLE001 - en trasig fil ska inte stoppa de andra
                 utfall.felen.append((lat.fil.name, fel))
                 if isinstance(fel, Aterstallningsfel):

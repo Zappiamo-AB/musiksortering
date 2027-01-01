@@ -27,6 +27,20 @@ skapar du båda mapparna: `Osorterat/Rock` räcker inte. `Osorterat/Dance` ger
 Dance.
 Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
 
+**Skapa en ny genre med Genreredigeraren.** Det är ett program för Mac. Har du det inte, säg till så
+hjälper vi dig. Välj låten, tryck `g` och skriv en DJ-tagg som inte finns än, till exempel
+`1 HOUSE ORKESTER`. Visas andra genrer ovanför väljer du raden `+ Skapa ny` längst ned med pilarna,
+för Enter tar annars den översta. Blev det fel ångrar du med `u`. Programmet visar vilken mapp det blir, här `House/Orkester`, och du bekräftar med
+Enter. Lägg sedan låten i Osorterat, så skapas mappen när den sorteras. Låten måste ha artist och titel.
+Efter det räcker det att andra låtar har samma DJ-tagg.
+
+- Taggen börjar med en siffra och ett mellanslag. Det första ordet blir den yttre mappen och resten
+  blir undermappen.
+- Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`.
+- En mapp som du skapar själv i Sorterat blir ingen genre. Det räcker inte heller att skriva en ny tagg
+  i Serato eller Rekordbox: då hamnar låten i Manuell hantering.
+- Byt inte DJ-taggen i ett annat program innan låten är sorterad, för då skapas inte genren.
+
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek
 när den har sorterats.
@@ -41,7 +55,7 @@ gör att låten blir saknad i allas bibliotek. Programmet flyttar aldrig något 
 en fil fel, säg till.
 
 **Manuell hantering och Dubbletter** är för filer som programmet inte kan sortera, till exempel
-när genre, artist eller titel saknas eller genren inte finns i vår genrelista, och för filer
+när genre, artist eller titel saknas eller genren inte finns, och för filer
 som redan finns i Sorterat. Där hanteras de för hand.
 
 **Cue points** som du sätter i Serato sparas i filen för MP3, AIFF, FLAC och M4A och följer

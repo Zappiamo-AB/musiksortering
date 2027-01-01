@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Läser och ändrar ett fält i en ljudfil utan att röra ljudet eller de andra taggarna.
+"""Läser och ändrar fält i en ljudfil utan att röra ljudet eller de andra taggarna.
 
-Ändringen görs först i en kopia, som kontrolleras (rätt värde, alla andra taggar lika, samma
+Ändringen görs först i en kopia, som kontrolleras (rätt värden, alla andra taggar lika, samma
 längd) innan originalet skrivs. Det skyddar bland annat cue points. Går originalet varken att
 skriva eller återställa finns en orörd kopia i ~/.local/state/genreredigerare/raddade/.
 """
@@ -13,7 +13,7 @@ import re
 import shutil
 import tempfile
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime
@@ -29,6 +29,8 @@ from mutagen.wave import WAVE
 MED_ID3 = {".mp3": MP3, ".aif": AIFF, ".aiff": AIFF, ".wav": WAVE}
 # Loggens och de räddade kopiornas mapp i hemkatalogen.
 TILLSTANDET = ".local/state/genreredigerare"
+# Början på namnet för ett eget fält i M4A. Det har byte som värden.
+EGET_I_MP4 = "----:"
 
 
 class Taggfel(Exception):
@@ -41,22 +43,40 @@ class Aterstallningsfel(Taggfel):
 
 @dataclass(frozen=True)
 class Falt:
-    """Ett fält som går att ändra, med namnet i varje taggformat."""
+    """Ett fält som går att ändra, med namnet i varje taggformat.
+
+    Ett eget fält har en beskrivning, som är dess namn i ID3.
+    """
 
     namn: str
     ram: type[TextFrame]
     mp4: str
     vorbis: str
+    beskrivning: str = ""
 
     def nyckel(self, ljud) -> str:
         if isinstance(ljud.tags, ID3):
-            return self.ram.__name__
+            delarna = (self.ram.__name__, self.beskrivning)
+            return ":".join(filter(None, delarna))
         return self.mp4 if isinstance(ljud, MP4) else self.vorbis
+
+    def id3_ramen(self, kodning: int, varden: list[str]) -> TextFrame:
+        egna = {"desc": self.beskrivning} if self.beskrivning else {}
+        return self.ram(encoding=kodning, text=varden, **egna)
 
 
 GENRE = Falt("genre", TCON, "\xa9gen", "genre")
 TITEL = Falt("titel", TIT2, "\xa9nam", "title")
 ARTIST = Falt("artist", TPE1, "\xa9ART", "artist")
+# Signaturen av en ny genre, som tjänsten läser (R26 punkt 2 i specs/002-sortering).
+SIGNATUR = Falt(
+    "signatur",
+    TXXX,
+    f"{EGET_I_MP4}se.zappiamo:MUSIKSORTERING_GENRE",
+    "MUSIKSORTERING_GENRE",
+    "MUSIKSORTERING_GENRE",
+)
+Varden = dict[Falt, list[str]]
 
 
 def _oppna_med_id3(fil: Path, klass):
@@ -76,9 +96,14 @@ def oppna(fil: Path):
     return ljud
 
 
+def _texten(varde) -> str:
+    """Byte som inte är UTF-8 bevaras, så att ett ångra skriver tillbaka samma värde."""
+    return varde.decode("utf8", "surrogateescape") if isinstance(varde, bytes) else str(varde)
+
+
 def _texterna(varden) -> list[str]:
     """Värdena i ett fält som text, oavsett taggformat."""
-    return [str(varde) for varde in getattr(varden, "text", varden)]
+    return [_texten(varde) for varde in getattr(varden, "text", varden)]
 
 
 def las_falt(ljud, falt: Falt) -> list[str]:
@@ -98,60 +123,68 @@ def ar_tomt(ram) -> bool:
     return isinstance(ram, TextFrame) and not isinstance(ram, TXXX) and not any(map(str, ram.text))
 
 
-def _ovriga_i_id3(taggar: ID3, undantaget: str) -> list[tuple[str, str]]:
+def _ovriga_i_id3(taggar: ID3, undantagna: set[str]) -> list[tuple[str, str]]:
     falten = [
         (namn, KODNINGEN.sub("", repr(ram)))
         for namn, ram in taggar.items()
-        if namn != undantaget and not ar_tomt(ram)
+        if namn not in undantagna and not ar_tomt(ram)
     ]
     langd = 3 if taggar.version < (2, 3, 0) else 4
     return falten + [(r[:langd].decode("latin-1"), repr(r)) for r in taggar.unknown_frames]
 
 
-def _ovriga_utan_id3(ljud, undantaget: str) -> list[tuple[str, str]]:
+def _ovriga_utan_id3(ljud, undantagna: set[str]) -> list[tuple[str, str]]:
     """Fälten i M4A, FLAC och Ogg. FLAC har bilderna utanför taggarna."""
-    falten = [(n, repr(v)) for n, v in dict(ljud.tags).items() if n.lower() != undantaget.lower()]
+    sma = {namn.lower() for namn in undantagna}
+    falten = [(n, repr(v)) for n, v in dict(ljud.tags).items() if n.lower() not in sma]
     return falten + [("bild", repr(bild.data)) for bild in getattr(ljud, "pictures", [])]
 
 
-def ovriga_taggar(ljud, falt: Falt) -> Counter[tuple[str, str]]:
-    """Alla fält utom `falt`, med namn och värde. Också cue points (GEOB i ID3) och bilder.
+def ovriga_taggar(ljud, falten: Collection[Falt]) -> Counter[tuple[str, str]]:
+    """Alla fält utom `falten`, med namn och värde. Också cue points (GEOB i ID3) och bilder.
 
     Textens kodning räknas inte: ID3v2.3 med UTF-8 skrivs om till UTF-16 med samma text. Tomma
     textfält räknas inte heller.
     """
     if ljud.tags is None:
         return Counter()
-    undantaget = falt.nyckel(ljud)
+    undantagna = {falt.nyckel(ljud) for falt in falten}
     if isinstance(ljud.tags, ID3):
-        return Counter(_ovriga_i_id3(ljud.tags, undantaget))
-    return Counter(_ovriga_utan_id3(ljud, undantaget))
+        return Counter(_ovriga_i_id3(ljud.tags, undantagna))
+    return Counter(_ovriga_utan_id3(ljud, undantagna))
 
 
-def _spara_id3(ljud, falt: Falt, varden: list[str]) -> None:
+def _spara_id3(ljud, nya: Varden) -> None:
     """Sparar med samma ID3-version som filen har. v2.3 har inte UTF-8, så där blir det UTF-16."""
     version, kodning = (3, 1) if ljud.tags.version < (2, 4, 0) else (4, 3)
-    ljud.tags.delall(falt.nyckel(ljud))
-    if varden:
-        ljud.tags.add(falt.ram(encoding=kodning, text=varden))
+    for falt, varden in nya.items():
+        ljud.tags.delall(falt.nyckel(ljud))
+        if varden:
+            ljud.tags.add(falt.id3_ramen(kodning, varden))
     ljud.save(v2_version=version, v23_sep=None)
 
 
-def _spara_utan_id3(ljud, falt: Falt, varden: list[str]) -> None:
-    nyckel = falt.nyckel(ljud)
+def _satt_utan_id3(taggar, nyckel: str, varden: list[str]) -> None:
+    if nyckel.startswith(EGET_I_MP4):
+        varden = [varde.encode("utf8", "surrogateescape") for varde in varden]
     if varden:
-        ljud.tags[nyckel] = varden
-    elif nyckel in ljud.tags:
-        del ljud.tags[nyckel]
+        taggar[nyckel] = varden
+    elif nyckel in taggar:
+        del taggar[nyckel]
+
+
+def _spara_utan_id3(ljud, nya: Varden) -> None:
+    for falt, varden in nya.items():
+        _satt_utan_id3(ljud.tags, falt.nyckel(ljud), varden)
     ljud.save()
 
 
-def satt_falt(fil: Path, falt: Falt, varden: list[str]) -> None:
+def satt_falten(fil: Path, nya: Varden) -> None:
     ljud = oppna(fil)
     if ljud.tags is None:
         ljud.add_tags()
     spara = _spara_id3 if isinstance(ljud.tags, ID3) else _spara_utan_id3
-    spara(ljud, falt, varden)
+    spara(ljud, nya)
 
 
 def _skriv_over(original: Path, kalla: Path) -> None:
@@ -163,11 +196,16 @@ def _skriv_over(original: Path, kalla: Path) -> None:
         os.fsync(ut.fileno())
 
 
-def _kontrollera_kopian(fore, efter, falt: Falt, varden: list[str]) -> None:
-    """Stoppar ändringen om kopian skiljer sig från originalet i något annat än fältet."""
-    if las_falt(efter, falt) != varden:
-        raise Taggfel(f"fältet {falt.namn} blev inte rätt i kopian, filen är orörd")
-    taggar_fore, taggar_efter = ovriga_taggar(fore, falt), ovriga_taggar(efter, falt)
+def _kontrollera_vardena(efter, nya: Varden) -> None:
+    for falt, varden in nya.items():
+        if las_falt(efter, falt) != varden:
+            raise Taggfel(f"fältet {falt.namn} blev inte rätt i kopian, filen är orörd")
+
+
+def _kontrollera_kopian(fore, efter, nya: Varden) -> None:
+    """Stoppar ändringen om kopian skiljer sig från originalet i något annat än fälten."""
+    _kontrollera_vardena(efter, nya)
+    taggar_fore, taggar_efter = ovriga_taggar(fore, nya), ovriga_taggar(efter, nya)
     if taggar_fore != taggar_efter:
         skillnaden = (taggar_fore - taggar_efter) + (taggar_efter - taggar_fore)
         falten = ", ".join(sorted({namn for namn, _ in skillnaden}))
@@ -238,19 +276,24 @@ def _orord_kopia(fil: Path) -> Iterator[Path]:
     _stada(katalogen)
 
 
-def andra(fil: Path, falt: Falt, varden: list[str]) -> list[str]:
-    """Ändrar fältet via en kontrollerad kopia. Ger värdena som filen hade före."""
+def andra_falten(fil: Path, nya: Varden) -> Varden:
+    """Ändrar fälten via en enda kontrollerad kopia. Ger värdena som filen hade före."""
     fore_stat = fil.stat()
     with _orord_kopia(fil) as orord, tempfile.TemporaryDirectory(prefix="genre-") as katalog:
         kopia = Path(katalog) / f"kopia{fil.suffix}"
         shutil.copyfile(orord, kopia)
         fore = oppna(orord)
-        fore_varden = las_falt(fore, falt)
-        satt_falt(kopia, falt, varden)
-        _kontrollera_kopian(fore, oppna(kopia), falt, varden)
+        fore_varden = {falt: las_falt(fore, falt) for falt in nya}
+        satt_falten(kopia, nya)
+        _kontrollera_kopian(fore, oppna(kopia), nya)
         _kontrollera_att_filen_ar_oandrad(fil, fore_stat)
         _ersatt(fil, kopia, orord)
     return fore_varden
+
+
+def andra(fil: Path, falt: Falt, varden: list[str]) -> list[str]:
+    """Ändrar ett enda fält. Ger värdena som filen hade före."""
+    return andra_falten(fil, {falt: varden})[falt]
 
 
 def _lasbart(ljud, nyckel: str):

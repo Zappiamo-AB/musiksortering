@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Rutorna som öppnas över listan: genrevalet, och texten för en titel eller artist."""
+"""Rutorna som öppnas över listan: genrevalet, bekräftelsen av en ny genre, och texten för en titel
+eller artist."""
 
 from __future__ import annotations
 
@@ -8,6 +9,8 @@ from typing import ClassVar
 
 from genregissning import Gissare
 from genrelatar import SORTERAT, Lat
+from genretaggar import GENRE, SIGNATUR, Varden
+from nya_genrer import ar_other, genren_ur_taggen, signaturen
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -17,8 +20,60 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 
-class Genreval(ModalScreen[str | None]):
-    """Välj en befintlig genretagg, eller skriv en ny."""
+class Bekraftelse(ModalScreen[bool]):
+    """Visar vad en genretagg som inte finns i Sorterat leder till, innan den skrivs (FR-016b)."""
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("enter", "bekrafta", "Bekräfta"),
+        Binding("escape", "avbryt", "Ändra"),
+    ]
+
+    def __init__(self, genretagg: str, sorterat_ar_last: bool) -> None:
+        super().__init__()
+        self.genretagg, self.sorterat_ar_last = genretagg, sorterat_ar_last
+        self.genren = genren_ur_taggen(genretagg)
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="bekraftelse"):
+            for stycket in self.styckena():
+                yield Static(Text(stycket))
+
+    def styckena(self) -> list[str]:
+        if ar_other(self.genretagg):
+            return [
+                f"{self.genretagg} skapar aldrig en genre",
+                "Låten hamnar i Manuell hantering när den sorteras.",
+                "Enter skriv taggen   Esc ändra",
+            ]
+        kan_finnas = f"{SORTERAT} är inte läst, så genren kan redan finnas."
+        osakerheten = [] if self.sorterat_ar_last else [kan_finnas]
+        if self.genren is None:
+            return [
+                f"{self.genretagg} skapar ingen ny genre",
+                "En ny genre börjar med en siffra och ett mellanslag: 1 HOUSE ORKESTER.",
+                *osakerheten,
+                "Esc ändra",
+            ]
+        return [
+            f"Ny genre: {self.genretagg}",
+            f"Mappen blir: {SORTERAT}/{self.genren}",
+            "Det första ordet blir den yttre mappen och resten undermappen.",
+            "Hör orden ihop? Skriv bindestreck: 3 HIP-HOP ger Hip-hop.",
+            "Finns genren redan med ett annat skrivsätt används den.",
+            *osakerheten,
+            "Enter skapa genren   Esc ändra",
+        ]
+
+    def action_bekrafta(self) -> None:
+        if self.genren is not None:
+            self.dismiss(True)
+
+    def action_avbryt(self) -> None:
+        self.dismiss(False)
+
+
+class Genreval(ModalScreen[Varden | None]):
+    """Välj en befintlig genretagg, eller skriv en ny, som bekräftas och signeras."""
 
     BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "avbryt", "Avbryt")]
 
@@ -72,6 +127,19 @@ class Genreval(ModalScreen[str | None]):
         lista.add_options([Option(rad) for rad in rader])
         lista.highlighted = 0 if rader else None
 
+    def valj(self, genre: str) -> None:
+        """En genre i Sorterat väljs direkt, utan signatur. En ny visas först i bekräftelsen."""
+        if genre in self.gissare.genrer:
+            self.dismiss({GENRE: [genre], SIGNATUR: []})
+            return
+
+        def klart(bekraftad: bool | None) -> None:
+            if bekraftad:
+                signatur = [] if ar_other(genre) else [signaturen(genre)]
+                self.dismiss({GENRE: [genre], SIGNATUR: signatur})
+
+        self.app.push_screen(Bekraftelse(genre, self.gissare.sorterat_ar_last), klart)
+
     # Händelserna stoppas här. Annars når de också appen, som byter filtret i listan under rutan.
 
     def on_input_changed(self, handelse: Input.Changed) -> None:
@@ -88,11 +156,11 @@ class Genreval(ModalScreen[str | None]):
         handelse.stop()
         plats = self.query_one("#val", OptionList).highlighted
         if plats is not None:
-            self.dismiss(self.val[plats])
+            self.valj(self.val[plats])
 
     def on_option_list_option_selected(self, handelse: OptionList.OptionSelected) -> None:
         handelse.stop()
-        self.dismiss(self.val[handelse.option_index])
+        self.valj(self.val[handelse.option_index])
 
     def action_avbryt(self) -> None:
         self.dismiss(None)

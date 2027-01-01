@@ -59,9 +59,24 @@ och hur de signerade låtarna kommer först.
 8. **Loggen**: revisionsraden för låten som skapar genren får fältet `nyGenre` med genrens namn, också i en
    provkörning. En provkörning räknar genren som skapad för resten av låtarna, utan att ändra Drive.
 9. **Verktyget**: en genre räknas som ny när ingen låt i Sorterat har taggen. Signaturen kan då skrivas i
-   onödan, när genren har en regel men inga låtar, och det gör inget eftersom reglerna gäller först. Börjar
-   taggen inte med en siffra säger verktyget att den inte skapar någon genre och signerar inte. Genretaggen
+   onödan, när genren har en regel men inga låtar, och det gör inget eftersom reglerna gäller först. Genretaggen
    och signaturen skrivs i samma kontrollerade kopia, så att filen aldrig har bara den ena ändringen.
+   Ägarens beslut 2027-01-01 om bekräftelsen:
+   - Rutan visar mappen som taggen ger enligt punkt 4, att en genre som redan finns med ett annat skrivsätt
+     används i stället, och tipset om bindestreck. Enter bekräftar. Esc går tillbaka till genrevalet med
+     texten kvar.
+   - Rutan visas också när låten redan har taggen men ingen låt i Sorterat har den, så att en väntande låt
+     kan signeras utan att taggen ändras.
+   - Är Sorterat inte läst, eller hittas det inte, räknas alla taggar som nya, och rutan säger att genren kan
+     redan finnas.
+   - En ny tagg som inte är siffror, blanksteg och text (punkt 4) går inte att skriva. Rutan säger hur en ny
+     genre skrivs, och bara Esc finns.
+   - `5 OTHER` skapar aldrig en genre (FR-016a). Rutan säger det, och Enter skriver taggen utan signatur.
+     Taggen känns igen som i tjänsten, utan skillnad mellan skiftlägen och med flera blanksteg som ett.
+   - Känd begränsning, som ägaren har accepterat: verktyget ser bara taggarna i Sorterat, inte om låten ligger
+     i mappen som taggen ger. Har en låt i Sorterat taggen men ligger i en annan genre, till exempel efter en
+     genremapp i Osorterat (FR-013a), räknas taggen som känd och signeras inte. Nästa låt med taggen hamnar då
+     i `Manuell hantering`. Byts taggen på den första låten räknas genren som ny igen.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 
@@ -97,7 +112,12 @@ egenskaper nämner bara filer, inte mappar
 En körning som startar inom ungefär en minut efter att en genre skapades kan alltså sakna den. Schemat går
 var tionde minut, så det gäller en körning som startar direkt efter en annan.
 
+**Kontrollerat i Serato 2027-01-01** (T228, ägaren), med en signerad kopia av en FLAC-låt: signaturen gällde
+före och efter att Serato hade sparat en ny cue point, antalet Serato-fält var detsamma (8), och alla cue
+points fanns kvar.
+
 **Inte kontrollerat**:
 
-- **Serato och Rekordbox**: att de behåller fältet och cue points. Ägaren provar med en signerad kopia av en
-  låt före provet i prod. Tappas fältet efter att låten har sorterats gör det inget, eftersom genren finns.
+- **Rekordbox**, och andra format än FLAC i Serato (ägarens beslut 2027-01-01). Tappas fältet efter att låten
+  har sorterats gör det inget, eftersom genren finns. Tappas det före sorteringen hamnar låten i
+  `Manuell hantering` och kan signeras igen.

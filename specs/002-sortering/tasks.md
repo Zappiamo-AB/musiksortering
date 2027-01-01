@@ -535,14 +535,15 @@ driftsatt. T229 görs efter mergen av F2.
 ### F2. Genreredigeraren
 
 - [ ] T225 [US2] Prov i `tests/genreredigerare/`: signaturen mot facit i T218 i alla format, bekräftelsen
-      med mappen och tipset om bindestreck, en tagg utan siffra, byte av genre, ångra och att övriga
+      med mappen och tipset om bindestreck, en tagg utan siffra, `5 OTHER`, Sorterat som inte är läst,
+      en tagg som låten redan har, byte av genre, ångra och att övriga
       taggar är oförändrade (FR-016b, R26 punkt 1, 2, 9 och 10)
 - [ ] T226 [US2] Signaturen och bekräftelsen i `verktyg/genreredigerare/` (FR-016b, R26 punkt 9)
 - [ ] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre
       skapas, bindestreck i ord som hör ihop, och att en mapp som skapas för hand inte blir en genre
       (huvudagenten)
-- [ ] T228 [US2] Ägaren kontrollerar i Serato och Rekordbox att en signerad kopia av en låt har kvar
-      signaturen och cue points. Utfallet skrivs i R26 (huvudagenten)
+- [ ] T228 [US2] Ägaren kontrollerar i Serato att en signerad kopia av en låt har kvar signaturen och
+      cue points. Rekordbox provas inte (ägarens beslut 2027-01-01). Utfallet skrivs i R26 (huvudagenten)
 - [ ] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
       (huvudagenten)
 

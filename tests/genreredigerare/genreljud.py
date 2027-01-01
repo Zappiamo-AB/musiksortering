@@ -16,7 +16,7 @@ import mutagen
 import pytest
 from mutagen.aiff import AIFF
 from mutagen.flac import FLAC, Picture
-from mutagen.id3 import APIC, GEOB, ID3, TCON, TDRC, TIT2, TPE1
+from mutagen.id3 import APIC, GEOB, ID3, TCON, TDRC, TIT2, TPE1, TXXX
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4, MP4FreeForm
 from mutagen.ogg import OggPage
@@ -35,6 +35,11 @@ ID3_KLASSERNA = {".mp3": MP3, ".aiff": AIFF, ".wav": WAVE}
 ID3_NAMNEN = {"genre": "TCON", "titel": "TIT2", "artist": "TPE1"}
 MP4_NAMNEN = {"genre": "\xa9gen", "titel": "\xa9nam", "artist": "\xa9ART"}
 VORBIS_NAMNEN = {"genre": "genre", "titel": "title", "artist": "artist"}
+
+# Signaturens fält (R26 punkt 2 i specs/002-sortering).
+SIGNATUR_I_ID3 = "TXXX:MUSIKSORTERING_GENRE"
+SIGNATUR_I_MP4 = "----:se.zappiamo:MUSIKSORTERING_GENRE"
+SIGNATUR_I_VORBIS = "musiksortering_genre"
 
 
 # --- Låtarna -------------------------------------------------------------------------------------
@@ -89,6 +94,13 @@ def skriv_flera_genrer(fil: Path, genrer: list[str]) -> Path:
     taggarna.add(TCON(encoding=1, text=genrer))
     taggarna.save(v2_version=3, v23_sep=None)
     return fil
+
+
+def satt_signaturen(fil: Path, signatur: str) -> None:
+    """Skriver signaturens fält i en MP3 med ID3v2.3, utan att ändra något annat."""
+    taggarna = ID3(fil, v2_version=3)
+    taggarna.add(TXXX(encoding=1, desc="MUSIKSORTERING_GENRE", text=[signatur]))
+    taggarna.save(v2_version=3, v23_sep=None)
 
 
 def _tagga_flac(fil: Path) -> None:
@@ -169,6 +181,27 @@ def ovriga_falt(fil: Path, falt: str) -> dict[str, str]:
     falten = {namn: repr(varde) for namn, varde in dict(ljud.tags or {}).items()}
     falten.pop(_namnen(fil)[falt], None)
     return falten | {"bilderna": repr([bild.data for bild in getattr(ljud, "pictures", [])])}
+
+
+def _signaturens_namn(fil: Path) -> str:
+    if fil.suffix in ID3_KLASSERNA:
+        return SIGNATUR_I_ID3
+    return SIGNATUR_I_MP4 if fil.suffix == ".m4a" else SIGNATUR_I_VORBIS
+
+
+def signaturen(fil: Path) -> list[str]:
+    """Värdena i signaturens fält. Tom när fältet inte finns."""
+    varden = (_oppna(fil).tags or {}).get(_signaturens_namn(fil), [])
+    if fil.suffix == ".m4a":
+        return [bytes(varde).decode() for varde in varden]
+    return [str(varde) for varde in getattr(varden, "text", varden)]
+
+
+def ovriga_utan_signaturen(fil: Path) -> dict[str, str]:
+    """Alla fält utom genren och signaturen."""
+    falten = ovriga_falt(fil, "genre")
+    falten.pop(_signaturens_namn(fil), None)
+    return falten
 
 
 def id3_versionen(fil: Path) -> tuple[int, int, int]:

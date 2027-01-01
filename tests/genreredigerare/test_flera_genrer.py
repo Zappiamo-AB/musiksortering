@@ -80,8 +80,8 @@ async def test_angra_ger_tillbaka_alla_genrer(enhet: Path) -> None:
     assert len(fore) == 3
     async with appen(enhet / "Manuell hantering", enhet / "Sorterat") as anvandaren:
         await anvandaren.sok("okand")
-        await anvandaren.byt_genre("nytt")
-        assert vardet(fil, "genre") == ["nytt"]
+        await anvandaren.ny_genre("1 NYTT")
+        assert vardet(fil, "genre") == ["1 NYTT"]
         await anvandaren.tryck("u")
     assert vardet(fil, "genre") == fore
 

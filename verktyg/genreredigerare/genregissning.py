@@ -86,8 +86,14 @@ def tidigare_byten(loggen: Path) -> dict[str, Counter[str]]:
 class Gissare:
     """Gissar genren ur de sorterade låtarna (naiv Bayes) och de tidigare bytena."""
 
-    def __init__(self, latar: list[Lat], byten: dict[str, Counter[str]], kallan: str = "") -> None:
-        self.kallan = kallan
+    def __init__(
+        self,
+        latar: list[Lat],
+        byten: dict[str, Counter[str]],
+        kallan: str = "",
+        sorterat_ar_last: bool = True,
+    ) -> None:
+        self.kallan, self.sorterat_ar_last = kallan, sorterat_ar_last
         self.facit = {lat.fil: lat for lat in latar if not lat.fel and lat.genretext != UTAN_GENRE}
         self.genrer = Counter(lat.genretext for lat in self.facit.values())
         self.byten = byten
