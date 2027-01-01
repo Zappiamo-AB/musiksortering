@@ -1,15 +1,15 @@
-# R26. Nya genrer ur signerade genretaggar (förslag, 2027-01-01)
+# R26. Nya genrer ur signerade genretaggar (2027-01-01)
 
 Del av [research för 002-sortering](../research.md). Krav FR-016a och FR-016b i
 [spec.md](../spec.md), #134.
 
-**Status**: väntar på ägarens godkännande.
+**Status**: godkänd av ägaren 2027-01-01, med jämförelsen i punkt 4.
 
 **Bakgrund**: en ny genre ska gå att skapa utan en PR. Genreredigeraren (R25 i 001-arbetssatt) signerar
 genretaggen, och tjänsten skapar mappen. Specen lämnar till planen hur signaturen ser ut, hur mappen märks
 och hur de signerade låtarna kommer först.
 
-**Beslut** (förslag):
+**Beslut**:
 
 1. **Signaturen**: `v1:` och SHA-256 i hex av texten `musiksortering-genre:` följd av genretaggen, i NFC
    utan yttre blanksteg, kodad i UTF-8. Skiftläget ingår, så varje ändring av taggen gör signaturen
@@ -23,6 +23,10 @@ och hur de signerade låtarna kommer först.
    används både för att skapa en genre och för att känna igen en skapad. Genrer med en regel, som
    `2 RADIO R&B`, skrivs som i genrelistan. Utan regel blir `1 HOUSE R&B` `House/R&b`, och då behövs en
    regel i repot eller ett nytt namn på mappen.
+   Innan en signerad låt skapar en genre jämförs namnet med genrelistan och de skapade genrerna, utan
+   skillnad mellan skiftlägen eller mellan bindestreck och mellanslag. `3 RADIO HIP HOP` hamnar därför i
+   `Radio/Hip-hop`. Genrelistan går före de skapade. Då skapas ingen genre, och `nyGenre` utelämnas. En
+   osignerad låt jämförs inte så. Verktyget känner inte till genrelistan och visar `Radio/Hip Hop`.
 5. **Märkningen**: mappen får `appProperties` `genre=skapad`. En ny mapp skapas med märkningen i samma
    anrop, före flytten av låten. Finns mappen omärkt får den märkningen med `files.update`. En yttre mapp
    som bara skapas för undermappens skull märks inte. Avbryts körningen efter mappen finns en tom genre,

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session. Ändringen för #134 (FR-016a, FR-016b och US2 s9–s13) godkänd av ägaren 2027-01-01
+**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session. Ändringen för #134 (FR-016a, FR-016b och US2 s9–s14) godkänd av ägaren 2027-01-01
 
 **Input**: User description: "DJ:s som spelar för DJ Piggvar lägger musikfiler i en osorterad mapp i Zappiamos Google Drive. Tjänsten ska flytta filerna till en sorterad mapp med hierarkin genre/artist/låt, så att DJ:s kan synka ned dem och dela cue points. Saknas eller är metadata (ID3) fel ska tjänsten hämta den från en extern källa och skriva den till filen. Tjänsten körs autonomt utan att någon startar den. Varje flytt och ändring av metadata ska gå att spåra i efterhand (audit-logg)."
 
@@ -126,6 +126,10 @@ kontrollera att de hamnar i en och samma mapp.
     filen i `Manuell hantering` med skälet "okänd genre: 1 HOUSE ORKESTER".
 13. **Given** filen i scenario 9, **When** ägaren gör en provkörning, **Then** visas platsen
     `Sorterat/House/Orkester/Ture Turbot - Natt.mp3` och att genren skulle skapas, och ingen mapp skapas.
+14. **Given** att genrelistan har Radio/Hip-hop men ingen regel för "3 RADIO HIP HOP", och filen `natt.mp3`
+    i Osorterat med genren "3 RADIO HIP HOP", en giltig signatur, artisten "Ture Turbot" och titeln "Natt",
+    **When** körningen är klar, **Then** ligger filen som `Sorterat/Radio/Hip-hop/Ture Turbot - Natt.mp3`,
+    och mappen `Sorterat/Radio/Hip Hop/` finns inte.
 
 ---
 
@@ -414,6 +418,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Vad skapar en genre? | En låt med giltig signatur, artist och titel, vars genretagg börjar med en siffra. Annars skulle `Deep House` ge `Deep/House` |
   | Mappens namn | `1 HOUSE ORKESTER` ger `House/Orkester` och `4 LOUNGE` ger `Lounge`. Stor första bokstav i varje del, resten små. En mapp som finns behåller sitt skrivsätt |
   | Nya yttre mappar | Får skapas |
+  | Särskrivna ord | En signerad `3 RADIO HIP HOP` använder genren `Radio/Hip-hop` som finns. Siffran, skiftläget och skillnaden mellan bindestreck och mellanslag räknas inte. En osignerad går till `Manuell hantering` |
+  | Särskrivna ord först i taggen | `3 HIP HOP` ger `Hip/Hop`. Den som vill ha en mapp skriver `3 HIP-HOP`, som ger `Hip-hop`, och verktyget tipsar om det |
   | Ordningen | Genrelistan och reglerna i repot, sedan genrerna som tjänsten har skapat, sist signaturen |
   | Flera låtar i samma körning | De signerade låtarna skapar sina genrer först, så ordningen spelar ingen roll |
   | `5 OTHER` | `Manuell hantering`, också med signatur |
@@ -540,7 +546,9 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   genre, MUST tjänsten skapa genren om filen har en giltig signatur (FR-016b), taggen börjar med en
   siffra och filen har artist och titel. Genren byggs ur taggen: siffran tas bort, det första ordet är den
   yttre mappen och resten är undermappen, med stor första bokstav i varje del och resten små, och FR-008
-  gäller varje del. Finns mappen redan, oavsett skiftläge, MUST den användas med sitt skrivsätt. Tjänsten
+  gäller varje del. Finns redan en genre i genrelistan eller en skapad genre med samma namn, när skiftläget
+  och skillnaden mellan bindestreck och mellanslag inte räknas, MUST den användas, och ingen ny genre
+  skapas. Finns mappen redan, oavsett skiftläge, MUST den användas med sitt skrivsätt. Tjänsten
   MUST märka genremappen i Drive, och bara en märkt mapp är en skapad genre. Genrens namn är mappens
   nuvarande namn. En senare fil matchar en skapad genre när dess tagg ger samma mapp enligt samma
   princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST alltid gå till
@@ -549,7 +557,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   visa genren som skulle skapas utan att skapa den (ägarens
   beslut 2027-01-01, #134).
 - **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
-  efter att ha visat mappen den ger och fått en bekräftelse. Signaturen är en kontrollsumma av
+  efter att ha visat mappen den ger och fått en bekräftelse. Bekräftelsen MUST tipsa om att ord som hör
+  ihop skrivs med bindestreck (`3 HIP-HOP`), eftersom det första ordet blir den yttre mappen. Signaturen är en kontrollsumma av
   genretaggen i ett eget fält i filen, utan hemlig nyckel. Den MUST sluta gälla när genretaggen ändras.
   Byter användaren genre i verktyget MUST den gamla signaturen tas bort, och ångra MUST återställa både
   genretaggen och signaturen. Övriga taggar MUST vara oförändrade (ägarens beslut 2027-01-01, #134).

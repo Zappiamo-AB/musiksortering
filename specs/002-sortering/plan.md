@@ -87,12 +87,12 @@ avsnitt 3.
 
 #134 (en ny genre utan kodändring) görs före skiva 2, som ett tillägg till skiva 1 (ägarens beslut
 2027-01-01). Skiva 4 väntar fortfarande på demon av US1 efter skiva 3. Besluten står i
-[R26](./research/R26-nya-genrer.md) (förslag, väntar på ägarens godkännande). Inga nya beroenden,
+[R26](./research/R26-nya-genrer.md) (godkänd av ägaren 2027-01-01). Inga nya beroenden,
 behörigheter eller kostnader. Den delas i två PR:er:
 
 | PR | Scenarier | Vad DJ:arna möter |
 |----|-----------|-------------------|
-| F1. Tjänsten | US2 s9–s13 | Inget nytt, eftersom ingen låt är signerad än |
+| F1. Tjänsten | US2 s9–s14 | Inget nytt, eftersom ingen låt är signerad än |
 | F2. Genreredigeraren | FR-016b | En ny genre går att skapa med verktyget. README i Drive säger det, och att en mapp som skapas för hand inte blir en genre. Ägarens väntande låt är provet i prod |
 
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en
