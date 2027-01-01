@@ -86,7 +86,14 @@ avsnitt 3.
 | 6 | US3 | s1–s5 | Filer utan genre får den från den externa källan. Börjar när R14 är beslutat. Texten till DJ:arna uppdateras innan |
 
 #134 (en ny genre utan kodändring) görs före skiva 2, som ett tillägg till skiva 1 (ägarens beslut
-2027-01-01). Skiva 4 väntar fortfarande på demon av US1 efter skiva 3.
+2027-01-01). Skiva 4 väntar fortfarande på demon av US1 efter skiva 3. Besluten står i
+[R26](./research/R26-nya-genrer.md) (förslag, väntar på ägarens godkännande). Inga nya beroenden,
+behörigheter eller kostnader. Den delas i två PR:er:
+
+| PR | Scenarier | Vad DJ:arna möter |
+|----|-----------|-------------------|
+| F1. Tjänsten | US2 s9–s13 | Inget nytt, eftersom ingen låt är signerad än |
+| F2. Genreredigeraren | FR-016b | En ny genre går att skapa med verktyget. README i Drive säger det, och att en mapp som skapas för hand inte blir en genre. Ägarens väntande låt är provet i prod |
 
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en
 provkörning innan prod körs och eftersom jobbet körs utan att någon tittar. Platsens form
@@ -111,6 +118,7 @@ Artistmapparna togs bort före starten (ägarens beslut 2026-12-31).
 | DJ ändrar cue points under en taggskrivning | R21 punkt 3–4 | Tjänsten skriver inte i Sorterat. I Osorterat kontrolleras MD5 och ändringstid precis före |
 | Fil utan taggar direkt i Sorterat | R21 punkt 2 | Tas upp i sammanställningen under *saknar taggar*, flyttas inte |
 | Regel som pekar på en genre utanför listan | R20 punkt 3 | Underkänns i `make check` och när jobbet startar |
+| En skapad genremapp byter namn, tas bort eller finns två gånger | FR-016a, R26 punkt 6 | Mappens nuvarande namn gäller. Av två gäller den som skapades först |
 | Avbrott efter uppackning | R18 punkt 2 | Posterna märks med zip-filens id och laddas inte upp igen |
 
 ## Frågor till ägaren

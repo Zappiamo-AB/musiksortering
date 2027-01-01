@@ -25,6 +25,7 @@ Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden
 | `mappFore`, `mappEfter` | sträng | Sökvägen från enhetens rot, till exempel `Osorterat` och `Sorterat/House/Electro`. En genremapp i `mappFore`, som `Osorterat/Radio/Rock`, visar att mappen avgjorde genren (FR-013a) | FR-009 |
 | `taggar` | `{ genre, artist, titel }` | Taggarna som de stod i filen. De avgjorde platsen, utom genren för en fil i en genremapp (FR-013a). Flera artistvärden skrivs med `, ` emellan. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
 | `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
+| `nyGenre` | sträng | För `flytt`, när låten skapar genren: genrens namn, till exempel `House/Orkester`. Annars utelämnad | FR-016a, R26 punkt 8 |
 | `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
 | `urZip` | `{ filId, namn }` | För `uppackad` | R18 |
 | `tagg` | `{ falt, fore, efter, kalla }` | För `tagg` (US3) | FR-011 |
