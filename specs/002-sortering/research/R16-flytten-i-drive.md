@@ -146,8 +146,10 @@ påhittade filer i testmiljöns Osorterat:
 
 `createdTime` är alltså när filen skapades på datorn, inte när den lades i Drive. En provkörning 74
 sekunder efter att den gamla filen lades dit ville flytta den direkt, med `vantar` 0. Väntetiden i
-FR-002a gäller därför inte en gammal fil som läggs till på det sättet, och kontrollen i punkt 2 är det
-som skyddar en fil som ändras. En fil som är nyss skapad men har ett gammalt ändringsdatum är inte
+FR-002a gäller därför inte en fil som skapades och ändrades på datorn för mer än 5 minuter sedan och
+läggs till på det sättet, och kontrollen i punkt 2 är det som skyddar en fil som ändras. **Ägarens
+beslut 2027-01-01**: det godtas, och DJ:arna får rådet att rätta taggarna och välja genremapp innan
+filen läggs i Osorterat. En annan väntetid, till exempel med tiden i Drives ändringslogg, valdes bort. En fil som är nyss skapad men har ett gammalt ändringsdatum är inte
 prövad.
 
 **Förhämtat id för en mapp** (T185, 2026-12-30), provat i testmiljöns delade enhet som jobbets konto:

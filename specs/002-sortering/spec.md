@@ -379,6 +379,15 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | `2 RADIO ROCK` | numret för Pop | `2 RADIO ROCK` |
   | tom eller bara blanksteg | numret för House | `House` |
   | saknas | numret för House | `House` |
+- Q: Google Drive för datorn skickar med filens egna tider från datorn (T166), så väntetiden gäller
+  oftast inte där. Ska den byggas om? → A: Nej, det godtas. DJ:arna får rådet att rätta taggarna och
+  välja genremapp innan låten läggs i Osorterat (FR-002a, ägarens beslut 2027-01-01):
+
+  | Fil som läggs i Osorterat | Väntar |
+  |---------------------------|--------|
+  | Via Google Drive för datorn, skapad och ändrad på datorn i går | Nej |
+  | Via Google Drive för datorn, skapad på datorn för 2 minuter sedan | Ungefär 3 minuter till |
+  | Via drive.google.com, oavsett ålder | 5 minuter från uppladdningen |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -393,10 +402,13 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-002**: Tjänsten MUST köras automatiskt efter ett schema, så att en ny fil är sorterad
   inom 15 minuter (R1), utom mellan 03:00 och 07:00 svensk tid, då inga körningar görs. En fil
   som läggs i Osorterat mellan 02:45 och 07:00 ligger på rätt plats senast 07:15.
-- **FR-002a**: Tjänsten MUST lämna en fil som har skapats i Drive eller ändrats de senaste 5
-  minuterna orörd till en senare körning, så att en fil under uppladdning inte flyttas. Den
-  senaste av de två tiderna gäller, eftersom en uppladdad fil kan behålla den ändringstid som den
-  hade på datorn. Värdet står i konfigurationen.
+- **FR-002a**: Tjänsten MUST lämna en fil orörd till en senare körning när den enligt Drive har
+  skapats eller ändrats de senaste 5 minuterna. Den senaste av de två tiderna gäller. Värdet står i
+  konfigurationen.
+  Google Drive för datorn skickar med filens egna tider från datorn. En fil som skapades och senast
+  ändrades där för mer än 5 minuter sedan väntar därför inte, utan kan sorteras av nästa körning
+  (ägarens beslut 2027-01-01). Den skyddas av att tjänsten hoppar över en fil som har ändrats mellan
+  genomgången och flytten (R16 punkt 2).
   Väntetiden gäller inte en fil som tjänsten har packat upp ur en zip-fil (FR-003b) i samma
   körning, eftersom den är färdig när den laddas upp. Läggs en sådan fil i Osorterat igen
   väntar den som andra filer.

@@ -61,6 +61,8 @@ godkända med planen):
 8. **Väntetiden** (FR-002a, ägarens beslut 2026-12-29) räknas från den senaste av `createdTime`
    och `modifiedTime`. En tid som ligger längre fram än väntetiden räknas inte, eftersom den
    kommer från en dator med fel klocka. Annars skulle filen vänta tills den tiden har passerat.
+   En fil från Google Drive för datorn har båda tiderna från datorn och väntar därför bara om den
+   skapades eller ändrades där nyss (R16, T166). Ägaren godtog det 2027-01-01.
 9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar
    `local.sorteringen_startad` (punkt 10), så att starten är ägarens merge.
 10. **Spärren** (ägarens beslut 2026-12-30): pausen hindrar bara schemat, inte en körning för hand.
@@ -112,7 +114,7 @@ månad och faktureringskonto, gemensam för test och prod. Över den kostar en v
 Med pausen blir 16 800 vCPU-sekunder kvar i gratisnivån, ungefär 280 körningar på en minut,
 till röktesterna och provkörningarna i testmiljön. Minnet (512 MiB) ger 111 600 GiB-sekunder,
 inom gratisnivån. Med 10 minuter
-väntar en fil 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
+väntar en fil högst 5 minuter (FR-002a) och sedan i snitt 5 minuter till nästa körning. Andelen
 som sorteras inom 15 minuter blir ungefär (10 minuter minus körtiden) delat med 10 minuter, runt
 95 % när en körning tar under 30 sekunder, alltså precis vid SC-001. 0 kr förutsätter att en
 körning i prod i snitt tar högst cirka 64 sekunder (240 000 vCPU-sekunder delat med 3 720

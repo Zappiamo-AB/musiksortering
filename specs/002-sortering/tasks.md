@@ -140,7 +140,7 @@ revisionsraderna kontrolleras (`spec.md:27-28`, `quickstart.md:30-47`).
 ovan, röktestet är grönt, prods kontroller i `quickstart.md:49-56` (steg 1–4) är gjorda och nya
 begrepp står i `docs/doman/ordlista.md`.
 
-**Tolv PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30, D4–D7 tillagda 2026-12-31), i den här ordningen, så att inget läge före T104 kan
+**Tretton PR:er** (ägarens beslut 2026-12-29, B2 och D3 tillagda och D delad i D1 och D2 2026-12-30, D4–D7 tillagda 2026-12-31, E delad i E1 och E2 2027-01-01), i den här ordningen, så att inget läge före T104 kan
 sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar (D3, ägarens beslut 2026-12-30):
 
 | PR | Uppgifter | Läget i prod efter mergen |
@@ -156,7 +156,8 @@ sortera riktiga filer i prod, utom i en begränsad körning som ägaren startar 
 | D5. Genren Radio/Pop svenskt | T204 | De svenska poplåtarna får en egen mapp bredvid Radio/Pop. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
 | D6. Flera ID3-taggar (#125) | T205, T206 | En fil med två ID3v2-taggar läses rätt. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
 | D7. Två genrefält i M4A (#127) | T207, T208 | En M4A med både `©gen` och `gnre` får genren ur `©gen`. `SORTERING` är fortfarande `begransad`, och schemat är pausat |
-| E. Starten | T098, T103, T135, T166, T104 | Schemat startar och spärren släpper med mergen, när de andra uppgifterna är klara. T104 loggas efteråt |
+| E1. Mätningarna före starten | T098, T103, T135, T166 | Oförändrat. Bara dokumentation |
+| E2. Starten | T104 | Schemat startar och spärren släpper med mergen. T104 loggas efteråt |
 
 PR B bygger de delar av T069, T075–T077, T089, T090 och T094 som provkörningen behöver, och
 konfigurationens kontroll i `make check` ur T095, som T083 prövar. Uppgifterna
