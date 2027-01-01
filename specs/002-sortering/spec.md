@@ -110,6 +110,22 @@ kontrollera att de hamnar i en och samma mapp.
    med genren "Dance" och titeln "Natt" och en med genren "Dance/Techno" och titeln "Kväll", **When**
    körningen är klar, **Then** ligger de som `Sorterat/Dance/Ture Turbot - Natt.mp3` och
    `Sorterat/Dance/Techno/Ture Turbot - Kväll.mp3`.
+9. **Given** att `House/Orkester` varken finns i genrelistan eller som genremapp, och filen `natt.mp3`
+   i Osorterat med genren "1 HOUSE ORKESTER", en giltig signatur, artisten "Ture Turbot" och titeln
+   "Natt", **When** körningen är klar, **Then** ligger filen som
+   `Sorterat/House/Orkester/Ture Turbot - Natt.mp3`, och mappen `Sorterat/House/Orkester/` är märkt
+   som en skapad genre.
+10. **Given** att tjänsten har skapat genren House/Orkester, och filen `kvall.mp3` i Osorterat med genren
+    "1 house orkester", artisten "Ture Turbot" och titeln "Kväll", utan signatur, **When** körningen är
+    klar, **Then** ligger filen som `Sorterat/House/Orkester/Ture Turbot - Kväll.mp3`.
+11. **Given** filen `dag.mp3` i Osorterat med genren "1 HOUSE ORKESTRER" och en signatur som räknades ut
+    för "1 HOUSE ORKESTER", **When** körningen är klar, **Then** ligger filen i `Manuell hantering` med
+    skälet "okänd genre: 1 HOUSE ORKESTRER", och ingen ny mapp finns i Sorterat.
+12. **Given** att någon har skapat mappen `Sorterat/House/Orkester/` för hand, och filen `dag.mp3` i
+    Osorterat med genren "1 HOUSE ORKESTER" utan signatur, **When** körningen är klar, **Then** ligger
+    filen i `Manuell hantering` med skälet "okänd genre: 1 HOUSE ORKESTER".
+13. **Given** filen i scenario 9, **When** ägaren gör en provkörning, **Then** visas platsen
+    `Sorterat/House/Orkester/Ture Turbot - Natt.mp3` och att genren skulle skapas, och ingen mapp skapas.
 
 ---
 
@@ -194,6 +210,7 @@ vad en riktig körning sedan gör.
 - En DJ ändrar cue points i sin synkade kopia samtidigt som tjänsten skriver en tagg i filen i Sorterat.
 - En DJ lägger en fil utan genre, artist eller titel direkt i Sorterat.
 - En mappningsregel pekar på en genre som inte finns i genrelistan.
+- En skapad genremapp byter namn eller tas bort, eller finns två gånger med olika skiftläge (FR-016a).
 - En körning avbryts efter att en zip-fil har packats upp men innan zip-filen har lagts i
   `Manuell hantering`.
 
@@ -388,6 +405,23 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   | Via Google Drive för datorn, skapad och ändrad på datorn i går | Nej |
   | Via Google Drive för datorn, skapad på datorn för 2 minuter sedan | Ungefär 3 minuter till |
   | Via drive.google.com, oavsett ålder | 5 minuter från uppladdningen |
+- Q: Hur skapas en ny genre utan kodändring? → A: Genreredigeraren signerar genretaggen, och tjänsten
+  skapar mappen när signaturen stämmer (FR-003e, FR-016a, FR-016b, ägarens beslut 2027-01-01, #134):
+
+  | Fråga | Beslut |
+  |-------|--------|
+  | Signaturen | En kontrollsumma av genretaggen, utan hemlig nyckel, i ett eget fält. Den skyddar mot misstag, inte mot någon som vill efterlikna den. Alla med verktyget får skapa genrer |
+  | Vad skapar en genre? | En låt med giltig signatur, artist och titel, vars genretagg börjar med en siffra. Annars skulle `Deep House` ge `Deep/House` |
+  | Mappens namn | `1 HOUSE ORKESTER` ger `House/Orkester` och `4 LOUNGE` ger `Lounge`. Stor första bokstav i varje del, resten små. En mapp som finns behåller sitt skrivsätt |
+  | Nya yttre mappar | Får skapas |
+  | Ordningen | Genrelistan och reglerna i repot, sedan genrerna som tjänsten har skapat, sist signaturen |
+  | `5 OTHER` | `Manuell hantering`, också med signatur |
+  | En mapp som någon har skapat för hand | Ingen genre. En signerad låt gör den till en genre: mappen används och märks. `1 HOUSE` med signatur gör alltså House till en genre |
+  | En genremapp i Osorterat | Skapade genrer gäller där också: `Osorterat/House/Orkester/` |
+  | Mappen byter namn | Genren får det nya namnet. En osignerad låt med den gamla taggen går till `Manuell hantering`, och en signerad skapar den gamla mappen igen |
+  | Mappen tas bort | Genren försvinner, tills en signerad låt skapar den igen |
+  | Provkörning | Visar mappen som skulle skapas, men skapar inget |
+  | I verktyget | En genre som inte finns visas som mapp och bekräftas innan låten signeras. Ett byte av genre tar bort den gamla signaturen, och ångra återställer båda |
 - Benchmarken (benchmark.md, B1–B7) gav FR-005, FR-008, FR-008a, FR-017a, FR-019, FR-019a och
   två antaganden.
 
@@ -413,12 +447,15 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   körning, eftersom den är färdig när den laddas upp. Läggs en sådan fil i Osorterat igen
   väntar den som andra filer.
 - **FR-003**: Tjänsten MUST lägga en fil i `Manuell hantering`, aldrig på en gissad plats, när
-  filen saknar genre, artist eller titel, inte går att tolka, har en genre som inte finns i
-  genrelistan (efter mappningsreglerna i US2, och utom i en genremapp, FR-013a) eller krockar med en befintlig fil på sin plats i
+  filen saknar genre, artist eller titel, inte går att tolka, har en genre som varken finns i
+  genrelistan eller är en skapad genre (efter mappningsreglerna i US2, och utom i en genremapp, FR-013a,
+  eller när signaturen skapar genren, FR-016a) eller krockar med en befintlig fil på sin plats i
   Sorterat.
-- **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan.
+- **FR-003e**: Genremappen i Sorterat MUST vara en genre ur genrelistan, skriven som i listan, eller en
+  genre som tjänsten har skapat (FR-016a), skriven som mappen.
   En genretagg matchar listan oavsett skiftläge och inledande eller avslutande blanksteg.
-  Genrelistan ligger i repot som konfiguration och är den enda auktoritativa källan. En genre
+  Genrelistan ligger i repot som konfiguration och gäller före de skapade genrerna. En mapp i Sorterat
+  som tjänsten inte har märkt som en genre är ingen genre. En genre
   MAY ligga i en undermapp: "Radio/Punk" ger `Sorterat/Radio/Punk/`. Den yttre mappen MAY själv vara
   en genre: "Dance" ger `Sorterat/Dance/`, bredvid undermapparna.
 - **FR-003a**: En fil i Osorterat med samma innehåll (MD5) som en fil i Sorterat MUST flyttas
@@ -444,7 +481,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-006**: En körning MUST gå att göra om utan att något händer två gånger. En fil som redan
   är sorterad lämnas orörd.
 - **FR-007**: Tjänsten MUST bara läsa de fält i Drive och de taggar som sorteringen behöver
-  (genre, artist, titel). Kommentar, "encoded by" och omslagsbilder används inte (R10 punkt 5).
+  (genre, artist, titel och genreredigerarens signatur, FR-016b). Kommentar, "encoded by" och omslagsbilder används inte (R10 punkt 5).
 - **FR-007a**: Har en fil flera ID3v2-taggar MUST den första i filen gälla, och ett fält som saknas eller
   är tomt där MUST hämtas ur nästa (ägarens beslut 2026-12-31, #125). Har taggarna samma version får den
   senare gälla när de säger olika, eftersom biblioteket slår ihop dem (R17 punkt 2).
@@ -488,7 +525,8 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   gäller hela namnet: `Osorterat/Radio/Punk/`. Alla mappar inne i genremappen följer den. Passar flera
   genrer gäller den djupaste: `Osorterat/Dance/Techno/` ger Dance/Techno, och `Osorterat/Dance/Nytt/`
   ger Dance. Ljudfilerna ur en zip-fil i en genremapp får genremappens genre (FR-003b, #121).
-  Mappningsreglerna gäller inte mappnamn. Övriga krav gäller som för andra filer, och genretaggen
+  Mappningsreglerna gäller inte mappnamn. Genrerna som tjänsten har skapat (FR-016a) räknas här som
+  genrer i listan. En fil i en genremapp skapar aldrig en genre, inte heller med signatur. Övriga krav gäller som för andra filer, och genretaggen
   ändras inte och skrivs inte heller när den saknas (ägarens beslut 2026-12-30, #117).
 - **FR-014**: Filnamnet MUST ha hela artistfältet, också medverkande artister ("feat.", "ft."). Har
   taggen flera artistvärden MUST filnamnet få alla, med kommatecken emellan: "Ture Turbot" och
@@ -496,7 +534,22 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **FR-015**: När en fil har flera genrer MUST den första avgöra mappen.
 - **FR-016**: Genrelistan och reglerna för genrer MUST ligga som data i repot som
   ägaren kan ändra utan att ändra koden. En ändrad regel gäller nya filer och flyttar inte redan
-  sorterade filer.
+  sorterade filer. Nya genrer kan också skapas utan en ändring i repot (FR-016a).
+- **FR-016a**: När en genretagg varken ger en genre genom genrelistan och reglerna eller är en skapad
+  genre, MUST tjänsten skapa genren om filen har en giltig signatur (FR-016b), taggen börjar med en
+  siffra och filen har artist och titel. Genren byggs ur taggen: siffran tas bort, det första ordet är den
+  yttre mappen och resten är undermappen, med stor första bokstav i varje del och resten små, och FR-008
+  gäller varje del. Finns mappen redan, oavsett skiftläge, MUST den användas med sitt skrivsätt. Tjänsten
+  MUST märka genremappen i Drive, och bara en märkt mapp är en skapad genre. Genrens namn är mappens
+  nuvarande namn. En senare fil matchar en skapad genre när dess tagg ger samma mapp enligt samma
+  princip, eller är exakt genrens namn, också utan signatur. Taggen `5 OTHER` MUST alltid gå till
+  `Manuell hantering`. En provkörning MUST visa genren som skulle skapas utan att skapa den (ägarens
+  beslut 2027-01-01, #134).
+- **FR-016b**: Genreredigeraren MUST signera genretaggen när användaren väljer en genre som inte finns,
+  efter att ha visat mappen den ger och fått en bekräftelse. Signaturen är en kontrollsumma av
+  genretaggen i ett eget fält i filen, utan hemlig nyckel. Den MUST sluta gälla när genretaggen ändras.
+  Byter användaren genre i verktyget MUST den gamla signaturen tas bort, och ångra MUST återställa både
+  genretaggen och signaturen. Övriga taggar MUST vara oförändrade (ägarens beslut 2027-01-01, #134).
 
 **Taggar från extern källa (US3)**
 
@@ -549,8 +602,12 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - **Taggar**: genre, artist och titel som avgör sorteringen. Övriga taggar (cue points med
   mera) läses inte och lämnas orörda.
 - **Sorteringsplats**: platsen som taggarna och en genremapp i Osorterat ger (FR-013a), `<genre>/<artist> - <titel>`.
-- **Genrelista**: genrerna som får finnas i Sorterat, DJ:arnas egen indelning, i
+- **Genrelista**: genrerna som alltid finns, DJ:arnas egen indelning, i
   `config/sortering/genrer.json`.
+- **Skapad genre**: en genre utanför genrelistan, som tjänsten har skapat ur en signerad genretagg. Den
+  finns som en märkt mapp i Sorterat (FR-016a).
+- **Signatur**: genreredigerarens kontrollsumma av genretaggen, som visar att en ny genre är avsiktlig
+  (FR-016b).
 - **Mappningsregel**: data som säger att en variant av en genre ska ge en
   viss mapp, till exempel "Deep House → House".
 - **Körning**: en schemalagd eller manuell genomgång av Osorterat. Kan vara en provkörning.
@@ -569,7 +626,7 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
   avbruten körning (mäts i tester som avbryter en körning).
 - **SC-003**: 100 % av flyttarna och de ändrade taggarna har en rad i revisionsloggen.
 - **SC-004**: Det första beståndet på upp till 5 000 filer är sorterat inom ett dygn.
-- **SC-005**: Varje genremapp i Sorterat finns i genrelistan, och varje fil som tjänsten har lagt i
+- **SC-005**: Varje genremapp som tjänsten lägger filer i finns i genrelistan eller är en skapad genre, och varje fil som tjänsten har lagt i
   Sorterat ligger direkt i sin genremapp.
 - **SC-006**: Cue points finns kvar i Serato för 100 % av filerna där tjänsten har skrivit
   taggar (mäts i testmiljön och vid demon med DJ:s).
@@ -597,6 +654,6 @@ flyttas halvt eller dubbelt och en ny körning ger samma resultat.
 - Genrelistan och reglerna från 2026-12-31 bygger på genretaggarna i alla 721 filer, som ägaren har
   gått igenom. Ägaren kompletterar dem när en körning
   visar fler okända genrer. Att uppdatera
-  listan smidigt, till exempel via Discord, utreds i #58.
+  listan smidigt, till exempel via Discord, utreds i #58. En ny genre kan också skapas med genreredigeraren (FR-016a).
 - Taggarna för filtrering (#svenskt, #mashup, decennier med flera) ingår inte. De blir en senare spec.
 - Teknik och drift är beslutade i R1 och R13 och beskrivs inte här.
