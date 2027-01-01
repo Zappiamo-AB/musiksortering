@@ -21,7 +21,7 @@ from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
 
 KAN_FINNAS = f"{SORTERAT} är inte läst, så genren kan redan finnas."
-FLEST_TAGGAR = 3  # så många taggar visar rutan vid flytten, med sina mappar
+FLEST_TAGGAR = 3  # så många taggar nämner rutan vid flytten
 
 
 def latar_i_ord(antal: int) -> str:
@@ -121,8 +121,14 @@ class Flyttruta(ModalScreen[Flyttval | None]):
         rubriken = f"{latarna} har {len(self.genrerna)} genretaggar som inte finns i {SORTERAT} än"
         if len(self.genrerna) <= FLEST_TAGGAR:
             return [rubriken, "\n".join(map(self.taggraden, self.genrerna))]
-        omojliga = list(self.genrerna.values()).count(None)
-        return [rubriken, *([f"{omojliga} av taggarna kan inte bli en genre"] if omojliga else [])]
+        return [rubriken] if self.gar_att_skapa else [rubriken, self.omojliga()]
+
+    def omojliga(self) -> str:
+        """De första taggarna som inte kan bli en genre, och antalet resten."""
+        taggarna = [taggen for taggen, genren in self.genrerna.items() if genren is None]
+        resten = len(taggarna) - FLEST_TAGGAR
+        slutet = f" och {resten} till" if resten > 0 else ""
+        return f"Kan inte bli en genre: {', '.join(taggarna[:FLEST_TAGGAR])}{slutet}"
 
     def taggraden(self, taggen: str) -> str:
         genren = self.genrerna[taggen]
