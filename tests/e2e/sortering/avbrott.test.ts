@@ -84,6 +84,7 @@ test("us4_s4: svarar Drive inte efter omförsöken slutar jobbet med kod 1 och f
       severity: "ERROR",
       flyttade: 0,
       manuell: [],
+      dubbletter: [],
       vantar: 0,
       kvar: 0,
       utfall: "avbruten",

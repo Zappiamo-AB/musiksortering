@@ -87,6 +87,7 @@ test("us4_s5: en körning med högst 2 låtar lägger exakt 2 i Sorterat och lä
     sammanstallningspost(KORNINGEN, {
       flyttade: 2,
       manuell: [],
+      dubbletter: [],
       vantar: 0,
       kvar: 2,
       utfall: "klar",

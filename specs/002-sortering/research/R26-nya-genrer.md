@@ -43,6 +43,8 @@ och hur de signerade låtarna kommer först.
    - En låt i Osorterat läggs också åt sidan när den ligger i en mapp som inte i sin helhet är en känd
      genre, till exempel `Osorterat/House/Orkester/` när bara House finns (ägarens beslut 2027-01-01).
      En dubblett väntar aldrig, eftersom en ny genre inte ändrar beslutet (ägarens beslut 2027-01-01, #72).
+     Blir en väntande låt en dubblett först när en begränsad körning har nått sitt antal ligger den kvar
+     till nästa körning.
    - När låtar väntar läses inga nya filer efter halva tidsbudgeten. Resten av tiden går till de väntande,
      de signerade först. Annars kunde ett stort bestånd i vanliga undermappar läsas om i varje körning utan
      att något flyttades (SC-004). En osignerad låt kan då gå till `Manuell hantering` innan den signerade

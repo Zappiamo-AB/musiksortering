@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 
 import {
+  dubblettAv,
   INTE_LJUD,
   krockMed,
   okandGenre,
@@ -20,6 +21,11 @@ test.each([
     skal: krockMed(PLATSEN),
     typ: "krock",
     text: "krock med House/Ture Turbot - Natt i Linköping.mp3",
+  },
+  {
+    skal: dubblettAv("House/Ture Turbot - Natt i Linköping.mp3"),
+    typ: "dubblett",
+    text: "dubblett av House/Ture Turbot - Natt i Linköping.mp3",
   },
   { skal: OTOLKBAR, typ: "otolkbar", text: "går inte att tolka" },
 ])("skälet $typ har texten '$text'", ({ skal, typ, text }) => {

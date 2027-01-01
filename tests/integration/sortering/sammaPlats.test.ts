@@ -150,16 +150,19 @@ test.each(KORNINGARNA)(
 // Undantaget gäller bara låten som skapar genren. När den finns gäller ordningen igen.
 test.each(
   KORNINGARNA.flatMap((en) => [
-    { ...en, sort: "signerad", lagg: signerad },
-    { ...en, sort: "osignerad", lagg: mp3 },
+    { ...en, sort: "signerad", egen: { ...ORKESTER, signatur: signaturen(ORKESTER.genre) } },
+    { ...en, sort: "osignerad", egen: ORKESTER },
   ]),
 )(
   "en $sort låt efter den som skapade genren tar inte en äldre låts plats i en $korningen",
-  async ({ argument, lagg }) => {
+  async ({ argument, egen }) => {
     const drive = enheten(
       mp3("aldst.mp3", ORKESTER, skapadKlockan("08")),
       signerad("skapar.mp3", { ...ORKESTER, titel: "Dag" }, skapadKlockan("09")),
-      lagg("sist.mp3", ORKESTER, skapadKlockan("10")),
+      mp3("sist.mp3", egen, {
+        innehall: ljudfil("mp3", { egen, ljudbyte: 8_000 }),
+        ...skapadKlockan("10"),
+      }),
     );
 
     expect(await kor(drive, argument)).toEqual([
