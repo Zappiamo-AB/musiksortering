@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Bara det valda fältet ändras, och en kopia som inte håller lämnar originalet orört (T211, R25
+punkt 7)."""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import genreredigerare as verktyget
+import pytest
+from genreljud import (
+    LATARNA,
+    MED_ID3,
+    MED_SERATO,
+    id3_versionen,
+    ljudet,
+    ovriga_falt,
+    seratos_falt,
+    skriv_lat,
+    tonen,
+    vardet,
+)
+from mutagen.mp3 import MP3
+
+FALTEN = {
+    "genre": verktyget.GENRE,
+    "titel": verktyget.TITEL,
+    "artist": verktyget.ARTIST,
+}
+NYA_VARDEN = {
+    "genre": ["2 RADIO 80s & Åäö"],
+    "titel": ["Åäö (Remix); & 'x'"],
+    "artist": ["Åäö (Remix); & 'x'"],
+}
+varje_lat = pytest.mark.parametrize("namn", LATARNA)
+varje_falt = pytest.mark.parametrize("falt", FALTEN)
+
+
+def _andra(fil: Path, falt: str) -> list[str]:
+    """Skriver det nya värdet och svarar med värdena som filen hade före."""
+    return verktyget.andra(fil, FALTEN[falt], NYA_VARDEN[falt])
+
+
+@varje_falt
+@varje_lat
+def test_bara_det_valda_faltet_andras(musik: Path, namn: str, falt: str) -> None:
+    fil = musik / namn
+    ovriga = ovriga_falt(fil, falt)
+    _andra(fil, falt)
+    assert vardet(fil, falt) == NYA_VARDEN[falt]
+    assert ovriga_falt(fil, falt) == ovriga
+
+
+@varje_falt
+@varje_lat
+def test_ljudet_ar_detsamma_efter_andringen(musik: Path, namn: str, falt: str) -> None:
+    fil = musik / namn
+    fore = ljudet(fil)
+    _andra(fil, falt)
+    assert ljudet(fil) == fore
+
+
+@varje_falt
+@pytest.mark.parametrize("namn", MED_SERATO)
+def test_seratos_falt_ar_detsamma_efter_andringen(musik: Path, namn: str, falt: str) -> None:
+    fil = musik / namn
+    fore = seratos_falt(fil)
+    _andra(fil, falt)
+    assert seratos_falt(fil) == fore
+
+
+@varje_falt
+@pytest.mark.parametrize("namn", MED_ID3)
+def test_id3_versionen_behalls(musik: Path, namn: str, falt: str) -> None:
+    fil = musik / namn
+    fore = id3_versionen(fil)
+    _andra(fil, falt)
+    assert id3_versionen(fil) == fore == (2, 4 if "v24" in namn else 3, 0)
+
+
+@varje_falt
+@varje_lat
+def test_vardena_fore_andringen_gar_att_skriva_tillbaka(musik: Path, namn: str, falt: str) -> None:
+    fil = musik / namn
+    fore, ovriga, ljud = vardet(fil, falt), ovriga_falt(fil, falt), ljudet(fil)
+    svaret = _andra(fil, falt)
+    assert svaret == fore
+    verktyget.andra(fil, FALTEN[falt], svaret)
+    assert vardet(fil, falt) == fore
+    assert ovriga_falt(fil, falt) == ovriga
+    assert ljudet(fil) == ljud
+
+
+@varje_lat
+def test_filen_ar_samma_fil_efter_andringen(musik: Path, namn: str) -> None:
+    """Google Drive ska se en ändring och inte en ny fil."""
+    fil = musik / namn
+    fore = fil.stat().st_ino
+    _andra(fil, "genre")
+    assert fil.stat().st_ino == fore
+
+
+# --- Taggar som andra program har skrivit --------------------------------------------------------
+
+
+def _ramen(namn: str, text: bytes) -> bytes:
+    """En ram i ID3v2.2 (namn med tre tecken) eller ID3v2.3 (fyra)."""
+    if len(namn) == 3:
+        return namn.encode() + len(text).to_bytes(3) + text
+    return namn.encode() + len(text).to_bytes(4) + b"\0\0" + text
+
+
+def _mp3_med_ramar(fil: Path, version: int, *ramar: bytes) -> Path:
+    """En MP3 med en tagg som är skriven byte för byte."""
+    innehallet = b"".join(ramar) + b"\0" * 100
+    langden = bytes([0, 0, len(innehallet) >> 7, len(innehallet) & 127])
+    fil.write_bytes(b"ID3" + bytes([version, 0, 0]) + langden + innehallet + tonen(".mp3"))
+    return fil
+
+
+def test_id3v23_med_utf8_gar_att_andra(tmp_path: Path) -> None:
+    """Otillåtet men vanligt."""
+    fil = _mp3_med_ramar(tmp_path / "utf8.mp3", 3, _ramen("TIT2", "\x03Är".encode()))
+    _andra(fil, "genre")
+    assert vardet(fil, "genre") == NYA_VARDEN["genre"]
+    assert vardet(fil, "titel") == ["Är"]
+
+
+def test_ett_tomt_textfalt_hindrar_inte_andringen(tmp_path: Path) -> None:
+    tom_kompositor = _ramen("TCOM", b"\1\xff\xfe")
+    fil = _mp3_med_ramar(tmp_path / "tom.mp3", 3, _ramen("TIT2", b"\0Slut"), tom_kompositor)
+    _andra(fil, "genre")
+    assert vardet(fil, "genre") == NYA_VARDEN["genre"]
+    assert vardet(fil, "titel") == ["Slut"]
+    assert ljudet(fil) == tonen(".mp3")
+
+
+def test_ett_okant_falt_i_id3v22_nekas_och_filen_ar_orord(tmp_path: Path) -> None:
+    okant = _ramen("XYZ", b"\0hej")
+    fil = _mp3_med_ramar(tmp_path / "okand.mp3", 2, _ramen("TT2", b"\0Slut"), okant)
+    fore = fil.read_bytes()
+    with pytest.raises(verktyget.Taggfel, match=r"\(XYZ\)"):
+        _andra(fil, "genre")
+    assert fil.read_bytes() == fore
+
+
+# --- Kontrollen av kopian ------------------------------------------------------------------------
+
+Sparandet = Callable[..., None]
+RIKTIGA_SPARANDET: Sparandet = MP3.save
+
+
+def _tappar_cue_points(ljud: MP3, *argument: Any, **namngivna: Any) -> None:
+    ljud.tags.delall("GEOB")
+    RIKTIGA_SPARANDET(ljud, *argument, **namngivna)
+
+
+def _skriver_ingenting(_ljud: MP3, *_argument: Any, **_namngivna: Any) -> None:
+    """Som om bytet inte gick fram till filen."""
+
+
+def _forlanger_ljudet(ljud: MP3, *argument: Any, **namngivna: Any) -> None:
+    RIKTIGA_SPARANDET(ljud, *argument, **namngivna)
+    with Path(ljud.filename).open("ab") as fil:
+        fil.write(tonen(".mp3"))
+
+
+@pytest.mark.parametrize(
+    "sparandet",
+    [
+        pytest.param(_tappar_cue_points, id="ett annat falt forsvinner"),
+        pytest.param(_skriver_ingenting, id="faltet far inte vardet"),
+        pytest.param(_forlanger_ljudet, id="ljudets langd andras"),
+    ],
+)
+def test_originalet_ar_orort_nar_kontrollen_av_kopian_fallerar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sparandet: Sparandet
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    fore = fil.read_bytes()
+    monkeypatch.setattr(MP3, "save", sparandet)
+    with pytest.raises(verktyget.Taggfel):
+        _andra(fil, "genre")
+    assert fil.read_bytes() == fore

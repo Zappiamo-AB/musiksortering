@@ -1,0 +1,167 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Listan, sökningen, markeringen, ändringarna och ångra i appen (T211, R25 punkt 7)."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import genreredigerare as verktyget
+import pytest
+from genreapp import ARTIST, FIL, GENRE, TITEL, appen, i_appen
+from genreljud import LATARNA, MED_ID3, skriv_lat, vardet
+
+
+def _genrerna(musik: Path, namnen: tuple[str, ...]) -> list[list[str]]:
+    return [vardet(musik / namn, "genre") for namn in namnen]
+
+
+@i_appen
+async def test_listan_visar_ljudfilerna_i_mappen_och_undermapparna(musik: Path) -> None:
+    (musik / "._v23.mp3").write_bytes(b"x")
+    (musik / "text.txt").write_text("inte ljud")
+    async with appen(musik) as anvandaren:
+        assert sorted(anvandaren.kolumnen(FIL)) == sorted(LATARNA)
+
+
+@i_appen
+async def test_en_trasig_fil_visas_med_felet_och_gar_inte_att_markera(tmp_path: Path) -> None:
+    skriv_lat(tmp_path / "musik/hel.mp3")
+    (tmp_path / "musik/trasig.mp3").write_bytes(b"inte ljud" * 50)
+    async with appen(tmp_path / "musik") as anvandaren:
+        await anvandaren.tryck("a")
+        hel, trasig = anvandaren.raderna()
+    assert (hel[0], hel[FIL]) == ("●", "hel.mp3")
+    assert (trasig[0], trasig[FIL]) == ("", "trasig.mp3")
+    assert trasig[GENRE].startswith("FEL: ")
+
+
+@i_appen
+async def test_en_ny_genre_skrivs_pa_alla_markerade_och_gar_att_angra(musik: Path) -> None:
+    async with appen(musik) as anvandaren:
+        await anvandaren.tryck("slash", *"ture")
+        await anvandaren.tryck("enter")
+        assert sorted(anvandaren.kolumnen(FIL)) == sorted(MED_ID3)
+        await anvandaren.tryck("a")
+        await anvandaren.byt_genre("nytt")
+        assert _genrerna(musik, MED_ID3) == [["nytt"]] * 4
+        assert vardet(musik / "f.flac", "genre") == ["Pop", "Disco"]
+        await anvandaren.tryck("u")
+        assert _genrerna(musik, MED_ID3) == [["[House]"]] * 4
+
+
+@i_appen
+async def test_utan_markering_andras_bara_laten_under_markoren(musik: Path) -> None:
+    async with appen(musik) as anvandaren:
+        await anvandaren.sok("v24")
+        await anvandaren.byt_genre("pop")
+        assert anvandaren.kolumnen(GENRE) == ["Pop"]
+    assert vardet(musik / "under/v24.mp3", "genre") == ["Pop"]
+    assert vardet(musik / "v23.mp3", "genre") == ["[House]"]
+
+
+@dataclass(frozen=True)
+class Textbyte:
+    """Tangenten som öppnar rutan, fältet, dess kolumn i listan och texten som skrivs."""
+
+    tangent: str
+    falt: str
+    kolumn: int
+    texten: str
+    vardena: list[str]
+
+
+NY_TITEL = Textbyte("t", "titel", TITEL, "Ny titel", ["Ny titel"])
+NYA_ARTISTER = Textbyte(
+    "r", "artist", ARTIST, "Stig Spigg; Ture Turbot", ["Stig Spigg", "Ture Turbot"]
+)
+
+
+@pytest.mark.parametrize("byte", [NY_TITEL, NYA_ARTISTER], ids=["titel", "artist"])
+@i_appen
+async def test_titel_och_artist_andras_pa_en_lat_och_gar_att_angra(
+    musik: Path, byte: Textbyte
+) -> None:
+    fil = musik / "v23.mp3"
+    fore = vardet(fil, byte.falt)
+    async with appen(musik) as anvandaren:
+        await anvandaren.sok("v23")
+        await anvandaren.tryck(byte.tangent)
+        await anvandaren.skriv(byte.texten)
+        assert vardet(fil, byte.falt) == byte.vardena
+        assert anvandaren.kolumnen(byte.kolumn) == [", ".join(byte.vardena)]
+        await anvandaren.tryck("u")
+        assert vardet(fil, byte.falt) == fore
+
+
+@i_appen
+async def test_en_tom_artist_skrivs_inte(musik: Path) -> None:
+    fore = (musik / "v23.mp3").read_bytes()
+    async with appen(musik) as anvandaren:
+        await anvandaren.sok("v23")
+        await anvandaren.tryck("r")
+        await anvandaren.skriv("   ")
+        assert not anvandaren.rutan_ar_oppen()
+    assert (musik / "v23.mp3").read_bytes() == fore
+
+
+@i_appen
+async def test_titeln_andras_bara_pa_en_lat_i_taget(musik: Path) -> None:
+    async with appen(musik) as anvandaren:
+        await anvandaren.tryck("a")
+        await anvandaren.tryck("t")
+        assert not anvandaren.rutan_ar_oppen()
+
+
+@i_appen
+async def test_esc_stanger_genrevalet_utan_att_skriva(musik: Path) -> None:
+    fore = (musik / "v23.mp3").read_bytes()
+    async with appen(musik) as anvandaren:
+        await anvandaren.sok("v23")
+        await anvandaren.tryck("g")
+        assert anvandaren.rutan_ar_oppen()
+        await anvandaren.tryck("escape")
+        assert not anvandaren.rutan_ar_oppen()
+    assert (musik / "v23.mp3").read_bytes() == fore
+
+
+@i_appen
+async def test_vansterlistan_valjer_latarna_med_genren(musik: Path) -> None:
+    async with appen(musik) as anvandaren:
+        anvandaren.sidan().highlighted = anvandaren.sidans_rader().index("[House]  (4)")
+        anvandaren.sidan().focus()
+        await anvandaren.tryck("enter")
+        assert anvandaren.kolumnen(GENRE) == ["[House]"] * 4
+        await anvandaren.tryck("space")
+        assert anvandaren.antal_markerade() == 1
+
+
+# --- Texten i rutan ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("namn", "falt", "vardena", "forslaget"),
+    [
+        ("01 Natt (Remix).wav", verktyget.TITEL, [], "Natt (Remix)"),
+        ("1-01 Natt.mp3", verktyget.TITEL, [""], "Natt"),
+        ("Natt.wav", verktyget.TITEL, [], "Natt"),
+        ("01 Natt.wav", verktyget.TITEL, ["99 X"], "99 X"),
+        ("01 N.mp3", verktyget.ARTIST, [], ""),
+    ],
+)
+def test_rutan_foreslar_en_titel_som_saknas_ur_filnamnet(
+    namn: str, falt: verktyget.Falt, vardena: list[str], forslaget: str
+) -> None:
+    assert verktyget.forslag(verktyget.Lat(Path(namn), {falt: vardena}), falt) == forslaget
+
+
+@pytest.mark.parametrize(
+    ("fore", "texten", "efter"),
+    [
+        pytest.param(["A"], " B; C ", ["B; C"], id="ett varde delas inte"),
+        pytest.param(["A", "B"], "A; C;", ["A", "C"], id="flera varden delas"),
+    ],
+)
+def test_texten_delas_bara_nar_faltet_redan_har_flera_varden(
+    fore: list[str], texten: str, efter: list[str]
+) -> None:
+    laten = verktyget.Lat(Path("a"), {verktyget.ARTIST: fore})
+    assert verktyget.tolka(laten, verktyget.ARTIST, texten) == efter
