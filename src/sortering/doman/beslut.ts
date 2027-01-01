@@ -6,12 +6,7 @@ import type { Genrelista, Installningar, Konfiguration } from "./konfiguration.t
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
 import { INTE_LJUD, krockMed, okandGenre, OTOLKBAR, saknas, type Skal } from "./skal.ts";
-import {
-  artistmappenFor,
-  nyckeln,
-  skapaSorteringsplats,
-  type Sorteringsplats,
-} from "./sorteringsplats.ts";
+import { nyckeln, skapaSorteringsplats, type Sorteringsplats } from "./sorteringsplats.ts";
 import type { Taggar } from "./taggar.ts";
 
 /** För `manuell` är `namn` det lediga namnet i Manuell hantering. */
@@ -85,7 +80,7 @@ const fullstandiga = (
   if (genrekalla === undefined) {
     return saknas("genre");
   }
-  if (artistmappenFor(artister) === "") {
+  if (artister.length === 0) {
     return saknas("artist");
   }
   return titel === null ? saknas("titel") : { genrekalla, artister, titel };

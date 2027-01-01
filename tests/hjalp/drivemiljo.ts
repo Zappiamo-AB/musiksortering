@@ -42,10 +42,10 @@ export const DOKUMENTET = { ...MAPPEN, id: "dokument", name: "x.mp3", mimeType: 
 export const FLYTTEN: Flytt = {
   id: "fil-natt",
   fran: "mapp-osorterat",
-  till: "mapp-ture",
+  till: "mapp-house",
   namn: "Ture Turbot - Natt i Linköping.mp3",
   andrad: TIDERNA_LASTA.andrad,
-  plats: "House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3",
+  plats: "House/Ture Turbot - Natt i Linköping.mp3",
 };
 
 /** Miljön mot det falska nätet. Utan en egen väntan är varje väntan slut direkt. */

@@ -26,7 +26,7 @@ test("en flytt ändrar mappen, namnet och märkningen men varken innehållet ell
     ...fore,
     foralder: mappId("Sorterat"),
     namn: "Ture Turbot - Natt i Linköping.mp3",
-    markning: { plats: "48078dd2196f29f0999af197048dddbc" },
+    markning: { plats: "8c340953e67f092c69fb771483a43b6d" },
   });
   expect(await drive.lasFil("fil-natt")).toEqual(flyttad);
   expect(drive.anropen).toEqual(["lasFil fil-natt", "flytta fil-natt", "lasFil fil-natt"]);

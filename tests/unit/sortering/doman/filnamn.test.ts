@@ -1,18 +1,18 @@
-// Filnamnet och ändelsen ur taggarna (T070, FR-008, FR-008a, R17 punkt 7 och 8).
+// Filnamnet och ändelsen ur taggarna (T070 och T201, FR-008, FR-008a, R17 punkt 7 och 8). Filnamnet
+// prövas genom sorteringsplatsen. Gränsen för hela sökvägen prövas i sokvagensLangd.test.ts.
 import { expect, test } from "vitest";
 
-import { andelsenUr, skapaFilnamn } from "../../../../src/sortering/doman/filnamn.ts";
+import { andelsenUr } from "../../../../src/sortering/doman/filnamn.ts";
+import { skapaSorteringsplats } from "../../../../src/sortering/doman/sorteringsplats.ts";
 
 const LATEN = { artister: ["Ture Turbot"], titel: "Natt i Linköping", andelse: "mp3" };
 
+/** Filnamnet på låtens plats, eller undefined när låten inte har någon plats. */
 const namnet = (andrade: Partial<typeof LATEN>): string | undefined =>
-  skapaFilnamn({ ...LATEN, ...andrade })?.namn;
+  skapaSorteringsplats({ namn: "House" }, { ...LATEN, ...andrade })?.filnamn.namn;
 
 test("filnamnet är artisten, titeln och ändelsen", () => {
-  expect(skapaFilnamn(LATEN)).toEqual({
-    namn: "Ture Turbot - Natt i Linköping.mp3",
-    andelse: "mp3",
-  });
+  expect(namnet({})).toBe("Ture Turbot - Natt i Linköping.mp3");
 });
 
 test("hela artistfältet står kvar i filnamnet", () => {
@@ -92,63 +92,57 @@ test("artisten och titeln i NFD ger filnamnet i NFC", () => {
   expect(namnet(laten)).toBe("Björn - Kväll.mp3".normalize("NFC"));
 });
 
+// "あ" och "が" är 3 byte i UTF-8, så namnet når 255 byte innan sökvägen når 140 tecken.
 // "Ture Turbot - " och ".mp3" är 18 byte, så 237 av de 255 är kvar till titeln.
 test.each([
-  { fall: "ett namn på exakt 255 byte kortas inte", titel: "a".repeat(237), kvar: "a".repeat(237) },
-  {
-    fall: "ett namn på 256 byte kortas med ett tecken",
-    titel: "a".repeat(238),
-    kvar: "a".repeat(237),
-  },
-  { fall: "gränsen räknas i byte, inte i tecken", titel: "ö".repeat(200), kvar: "ö".repeat(118) },
+  { fall: "ett namn på exakt 255 byte kortas inte", titel: "あ".repeat(79), kvar: "あ".repeat(79) },
+  { fall: "ett namn på 258 byte kortas", titel: "あ".repeat(80), kvar: "あ".repeat(79) },
   {
     fall: "gränsen räknas på namnet i NFC",
-    titel: "ö".repeat(200).normalize("NFD"),
-    kvar: "ö".repeat(118).normalize("NFC"),
+    titel: "が".repeat(80).normalize("NFD"),
+    kvar: "が".repeat(79).normalize("NFC"),
   },
-  { fall: "ett tecken på fyra byte delas inte", titel: "🎵".repeat(100), kvar: "🎵".repeat(59) },
+  {
+    fall: "ett tecken på tre byte delas inte",
+    titel: `a${"あ".repeat(79)}`,
+    kvar: `a${"あ".repeat(78)}`,
+  },
   {
     fall: "ett blanksteg sist i den kortade titeln tas bort",
-    titel: `${"a".repeat(236)} dag`,
-    kvar: "a".repeat(236),
+    titel: `${"あ".repeat(78)}aa dag`,
+    kvar: `${"あ".repeat(78)}aa`,
   },
   {
     fall: "en punkt sist i den kortade titeln blir _",
-    titel: `${"a".repeat(236)}.dag`,
-    kvar: `${"a".repeat(236)}_`,
+    titel: `${"あ".repeat(78)}aa.dag`,
+    kvar: `${"あ".repeat(78)}aa_`,
   },
 ])("$fall", ({ titel, kvar }) => {
   expect(namnet({ titel })).toBe(`Ture Turbot - ${kvar}.mp3`);
 });
 
 // " - " och ".mp3" är 7 byte, så en artist på 248 byte lämnar ingen plats till titeln.
+const PA_247_BYTE = `${"あ".repeat(82)}a`;
+
 test.each([
-  { fall: "namnet inte ryms ens utan titeln", artister: ["a".repeat(300)], titel: "Natt" },
-  { fall: "namnet ryms först utan titeln", artister: ["a".repeat(248)], titel: "Natt" },
-  { fall: "titelns första tecken inte ryms", artister: ["a".repeat(247)], titel: "Ö" },
-])("det blir inget filnamn när $fall", ({ artister, titel }) => {
-  expect(skapaFilnamn({ ...LATEN, artister, titel })).toBeNull();
-});
-
-// "Ture Turbot, ", 200 tecken, " - " och ".mp3" är 220 byte, så 35 är kvar till titeln.
-test("titeln kortas när artisterna är många, och alla artister står kvar", () => {
-  const artister = ["Ture Turbot", "a".repeat(200)];
-
-  expect(namnet({ artister, titel: "b".repeat(100) })).toBe(
-    `Ture Turbot, ${"a".repeat(200)} - ${"b".repeat(35)}.mp3`,
-  );
-});
-
-test("det blir inget filnamn när artisterna är så många att titeln inte ryms", () => {
-  const artister = Array.from({ length: 30 }, (_, nummer) => `Artist ${nummer.toString()}`);
-
-  expect(skapaFilnamn({ ...LATEN, artister })).toBeNull();
+  { fall: "namnet inte ryms ens utan titeln", artist: "あ".repeat(90), titel: "Natt" },
+  { fall: "namnet ryms först utan titeln", artist: `${PA_247_BYTE}a`, titel: "Natt" },
+  { fall: "titelns första tecken inte ryms", artist: PA_247_BYTE, titel: "Ö" },
+])("det blir inget filnamn när $fall, fast sökvägen är kort", ({ artist, titel }) => {
+  expect(namnet({ artister: [artist], titel })).toBeUndefined();
 });
 
 test("en titel som kortas till ett enda tecken ger ett filnamn", () => {
-  const artist = "a".repeat(247);
+  expect(namnet({ artister: [PA_247_BYTE], titel: "Natt" })).toBe(`${PA_247_BYTE} - N.mp3`);
+});
 
-  expect(namnet({ artister: [artist], titel: "Natt" })).toBe(`${artist} - N.mp3`);
+// "Ture Turbot, ", 70 tecken på 3 byte, " - " och ".mp3" är 230 byte, så 25 är kvar till titeln.
+test("titeln kortas när artisterna är många byte, och alla artister står kvar", () => {
+  const artister = ["Ture Turbot", "あ".repeat(70)];
+
+  expect(namnet({ artister, titel: "b".repeat(30) })).toBe(
+    `Ture Turbot, ${"あ".repeat(70)} - ${"b".repeat(25)}.mp3`,
+  );
 });
 
 test.each([

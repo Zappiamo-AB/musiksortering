@@ -15,6 +15,7 @@ import {
   uint32BE,
   uint32LE,
   vorbiskommentarer,
+  type Gnre,
   type Id3version,
   type Taggfalten,
 } from "./taggformat.ts";
@@ -22,13 +23,21 @@ import {
 /** Ljudformaten, med ändelsen som namn. */
 export type Ljudformat = "mp3" | "flac" | "m4a" | "aac" | "aiff" | "wav" | "ogg";
 
+/** En ID3v2-tagg med sin version. */
+export interface Id3v2taggen {
+  readonly id3version: Id3version;
+  readonly falten: Taggfalten;
+}
+
 export interface Ljudfilen {
   /** Formatets egen tagg (R17 punkt 2). Utelämnad saknar filen den helt. */
   readonly egen?: Taggfalten;
   /** Versionen av ID3v2 i MP3. Utelämnad är den 2.3. */
   readonly id3version?: Id3version;
-  /** Genren som ett nummer i atomen `gnre` i M4A: numret i ID3v1 plus ett. */
-  readonly genrenummer?: number;
+  /** ID3v2-taggarna som följer direkt efter den egna i MP3, i filens ordning (FR-007a). */
+  readonly flerId3v2?: readonly Id3v2taggen[];
+  /** Atomen `gnre` i M4A. Den skrivs bara när filen har den egna taggen. */
+  readonly gnre?: Gnre;
   /** Ungefär hur många byte omslagsbilden i ID3v2 tar i MP3. Utelämnad är den liten. */
   readonly omslagsbyte?: number;
   /** ID3v1 sist i filen. */
@@ -60,9 +69,10 @@ const uint16LE = (tal: number): Buffer => Buffer.from([tal & 0xff, tal >> 8]);
 /** MPEG 1 Layer III, 128 kbit/s, 44,1 kHz och en kanal. En ram är 417 byte. */
 const MP3_RAM = Buffer.concat([Buffer.from([0xff, 0xfb, 0x90, 0xc4]), Buffer.alloc(413)]);
 
-const mp3: Byggaren = ({ egen, id3version, omslagsbyte }, ljudbyte) =>
+const mp3: Byggaren = ({ egen, id3version, omslagsbyte, flerId3v2 = [] }, ljudbyte) =>
   Buffer.concat([
     omDenFinns(egen, (falten) => id3v2(falten, id3version, omslagsbyte)),
+    ...flerId3v2.map((tagg) => id3v2(tagg.falten, tagg.id3version)),
     upprepad(MP3_RAM, ljudbyte),
   ]);
 
@@ -278,7 +288,7 @@ const LJUDSPARET = atom(
 );
 
 /** Taggarna ligger i `moov`, efter ljudet i `mdat`. */
-const m4a: Byggaren = ({ egen, genrenummer }, ljudbyte) =>
+const m4a: Byggaren = ({ egen, gnre }, ljudbyte) =>
   Buffer.concat([
     atom("ftyp", Buffer.from("M4A \0\0\0\0M4A isom", "latin1")),
     atom("mdat", Buffer.alloc(ljudbyte)),
@@ -287,7 +297,7 @@ const m4a: Byggaren = ({ egen, genrenummer }, ljudbyte) =>
       atom("mvhd", EN_SEKUND, Buffer.alloc(80)),
       LJUDSPARET,
       omDenFinns(egen, (falten) =>
-        atom("udta", atom("meta", Buffer.alloc(4), hanteraren("mdir"), ilst(falten, genrenummer))),
+        atom("udta", atom("meta", Buffer.alloc(4), hanteraren("mdir"), ilst(falten, gnre))),
       ),
     ),
   ]);

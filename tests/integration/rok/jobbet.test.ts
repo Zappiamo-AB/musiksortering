@@ -23,7 +23,7 @@ const MISSLYCKAD = { ...OLAST, jobb: "misslyckad" };
 /** Filen ligger kvar i Osorterat efter den sista körningen, som inte har någon revisionsrad. */
 const KVAR = { ...UNDERKANT, mapp: "Osorterat", revisionsrad: false };
 const INTE_FLYTTAD =
-  'Röktestet fallerade i steget "kontrollera platsen": filen ligger inte i Sorterat/House/Ture Turbot';
+  'Röktestet fallerade i steget "kontrollera platsen": filen ligger inte i Sorterat/House/Electro';
 const KORNINGEN_LYCKADES_INTE =
   'Röktestet fallerade i steget "köra jobbet": körningen lyckades inte';
 const INTE_KLAR_I_TID = 'Röktestet fallerade i steget "köra jobbet": körningen var inte klar i tid';

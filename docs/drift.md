@@ -114,17 +114,34 @@ tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[
 
 ### Schemat i prod
 
-Schemat är pausat i kod tills T104, och startas av en PR som ändrar `local.sorteringen_startad` i
-`infra/sortering/main.tf` till `true`. Värdet styr både `paused` och spärren `SORTERING` (R15 punkt 9
-och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
+Schemat startar jobbet var 10:e minut, utom mellan 03 och 07 svensk tid (R15 punkt 1 i spec 002).
+`local.sorteringen_startad` i `infra/sortering/main.tf` är `true` från mergen av PR E2 (T104). Värdet styr
+både `paused` och spärren `SORTERING` (R15 punkt 9 och 10).
 
-- En körning för hand utan `--prov` är en riktig körning. När PR D1 är driftsatt stoppas den i prod
-  av spärren `SORTERING` fram till T104 (R15 punkt 10 i spec 002), med slutkod 1 och ett larmmejl.
-  Undantaget är en begränsad körning med `--hogst`, som ägaren startar för hand (R15 punkt 11).
-  Ändra aldrig variabeln för en körning, och kör annars alltid med `--prov` före T104.
-- Vänta minst 2 minuter efter att en körning är klar innan du startar nästa för hand, eftersom nya
-  mappar syns i Drives listning först efter ungefär en minut (R16 i spec 002).
-- Schemat går att starta och köra i konsolen, också när det är pausat i koden. Gör det inte före T104.
+**Stoppa sorteringen direkt**, med prod-projektets id i `GCP_PROJEKT`:
+
+```fish
+gcloud scheduler jobs pause sortering --location=europe-west1 --project=$GCP_PROJEKT
+```
+
+- Pausen hindrar bara nya schemalagda körningar. En körning som redan pågår går klart, högst 9 minuter.
+- Pausen gäller bara till nästa driftsättning, alltså nästa merge till `main`, eftersom OpenTofu då
+  sätter tillbaka värdet i koden. Ska sorteringen vara stoppad längre ändras
+  `local.sorteringen_startad` till `false` i en PR, tillsammans med proven som låser värdet. Då är schemat pausat
+  och `SORTERING` `begransad`.
+- Schemat startas igen med samma kommando, med `resume` i stället för `pause`.
+
+**Körningar för hand** behövs sällan, eftersom schemat tar filerna. En provkörning med `--prov` ändrar inget
+och går att starta när som helst. Utan `--prov` är det en riktig körning av Osorterat, utan gräns för
+antalet, tills tidsbudgeten på 8 minuter är slut (R15 punkt 3), och spärren stoppar den inte längre. Gör så
+här med en riktig körning:
+
+1. Pausa schemat med kommandot ovan.
+2. Vänta tills en pågående körning är klar, och 2 minuter till. Nya mappar syns i Drives listning först
+   efter ungefär en minut (R16 i spec 002). Startar du medan en annan körning pågår avstår den, med
+   utfallet `upptagen` och kod 0, så den ser lyckad ut fast inget sorterades (R15 punkt 4).
+3. Starta körningen och vänta tills den är klar.
+4. Starta schemat igen, tidigast 2 minuter efter att körningen blev klar.
 
 ## 5. Drive
 
@@ -149,7 +166,9 @@ och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
       *Musiksortering* (2026-12-28, R10 punkt 9)
 - [x] Mapparna `Osorterat` och `Sorterat` i *Musiksortering*: provkörningen i prod hade avslutats med
       ett fel om någon av dem saknades (2026-12-30, `quickstart.md` avsnitt 3 i spec 002, #71)
-- [ ] En påminnelse till DJ:arna om att läsa README. Skriv datumet i loggen (R10 punkt 9, #79)
+- [x] `Manuell hantering` och `Dubbletter` i *Musiksortering*, bekräftat av ägaren före starten
+      (2027-01-01, R16 och R20 punkt 5 i spec 002, T104)
+- [x] En påminnelse till DJ:arna om att läsa README. Den andra DJ:n fick den 2026-12-29 (R10 punkt 9, #79)
 
 ## Logg
 
@@ -209,3 +228,13 @@ och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
 | 2026-12-30 | Provet av förhämtade id för mappar i testmiljön | Claude Code, efter ägarens ja | Jobbet i test kördes en gång med ett skript i `NODE_OPTIONS` som bara gällde den körningen. Skriptet skapade den påhittade mappen `prov-T089` med en undermapp, båda två gånger med samma id, och lade den i papperskorgen. Utfallet står i R16. Jobbet avslutades med kod 0, och efteråt fanns `NODE_OPTIONS` inte i jobbets definition (T185, R16 punkt 6, #71) |
 | 2026-12-30 | Körningen driftsatt och provad i testmiljön | ägaren, Claude Code | Ägaren skapade `Manuell hantering` och `Dubbletter` i testenheten före mergen. Mergen av #110 (56dc7b3) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52746304597), grön i test och prod. Röktestet sorterade sin fil först i den tredje och sista körningen, 80 sekunder efter den första, eftersom Drives listning dröjde (T193). I prod är `SORTERING` `av` och schemat `PAUSED`, och ingen körning har startat efter mergen. I test lades sju påhittade filer i Osorterat: okänd genre, saknad artist, två som krockar, en bild, ett Google-dokument och en låt i en undermapp. Två hamnade i Sorterat, och fem i `Manuell hantering` med rätt skäl. Ändringsdatumen var oförändrade och undermappen låg kvar. De sju flyttarna tog 36 sekunder. Två körningar som startade samtidigt avstod båda, med utfallet `upptagen` och kod 0 (R15 punkt 4). En omkörning flyttade inget. Ägaren körde `make sammanstallning MILJO=test`. Provfilerna ligger i papperskorgen, och de tomma artistmapparna ligger kvar (T089, T094, T095, #71) |
 | 2026-12-30 | Röktestets väntan driftsatt, och Drives listning mätt i testmiljön | ägaren, Claude Code | Mergen av #113 (ee7873e) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52754764739), grön i test och prod, och röktestets första körning hittade filen. `SORTERING` är `av` och schemat `PAUSED` i prod. Därefter kördes jobbet i test en gång med ett skript i `NODE_OPTIONS` som bara gällde den körningen. Det skapade och flyttade fyra filer och fyra mappar i mappen `prov-T191`, som ligger i papperskorgen. Utfallet står i R16. Jobbet avslutades med kod 0, och efteråt fanns `NODE_OPTIONS` inte i jobbets definition (T191, T193, #71, #109) |
+| 2026-12-30 | Den begränsade körningen provad i testmiljön | Claude Code | Efter mergen av #114 kördes jobbet i test med `--prov --hogst=2` (13:30:46–13:30:54 UTC) och sedan med `--hogst=2` (13:30:58–13:31:16 UTC). Båda lyckades (FR-022a, #109) |
+| 2026-12-30 | Den första begränsade körningen i prod | ägaren | `--hogst=20`, 13:36:44–13:39:16 UTC. 20 låtar lades i Sorterat och 1 i `Manuell hantering`. Resten låg kvar i Osorterat. Rekordbox nekade 2 av dem för att sökvägen var för lång, vilket gav FR-008b (#109, #116) |
+| 2026-12-30 | Påminnelsen om README till DJ:arna | ägaren | Båda DJ:arna har fått den, den andra 2026-12-29. Raden sa tidigare att den andra skulle få den senare, och rättades av ägaren 2027-01-01 (R10 punkt 9, #79) |
+| 2026-12-30 | Demo med två DJ:er | ägaren | Planen för demon var #20. De kommande demona är T117, T136 och T137 i spec 002 (constitution I, #20) |
+| 2026-12-31 | Låtarna från den första begränsade körningen tillbaka i Osorterat | ägaren | Ägaren flyttade tillbaka alla för hand, så att de sorteras om i den nya strukturen utan artistmappar (T201–T203, `spec.md` i spec 002, *Clarifications*) |
+| 2026-12-31 | Den första begränsade körningen med den nya strukturen i prod | ägaren | Mergarna av #123 (808aaf0) och #124 (1005ca4) driftsattes i test och prod med grönt röktest. Provkörningen `--prov --hogst=20` (10:10:55–10:11:15 UTC) och sedan `--hogst=20` (10:13:43–10:15:45 UTC) lyckades. 20 låtar lades i Sorterat och 0 i `Manuell hantering`. Ägaren importerade dem i Rekordbox utan fel (T201–T204, FR-008b) |
+| 2026-12-31 | Hela Osorterat sorterat i prod | ägaren | Provkörningen `--prov` (10:46:33–10:48:47 UTC) gick igenom 701 låtar: 690 till Sorterat och 11 till `Manuell hantering`. Sedan 12 körningar med `--hogst=100` i följd (11:14:04–12:25:17 UTC), alla med utfallet `klar`. De sju första lade 691 låtar i Sorterat och 11 i `Manuell hantering`, och de fem sista hade inget att göra. Ägaren rättade en av de 11 och lade tillbaka den under den tredje, så den räknas två gånger: 711 av 721 låtar ligger i Sorterat. Ägaren tog bort en dubblett bland krockarna. Skälen till `Manuell hantering`: 5 krockar, 3 utan titel, 1 utan artist, 1 utan genre (två ID3-taggar, #125) och 1 med okänd genre. En full körning tog ungefär 6 minuter (T201–T204) |
+| 2026-12-31 | De rättade låtarna sorterade i prod | ägaren | Mergen av #126 (fbfe77c) driftsattes i test och prod med grönt röktest. Ägaren rättade låtar i `Manuell hantering` och lade tillbaka dem i Osorterat. Provkörningen `--prov --hogst=100` (13:41:45–13:42:01 UTC) och sedan `--hogst=100` (13:44:03–13:44:38 UTC) lyckades: 5 låtar till Sorterat och 1 krock till `Manuell hantering`. Låten med två ID3-taggar (#125) sorterades. Sammanlagt ligger 716 av 721 låtar i Sorterat. 1 dubblett är borttagen, och 4 krockar avgör ägaren för hand (T205, T206) |
+| 2027-01-01 | Tiderna från Google Drive för datorn, körtiden och antalet filer per körning mätta i testmiljön | ägaren, Claude Code, efter ägarens ja | Ägaren drog en påhittad fil från 2014 till Osorterat i testenheten, och Claude Code kopierade dit två till. Claude Code laddade upp 250 påhittade låtar med ett skript i `NODE_OPTIONS` som bara gällde den körningen och körde sedan jobbet en gång över hela tidsbudgeten (169 sorterade, 84 kvar), tre gånger med `--hogst` 1, 3 och 5 och tre gånger utan nya filer. Körningarnas tider i prod lästes, men inga loggar. Alla 253 provfiler ligger i papperskorgen, och mapparna ligger kvar. Efteråt fanns varken `NODE_OPTIONS` eller argument i jobbets definition. Utfallen står i R15 och R16 (T103, T135, T166, #71) |
+| 2027-01-01 | README i den delade enheten *Musiksortering* uppdaterad | ägaren | Med texten i `docs/information-till-djs.md` från grenen för #131: rådet att rätta taggarna och välja genremapp först, och menyvalet *Gör tillgänglig offline* (T098, T166, R10 punkt 9, #71) |

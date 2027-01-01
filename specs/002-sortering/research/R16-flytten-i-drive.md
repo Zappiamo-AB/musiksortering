@@ -37,7 +37,7 @@ i Drive och vad som händer när Drive slutar svara.
    läsa ett byteintervall, hämta ett id, skapa mapp, ladda upp en ny fil, flytta), så ett anrop som raderar
    finns inte att ta till. Ett test visar att porten saknar sådana metoder.
 4. **Märkningen**: en fil som tjänsten lägger i Sorterat får `appProperties` med nyckeln
-   `plats` och ett hashvärde av platsen (genre, artist och filnamn, 32 tecken). Egenskaperna är
+   `plats` och ett hashvärde av platsen (genre och filnamn, 32 tecken). Egenskaperna är
    privata för appen och får vara högst 124 byte för nyckel och värde, därför hashvärdet och
    inte platsen själv. Hashvärdet (MD5 av platsens text i UTF-8, med `node:crypto`) räknas ut i
    adaptern för Drive, eftersom `doman` inte får importera något utanför `src/`. Domänen ger
@@ -126,19 +126,33 @@ som sorteringen, var annan sekund, vid ett tillfälle:
 | Nya filer och nya mappar | 4 filer och 4 mappar | Efter 60–62 sekunder |
 | Flytt och nytt namn på en fil eller mapp som redan syns | 4 filer och 4 mappar | I nästa listning, högst 2 sekunder senare. Den gamla platsen visades aldrig |
 
-- En flyttad fil syns alltså direkt, men ligger den i en ny genre- eller artistmapp känns platsen
+- En flyttad fil syns alltså direkt, men ligger den i en ny genremapp känns platsen
   inte igen förrän mappen syns, ungefär en minut senare. En körning som startar innan dess kan missa
   en krock eller skapa samma mapp en gång till.
 - **Schemat** har marginal: en körning tar inga nya filer efter 8 minuter och avbryts efter 9, och nästa
   startar efter 10 (R15 punkt 2 och 3).
 - **Körningar för hand**: vänta minst 2 minuter efter att en körning är klar innan nästa startas,
   också mellan två omgångar med `--hogst`. En provkörning räknas inte, eftersom den inte ändrar något.
+  Från T104 pausas schemat före en riktig körning för hand, och startas igen tidigast 2 minuter efter att
+  den är klar (`docs/drift.md`, *Schemat i prod*).
 - `Manuell hantering` och `Dubbletter` finns i enheten innan jobbet får sortera i en miljö, eftersom två
   mappar med samma namn i roten stoppar alla körningar (R20 punkt 5).
 
-**Inte kontrollerat**: vilka tider en fil får när den läggs till med Google Drive för datorn. Det
-prövas i T166, innan schemat startar. Skulle också `createdTime` bli gammal sorteras filen utan
-väntetid, och kontrollen i punkt 2 är då det som skyddar en fil som ändras.
+**Tiderna från Google Drive för datorn** (T166, 2027-01-01 svensk tid), med version 135 på en Mac och
+påhittade filer i testmiljöns Osorterat:
+
+| Filen på datorn | `createdTime` | `modifiedTime` |
+|-----------------|---------------|----------------|
+| Skapad och ändrad 2014, dragen i Finder | 2014 | 2014 |
+| Nyss skapad och ändrad, kopierad med `cp -p` | Samma tid som på datorn | Samma tid som på datorn |
+
+`createdTime` är alltså när filen skapades på datorn, inte när den lades i Drive. En provkörning 74
+sekunder efter att den gamla filen lades dit ville flytta den direkt, med `vantar` 0. Väntetiden i
+FR-002a gäller därför inte en fil som skapades och ändrades på datorn för mer än 5 minuter sedan och
+läggs till på det sättet, och kontrollen i punkt 2 är det som skyddar en fil som ändras. **Ägarens
+beslut 2027-01-01**: det godtas, och DJ:arna får rådet att rätta taggarna och välja genremapp innan
+filen läggs i Osorterat. En annan väntetid, till exempel med tiden i Drives ändringslogg, valdes bort. En fil som är nyss skapad men har ett gammalt ändringsdatum är inte
+prövad.
 
 **Förhämtat id för en mapp** (T185, 2026-12-30), provat i testmiljöns delade enhet som jobbets konto:
 

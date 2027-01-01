@@ -1,7 +1,7 @@
 // Ingångens koppling av adaptrarna (T094, specs/002-sortering/contracts/jobbet.md, avsnittet
 // Miljövariabler på jobbet i contracts/konfiguration.md och Gemensamma fält i
-// contracts/revisionslogg.md): de riktiga adaptrarna för Drive, taggarna, konfigurationen och loggen,
-// med Drives API utan nät. Scenarierna prövas i tests/e2e/sortering/.
+// contracts/revisionslogg.md): de riktiga adaptrarna för Drive, taggarna och loggen, med Drives API
+// utan nät och testernas egen konfiguration. Scenarierna prövas i tests/e2e/sortering/.
 import { expect, test } from "vitest";
 
 import { korJobbet } from "../../../src/ingangar/jobb.ts";
@@ -12,7 +12,12 @@ import { ENHETEN, MAPPARNA, mappId } from "../../hjalp/driveIMinnet.ts";
 import { enDrivemiljo, LJUDFILEN, MAPPEN } from "../../hjalp/drivemiljo.ts";
 import { JOBBET } from "../../hjalp/falskCloudRun.ts";
 import { drivesvar, FalsktDriveApi } from "../../hjalp/falsktDriveApi.ts";
-import { korIngangen, MILJON, type Jobbkorningen } from "../../hjalp/jobbkorning.ts";
+import {
+  korIngangen,
+  KONFIGURATIONEN,
+  MILJON,
+  type Jobbkorningen,
+} from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
 import { NU } from "../../hjalp/sortering.ts";
 
@@ -26,7 +31,7 @@ const FLYTTRADEN = {
   namnFore: LJUDFILEN.name,
   namnEfter: NYTT_NAMN,
   mappFore: "Osorterat",
-  mappEfter: "Sorterat/House/Ture Turbot",
+  mappEfter: "Sorterat/House",
   taggar: TAGGARNA,
 };
 
@@ -209,6 +214,7 @@ test.each(["0", "101", "1e1", "0x10", "2.5", "20st", ""])(
       argument: [`--hogst=${antalet}`],
       miljo: MILJON,
       klocka: { nu: () => NU },
+      konfiguration: KONFIGURATIONEN,
       skriv: anteckna("skriv"),
       skapaDrive: anteckna("skapaDrive"),
       skapaFlyttandeDrive: anteckna("skapaFlyttandeDrive"),

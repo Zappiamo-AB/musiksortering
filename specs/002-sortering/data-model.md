@@ -8,11 +8,10 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 
 | Värdeobjekt | Fält | Regler |
 |-------------|------|--------|
-| `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null` | Läses ur formatets egen tagg, ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
+| `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null` | Läses ur formatets egen tagg (den första när ID3v2 finns flera gånger, med luckorna fyllda ur nästa, FR-007a, och i M4A `©gen` före `gnre`, FR-007b), ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
 | `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan. Ett `/` i namnet är en undermapp (FR-003e). Skapas bara genom matchning mot listan, av genremappen i Osorterat (FR-013a) eller av genretaggen efter mappningsreglerna (FR-003e, FR-013) |
-| `Huvudartist` | `namn: string` | Texten före ` feat. ` eller ` ft. ` i det första artistvärdet (R17 punkt 5) |
-| `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, utan artist när sökvägen annars blir längre än 140 tecken (FR-008b), ändelsen med gemener (FR-008a) |
-| `Sorteringsplats` | `genre: Genre`, `artistmapp: string`, `filnamn: Filnamn` | `<genre>/<huvudartist>/<artist> - <titel>.<ändelse>` (FR-001, FR-014), där `<artist>` är alla artistvärden med `, ` emellan. Har en nyckel för indexet: texten `<genre>/<artistmapp>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
+| `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, med titeln kortad så att sökvägen blir högst 140 tecken (FR-008b), ändelsen med gemener (FR-008a) |
+| `Sorteringsplats` | `genre: Genre`, `filnamn: Filnamn` | `<genre>/<artist> - <titel>.<ändelse>` (FR-001, FR-014), där `<artist>` är alla artistvärden med `, ` emellan. Har en nyckel för indexet: texten `<genre>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
 | `Skal` | `typ`, `text` | Skälet för `Manuell hantering` eller `Dubbletter`. Typerna och texterna står i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
 
 ## Entiteter
@@ -31,7 +30,7 @@ nedan är också ordningen kontrollerna görs i.
 
 | Beslut | När | Krav |
 |--------|-----|------|
-| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan (en tid längre fram än så räknas inte, R15 punkt 8), och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
+| `Vanta` | Den senaste av `skapad` och `andrad` är mindre än `vantetidMinuter` sedan (en tid längre fram än så räknas inte, R15 punkt 8), tiderna är de som Drive anger och kan komma från datorn (R16), och filen har inte laddats upp av samma körning (en post ur en zip-fil). Märkningen `urZip` påverkar inte väntetiden | FR-002a, US1 s7, R18 punkt 3 |
 | `ManuellHantering("inte ett ljudformat")` | Filen saknar MD5 i Drive (ett Google-dokument), oavsett namn. Kontrolleras före zip och ljudformat | FR-003c, R16 punkt 2 |
 | `ManuellHantering("zip i zip")` | Filen är en zip med märkningen `urZip`, alltså uppackad ur en annan zip | FR-003b, R18 punkt 4 |
 | `PackaUpp` | Filen är en zip utan märkningen `urZip` | FR-003b, R18 |
@@ -52,10 +51,10 @@ sorteras. Med US4 ger filerna i Sorterat ett eget beslut till sammanställningen
 ## Tillstånd för en fil
 
 ```text
-Osorterat ──Flytta──────────► Sorterat/<genre>/<artist>/   (märkt med platsen)
+Osorterat ──Flytta──────────► Sorterat/<genre>/            (märkt med platsen)
     │  └─ManuellHantering───► Manuell hantering/           (löpnummer vid samma namn)
     │  └─Dubblett───────────► Dubbletter/                  (löpnummer vid samma namn)
-    │  └─PackaUpp───────────► posterna till Osorterat, zip-filen till Manuell hantering
+    │  └─PackaUpp───────────► posterna till zip-filens mapp, zip-filen till Manuell hantering
     └─Vanta─────────────────► kvar i Osorterat till nästa körning
 ```
 

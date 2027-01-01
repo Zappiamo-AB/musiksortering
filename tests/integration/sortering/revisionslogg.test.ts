@@ -31,7 +31,7 @@ const FLYTTEN: Rad = {
   namnFore: "natt.mp3",
   namnEfter: "Ture Turbot - Natt i Linköping.mp3",
   mappFore: "Osorterat",
-  mappEfter: "Sorterat/House/Ture Turbot",
+  mappEfter: "Sorterat/House",
   taggar: { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" },
 };
 

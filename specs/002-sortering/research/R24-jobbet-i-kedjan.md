@@ -96,7 +96,7 @@ gratisnivåns 240 000 (R15).
 
     | Vad | Värde |
     |-----|-------|
-    | Artisten | Samma påhittade artist varje gång, så att test bara får en artistmapp |
+    | Artisten och genren | Samma påhittade artist varje gång. Genretaggen är `1 HOUSE ELECTRO`, som har en regel i `genrer.json`, och platsen är `Sorterat/House/Electro` (ändrat 2026-12-31) |
     | Kontrollerna | Filens plats i Sorterat, MD5, ändringsdatumet och revisionsraden med `klar` |
     | Väntan före den första körningen | 60 sekunder efter uppladdningen, inom samma 270 sekunder (T193, ägarens beslut 2026-12-30). Efter mergen av #110 såg de två första körningarna inte filen, och röktestet klarade sig först på den tredje |
     | Antal körningar | Högst 3, med 30 sekunder emellan. En ny startas bara när körningen lyckades, filen ligger kvar i Osorterat och minst 80 sekunder återstår av väntan |
@@ -116,7 +116,7 @@ gratisnivåns 240 000 (R15).
     | `google_service_account_iam_member.schemats_konto` | `infra/ci/` | prod | `roles/iam.serviceAccountUser` på `sortering-schema` för `sortering-ci` |
     | `google_logging_project_bucket_config.revision` | `infra/ci/` | prod | Bucketen `revision` i `europe-north2`, 396 dagar, inte låst |
     | `google_logging_project_sink.revision` | `infra/ci/` | prod | Sinken `revision` till bucketen, med filtret `jsonPayload.logg="revision"` |
-    | `google_cloud_scheduler_job.sortering` | `infra/sortering/` | prod | Schemat `sortering` i `europe-west1`, pausat, utan omförsök. `POST` till jobbets `:run` med `oauth_token` för `sortering-schema` |
+    | `google_cloud_scheduler_job.sortering` | `infra/sortering/` | prod | Schemat `sortering` i `europe-west1`, pausat tills T104, utan omförsök. `POST` till jobbets `:run` med `oauth_token` för `sortering-schema` |
     | `google_monitoring_alert_policy.korningen` | `infra/sortering/` | test och prod | Larmet i R19 punkt 4, till variabeln `larmkanal` |
 
     De som bara finns i en miljö har `count`. API:erna och rollerna på projektet läggs i de listor som

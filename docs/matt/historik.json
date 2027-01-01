@@ -654,5 +654,117 @@
       "par": 0,
       "dubbletter": 0
     }
+  },
+  {
+    "commit": "808aaf02b75ba2a69f72a8d6df7c58c6c3ad5f79",
+    "datum": "2026-12-30",
+    "pr": 123,
+    "matt": {
+      "tackning": 98.2,
+      "tackning_alla": 98.2,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "1005ca42208b99c404c7a717e5716cf7a7f99953",
+    "datum": "2026-12-31",
+    "pr": 124,
+    "matt": {
+      "tackning": 98.2,
+      "tackning_alla": 98.2,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "fbfe77ca74e1b3e86959fa46be791cfeb24bbe13",
+    "datum": "2026-12-31",
+    "pr": 126,
+    "matt": {
+      "tackning": 98.3,
+      "tackning_alla": 98.3,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "2f3b81130b4ba90145c980053a21dcfbe41080cf",
+    "datum": "2026-12-31",
+    "pr": 128,
+    "matt": {
+      "tackning": 98.3,
+      "tackning_alla": 98.3,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "f9a75a1d0e09d2eb6ee90b4a711bc633fac9c032",
+    "datum": "2026-12-31",
+    "pr": 130,
+    "matt": {
+      "tackning": 98.3,
+      "tackning_alla": 98.3,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "40d90daadac5c3c7cf1dfc5de95ef9ac795d4034",
+    "datum": "2027-01-01",
+    "pr": 131,
+    "matt": {
+      "tackning": 98.3,
+      "tackning_alla": 98.3,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
+  },
+  {
+    "commit": "5f318ab6300c1525d0ade1d33bffb57958b40d96",
+    "datum": "2027-01-01",
+    "pr": 132,
+    "matt": {
+      "tackning": 98.3,
+      "tackning_alla": 98.3,
+      "scenarier_med_test": 18,
+      "luckor": 13,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
   }
 ]

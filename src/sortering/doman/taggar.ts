@@ -3,7 +3,7 @@
 export interface Taggar {
   /** Värdena i filens ordning, som de står i filen. Den första avgör mappen (FR-015). */
   readonly genrer: readonly string[];
-  /** Värdena i filens ordning, som de står i filen. Den första avgör mappen (FR-014). */
+  /** Värdena i filens ordning, som de står i filen. Alla står i filnamnet (FR-014). */
   readonly artister: readonly string[];
   readonly titel: string | null;
 }
@@ -36,6 +36,20 @@ const utanUpprepningar = (vardena: readonly string[]): readonly string[] => {
 };
 
 const omDenFinns = (text: string | null): string | null => (finns(text) ? text : null);
+
+/** Den första listan som har ett värde. Den lämnas hel, så att två källors värden inte blandas. */
+export const forstaMedVarde = (listorna: readonly (readonly string[])[]): readonly string[] =>
+  listorna.find((vardena) => vardena.some(finns)) ?? [];
+
+/**
+ * Flera taggar av samma sort, i filens ordning, som en enda (FR-007a). Den första gäller, och ett
+ * fält som saknas eller är tomt där tas helt från nästa tagg som har det. Värden läggs aldrig ihop.
+ */
+export const forstaVardena = (taggarna: readonly Taggar[]): Taggar => ({
+  genrer: forstaMedVarde(taggarna.map(({ genrer }) => genrer)),
+  artister: forstaMedVarde(taggarna.map(({ artister }) => artister)),
+  titel: taggarna.map(({ titel }) => titel).find(finns) ?? null,
+});
 
 /**
  * Formatets egen tagg, eller en reserv när filen saknar den helt. Reserven fyller aldrig enstaka

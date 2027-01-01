@@ -11,7 +11,7 @@ import { enFil, KONFIGURATION, NU, taggarna } from "../../../hjalp/sortering.ts"
 const TOMT = skapaIndex({ platser: [], manuell: [], dubbletter: [] });
 
 const GENRELISTA = {
-  genrer: ["Rock", "Pop", "Småländsk Disco", "Övriga genrer/Punk"],
+  genrer: ["Rock", "Pop", "Småländsk Disco", "Radio/Punk", "Dance", "Dance/Techno"],
   regler: [
     { tagg: "Rock", genre: "Pop" },
     { tagg: "Rockabilly", genre: "Rock" },
@@ -44,11 +44,11 @@ test.each([
   { fall: "som i listan", undermappar: ["Rock"], genre: "Rock" },
   { fall: "med andra versaler", undermappar: ["rOCK"], genre: "Rock" },
   { fall: "med yttre blanksteg", undermappar: [" Rock "], genre: "Rock" },
-  { fall: "i två nivåer", undermappar: ["Övriga genrer", "Punk"], genre: "Övriga genrer/Punk" },
+  { fall: "i två nivåer", undermappar: ["Radio", "Punk"], genre: "Radio/Punk" },
   {
     fall: "i två nivåer med andra versaler och yttre blanksteg",
-    undermappar: ["övriga GENRER ", " punk"],
-    genre: "Övriga genrer/Punk",
+    undermappar: ["radio ", " punk"],
+    genre: "Radio/Punk",
   },
 ])("en genremapp $fall avgör genren före genretaggen", ({ undermappar, genre }) => {
   expect(beslutetI(undermappar)).toMatchObject(flyttasTill(genre));
@@ -70,9 +70,28 @@ test.each([
   { undermappar: ["Rock", "Nytt album"], genre: "Rock" },
   { undermappar: ["Rock", "Nytt album", "Skiva 2"], genre: "Rock" },
   { undermappar: ["Rock", "Pop"], genre: "Rock" },
-  { undermappar: ["Övriga genrer", "Punk", "Nytt album"], genre: "Övriga genrer/Punk" },
+  { undermappar: ["Radio", "Punk", "Nytt album"], genre: "Radio/Punk" },
 ])("mapparna inne i en genremapp följer den: $undermappar", ({ undermappar, genre }) => {
   expect(beslutetI(undermappar)).toMatchObject(flyttasTill(genre));
+});
+
+test.each([
+  { undermappar: ["Dance"], genre: "Dance" },
+  { undermappar: ["Dance", "Nytt"], genre: "Dance" },
+  { undermappar: ["Dance", "Techno"], genre: "Dance/Techno" },
+  { undermappar: ["Dance", "Techno", "Nytt album"], genre: "Dance/Techno" },
+  { undermappar: ["Dance", "Nytt", "Techno"], genre: "Dance" },
+])("den djupaste genremappen avgör: $undermappar ger $genre", ({ undermappar, genre }) => {
+  expect(beslutetI(undermappar)).toMatchObject(flyttasTill(genre));
+});
+
+test("den djupaste genremappen avgör oavsett ordningen i genrelistan", () => {
+  const genrelista = { genrer: ["Pop", "Dance/Techno", "Dance"], regler: [] };
+  const konfiguration = { ...KONFIGURATION, genrelista };
+
+  expect(beslutetI(["Dance", "Techno"], { konfiguration })).toMatchObject(
+    flyttasTill("Dance/Techno"),
+  );
 });
 
 test.each([
@@ -87,11 +106,11 @@ const INTE_GENREMAPPAR = [
   { fall: "direkt i Osorterat", undermappar: [] },
   { fall: "i en mapp utan genrens namn", undermappar: ["Skivor"] },
   { fall: "i en mapp med en genres namn inne i en annan mapp", undermappar: ["Skivor", "Rock"] },
-  { fall: "i Övriga genrer utan undermapp", undermappar: ["Övriga genrer"] },
-  { fall: "i en genre utan undermapp i Övriga genrer", undermappar: ["Övriga genrer", "Rock"] },
+  { fall: "i Radio utan undermapp", undermappar: ["Radio"] },
+  { fall: "i en genre utan undermapp i Radio", undermappar: ["Radio", "Rock"] },
   { fall: "i en undermapps namn direkt i Osorterat", undermappar: ["Punk"] },
   { fall: "i en mapp med en mappningsregels namn", undermappar: ["Rockabilly"] },
-  { fall: "i en mapp med / i en genres namn", undermappar: ["Övriga genrer/Punk"] },
+  { fall: "i en mapp med / i en genres namn", undermappar: ["Radio/Punk"] },
   { fall: "i en mapp vars namn börjar med en genre och /", undermappar: ["Rock/Live"] },
 ];
 
@@ -126,7 +145,7 @@ test("en fil i en genremapp vars taggar inte gick att läsa går inte att tolka"
 });
 
 test("en upptagen plats i genremappens genre ger en krock", () => {
-  const platsen = "Rock/Ture Turbot/Ture Turbot - Natt i Linköping.mp3";
+  const platsen = "Rock/Ture Turbot - Natt i Linköping.mp3";
   const index = skapaIndex({
     platser: [{ nyckel: platsen, filId: "fil-sorterad" }],
     manuell: [],

@@ -12,7 +12,7 @@ import { OTOLKBAR } from "../../../../src/sortering/doman/skal.ts";
 import { nyckeln } from "../../../../src/sortering/doman/sorteringsplats.ts";
 import { PLATSEN } from "../../../hjalp/sortering.ts";
 
-const GAMLA = "Pop/Stig Spigg/Stig Spigg - Kväll.mp3";
+const GAMLA = "Pop/Stig Spigg - Kväll.mp3";
 const FLYTTA: Beslut = { typ: "flytta", plats: PLATSEN };
 const MANUELL: Beslut = { typ: "manuell", skal: OTOLKBAR, namn: "natt (2).mp3" };
 

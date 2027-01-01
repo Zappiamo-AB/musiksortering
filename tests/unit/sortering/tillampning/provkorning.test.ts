@@ -32,7 +32,7 @@ test("en fil som skulle flyttas får en rad med platsen och taggarna som de stod
       namnFore: "natt.mp3",
       namnEfter: PLATSENS_NAMN,
       mappFore: "Osorterat",
-      mappEfter: "Sorterat/House/Ture Turbot",
+      mappEfter: "Sorterat/House",
       taggar: { genre: "house ", artist: "Ture Turbot", titel: "Natt i Linköping" },
     },
   ]);
@@ -84,7 +84,7 @@ test("flera artistvärden skrivs i raden med kommatecken emellan", async () => {
   expect(rader).toEqual([
     expect.objectContaining({
       namnEfter: "Ture Turbot, Stig Spigg - Natt i Linköping.mp3",
-      mappEfter: "Sorterat/House/Ture Turbot",
+      mappEfter: "Sorterat/House",
       taggar: {
         genre: "House",
         artist: "Ture Turbot, Stig Spigg",
@@ -140,11 +140,9 @@ test("bara filerna i Osorterat behandlas", async () => {
 
 test("en plats som är upptagen i Sorterat ger en krock", async () => {
   const drive = driveMed(
-    ljudfilen("sorterad", { namn: PLATSENS_NAMN, foralder: "artisten" }),
+    ljudfilen("sorterad", { namn: PLATSENS_NAMN, foralder: "genren" }),
     ljudfilen("natt"),
-  )
-    .laggMapp("genren", "House", SORTERAT)
-    .laggMapp("artisten", "Ture Turbot", "genren");
+  ).laggMapp("genren", "House", SORTERAT);
 
   const { rader } = await korProvkorningen({ drive });
 
@@ -152,18 +150,16 @@ test("en plats som är upptagen i Sorterat ger en krock", async () => {
     expect.objectContaining({
       handelse: "manuell",
       filId: "natt",
-      skal: { typ: "krock", text: `krock med House/Ture Turbot/${PLATSENS_NAMN}` },
+      skal: { typ: "krock", text: `krock med House/${PLATSENS_NAMN}` },
     }),
   ]);
 });
 
-test("en fil i Sorterat med mapp och namn i NFD ger en krock med samma låt i NFC", async () => {
+test("en fil i Sorterat med namnet i NFD ger en krock med samma låt i NFC", async () => {
   const drive = driveMed(
-    ljudfilen("sorterad", { namn: "Björn - Kväll.mp3".normalize("NFD"), foralder: "artisten" }),
+    ljudfilen("sorterad", { namn: "Björn - Kväll.mp3".normalize("NFD"), foralder: "genren" }),
     ljudfilen("kvall"),
-  )
-    .laggMapp("genren", "House", SORTERAT)
-    .laggMapp("artisten", "Björn".normalize("NFD"), "genren");
+  ).laggMapp("genren", "House", SORTERAT);
   const taggar = {
     kvall: taggarna({ artister: ["Björn".normalize("NFC")], titel: "Kväll".normalize("NFC") }),
   };

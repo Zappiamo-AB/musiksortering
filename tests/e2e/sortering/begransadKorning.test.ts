@@ -34,7 +34,7 @@ const EFTER_SKAPAD = ["fil-natt.mp3", "fil-dag.mp3", "fil-gryning.mp3", "fil-mor
  */
 const I_SLUMPORDNING = ["fil-morgon.mp3", "fil-dag.mp3", "fil-gryning.mp3", "fil-natt.mp3"];
 
-const platsen = (titel: string): string => `Sorterat/House/Ture Turbot/Ture Turbot - ${titel}.mp3`;
+const platsen = (titel: string): string => `Sorterat/House/Ture Turbot - ${titel}.mp3`;
 
 /** De fyra låtarna, listade i en egen ordning. Filerna i `andrade` ersätter dem med samma id. */
 const fyraFiler = (...andrade: readonly NyFil[]): DriveIMinnet =>
@@ -231,7 +231,7 @@ test("av två filer med samma taggar får den första i slumpordningen platsen, 
         {
           filId: "fil-natt.mp3",
           namn: "natt.mp3",
-          skal: { typ: "krock", text: "krock med House/Ture Turbot/Ture Turbot - Natt.mp3" },
+          skal: { typ: "krock", text: "krock med House/Ture Turbot - Natt.mp3" },
         },
       ],
       kvar: 0,

@@ -19,7 +19,7 @@ test.each([
   {
     skal: krockMed(PLATSEN),
     typ: "krock",
-    text: "krock med House/Ture Turbot/Ture Turbot - Natt i Linköping.mp3",
+    text: "krock med House/Ture Turbot - Natt i Linköping.mp3",
   },
   { skal: OTOLKBAR, typ: "otolkbar", text: "går inte att tolka" },
 ])("skälet $typ har texten '$text'", ({ skal, typ, text }) => {
