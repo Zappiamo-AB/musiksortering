@@ -22,6 +22,8 @@ SYSTEMETS_PATH = "/usr/bin:/bin"
 # Sekunder för ett kommando. Inget av dem väntar på något utanför datorn.
 GRANSEN = 20
 
+# `uv sync` fallerar när verktygets paket inte går att hämta.
+UV_UTAN_PAKET = 'if [ "$1" = sync ] && [ -f "$FALSKA/utan_paket" ]; then exit 1; fi\n'
 FALSKT_UNAME = '#!/bin/sh\ncat "$FALSKA/system"\n'
 FALSK_CURL = """#!/bin/sh
 filen=
@@ -67,6 +69,13 @@ def _skriv_program(filen: Path, innehall: str) -> None:
     filen.parent.mkdir(parents=True, exist_ok=True)
     filen.write_text(innehall, encoding="utf-8")
     filen.chmod(0o755)
+
+
+def skriv_programmen(katalogen: Path) -> None:
+    """De påhittade programmen. Proven delar på dem, eftersom macOS granskar varje nytt program."""
+    _skriv_program(katalogen / "curl", FALSK_CURL)
+    _skriv_program(katalogen / "uname", FALSKT_UNAME)
+    _skriv_program(katalogen / "uv", FALSKT_UV + UV_UTAN_PAKET)
 
 
 def _lagg_i(arkivet: tarfile.TarFile, namn: str, text: str) -> None:
@@ -124,6 +133,7 @@ class Macen:
     """Hemkatalogen, det påhittade nätet och programmen i PATH."""
 
     rot: Path
+    programmen: Path
 
     @property
     def hem(self) -> Path:
@@ -155,9 +165,9 @@ class Macen:
     def forbered(self) -> None:
         for katalog in ("hem/Desktop", "falska", "tmp"):
             (self.rot / katalog).mkdir(parents=True)
-        _skriv_program(self.rot / "program/curl", FALSK_CURL)
-        _skriv_program(self.rot / "program/uname", FALSKT_UNAME)
-        _skriv_program(self.natet.falska / "uv", FALSKT_UV)
+        self._lanka("curl", self.rot / "program")
+        self._lanka("uname", self.rot / "program")
+        self._lanka("uv", self.natet.falska)
         _skriv_program(self.natet.falska / "uv.sh", UVS_SKRIPT)
         self.byt_system("Darwin")
         self.natet.publicera(innehallet("1"))
@@ -166,10 +176,17 @@ class Macen:
         (self.natet.falska / "system").write_text(f"{namnet}\n", encoding="utf-8")
 
     def lagg_uv_i_path(self) -> None:
-        _skriv_program(self.rot / "program/uv", FALSKT_UV)
+        self._lanka("uv", self.rot / "program")
 
     def lagg_uv_i_hemmet(self) -> None:
-        _skriv_program(self.hem / ".local/bin/uv", FALSKT_UV)
+        self._lanka("uv", self.hem / ".local/bin")
+
+    def uv_gar_inte_att_hamta(self) -> None:
+        (self.rot / "program/uv").unlink()
+        (self.natet.falska / "uv.sh").unlink()
+
+    def paketen_gar_inte_att_hamta(self) -> None:
+        (self.natet.falska / "utan_paket").touch()
 
     def kor_som_fil(self) -> subprocess.CompletedProcess[str]:
         assert SKRIPTET.is_file(), f"{SKRIPTET} saknas"
@@ -205,6 +222,10 @@ class Macen:
             str(vag.relative_to(self.hem)): vag.read_bytes() if vag.is_file() else None
             for vag in self.hem.rglob("*")
         }
+
+    def _lanka(self, programmet: str, katalogen: Path) -> None:
+        katalogen.mkdir(parents=True, exist_ok=True)
+        (katalogen / programmet).symlink_to(self.programmen / programmet)
 
     def _kor(self, kommandot: list[str]) -> subprocess.CompletedProcess[str]:
         return kor(kommandot, self.hem, self.miljon, GRANSEN)

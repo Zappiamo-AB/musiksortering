@@ -10,11 +10,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+import yaml
 
 REPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOT / "tests/hjalp"))
 
-from djinstallationen import SKRIPTET, Macen, Natet, innehallet
+from djinstallationen import SKRIPTET, Macen, Natet, innehallet, skriv_programmen
 
 MANUELL = "Musiksortering/Manuell hantering"
 DRIVE = "Library/CloudStorage/GoogleDrive-dj@example.com"
@@ -38,9 +39,16 @@ MISSLYCKADE = pytest.mark.parametrize(
 )
 
 
+@pytest.fixture(scope="module")
+def programmen(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    katalogen = tmp_path_factory.mktemp("programmen").resolve()
+    skriv_programmen(katalogen)
+    return katalogen
+
+
 @pytest.fixture
-def macen_utan_uv(tmp_path: Path) -> Macen:
-    macen = Macen(tmp_path.resolve())
+def macen_utan_uv(tmp_path: Path, programmen: Path) -> Macen:
+    macen = Macen(tmp_path.resolve(), programmen)
     macen.forbered()
     assert shutil.which("uv", path=macen.miljon["PATH"]) is None, "det riktiga uv ligger i PATH"
     return macen
@@ -85,6 +93,22 @@ def test_pa_nagot_annat_an_macos_skrivs_inget(macen: Macen, kor_skriptet: Callab
     assert macen.natet.hamtat() == []
 
 
+def _uv_i_ci() -> str:
+    """Versionen som setup-uv installerar i CI."""
+    flodet = yaml.safe_load((REPOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    stegen = [steg for jobbet in flodet["jobs"].values() for steg in jobbet.get("steps", [])]
+    [versionen] = {
+        steg["with"]["version"] for steg in stegen if "astral-sh/setup-uv@" in steg.get("uses", "")
+    }
+    return versionen
+
+
+def test_uv_hamtas_i_samma_version_som_i_ci(macen_utan_uv: Macen) -> None:
+    macen_utan_uv.installera()
+    fran_astral = [rad for rad in macen_utan_uv.natet.hamtat() if "astral.sh" in rad]
+    assert fran_astral == [f"https://astral.sh/uv/{_uv_i_ci()}/install.sh"]
+
+
 def test_uv_som_saknas_hamtas_utan_att_skalets_installningar_andras(macen_utan_uv: Macen) -> None:
     macen = macen_utan_uv
     macen.installera()
@@ -127,14 +151,32 @@ def test_en_misslyckad_hamtning_andrar_inte_det_som_ar_installerat(
     assert macen.allt_i_hemmet() == fore
 
 
+def _misslyckas_utan_ikon(macen: Macen) -> None:
+    """Kör den första installationen, som ska säga att den misslyckades."""
+    svar = macen.kor_som_fil()
+    assert svar.returncode != 0, svar.stdout + svar.stderr
+    assert list(macen.ikonen.parent.iterdir()) == []
+    assert "Installationen misslyckades." in svar.stderr
+
+
 @MISSLYCKADE
 def test_en_misslyckad_forsta_hamtning_lamnar_ingen_ikon(
     macen: Macen, misslyckas: Callable
 ) -> None:
     misslyckas(macen.natet)
-    svar = macen.kor_som_fil()
-    assert svar.returncode != 0, svar.stdout + svar.stderr
-    assert list(macen.ikonen.parent.iterdir()) == []
+    _misslyckas_utan_ikon(macen)
+
+
+@pytest.mark.parametrize(
+    "misslyckas",
+    [
+        pytest.param(Macen.uv_gar_inte_att_hamta, id="uv"),
+        pytest.param(Macen.paketen_gar_inte_att_hamta, id="verktygets paket"),
+    ],
+)
+def test_utan_uv_eller_paketen_lamnas_ingen_ikon(macen: Macen, misslyckas: Callable) -> None:
+    misslyckas(macen)
+    _misslyckas_utan_ikon(macen)
 
 
 @pytest.mark.parametrize("enheterna", ["Delade enheter", "Shared drives"])
