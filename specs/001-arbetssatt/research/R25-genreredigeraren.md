@@ -43,6 +43,12 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
    - När kontrollen av kopian fallerar är originalet orört, byte för byte.
    - Avbryts skrivningen av originalet får filen tillbaka sitt innehåll, byte för byte. Ändrar något
      annat filen under tiden skrivs den inte över.
+   - Misslyckas också återställningen finns den orörda kopian kvar på disken, och felet säger var.
+   - Ett val i en ruta hanteras bara av rutan, också med musen.
+   - En låt med flera genrer räknas efter det första värdet som inte är tomt, som i tjänsten (FR-015
+     i spec 002). En hopslagen text blir aldrig en genre i valet eller förslagen.
+   - Appen avslutas inte medan filer skrivs, inte heller med Ctrl+Q.
+   - Ett ångra som misslyckas för några filer går att göra om för dem.
    - En flytt till Osorterat skriver aldrig över en fil och görs aldrig från Sorterat.
    - Genrevalet och vänsterlistan visar genrerna i hela Sorterat. En genre som inte finns där är
      markerad.
