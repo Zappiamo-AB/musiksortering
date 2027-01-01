@@ -86,7 +86,7 @@ Bocka av och skriv datum. Manuella och externa steg sorteras efter ledtid och lo
 - [ ] Alla worktrees under en gemensam katalog som sessionerna har behörighet till
 - [ ] Ägarens skal och operativsystem i CLAUDE.md
 - [x] Röktest i testmiljön genom hela kedjan (2026-12-29, R23 punkt 1, #17, #70)
-- [ ] Provmejl till varje mottagaradress. Driftgruppen är provad (2026-12-26, R13 punkt 5).
-      Faktureringsadministratörerna återstår (#56), och larmet från jobbet provas i T102
+- [x] Provmejl till varje mottagaradress. Driftgruppen är provad (2026-12-26, R13 punkt 5),
+      larmet från jobbet också (2026-12-30, T102) och faktureringsadministratörerna (2027-01-01, #56)
 - [x] Plan för demo med riktiga användare efter första storyn (#20). En demo med två DJ:er är gjord
       2026-12-30, och de kommande är T117, T136 och T137 i `specs/002-sortering/tasks.md`
