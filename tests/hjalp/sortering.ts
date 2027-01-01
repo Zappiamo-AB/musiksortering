@@ -48,6 +48,7 @@ export const taggarna = (andrade: Partial<Taggar> = {}): Taggar => ({
   genrer: ["House"],
   artister: ["Ture Turbot"],
   titel: "Natt i Linköping",
+  signerad: false,
   ...andrade,
 });
 

@@ -1,6 +1,7 @@
 // Förutsättningarna och beviset som acceptanstesterna av sorteringen delar (T078, R22 punkt 6 i
 // specs/002-sortering).
 import { DriveIMinnet, mappId, type NyFil } from "./driveIMinnet.ts";
+import { signaturen } from "./genrefacit.ts";
 import type { korIngangen } from "./jobbkorning.ts";
 import { ljudfil } from "./ljudfiler.ts";
 import type { Taggfalten } from "./taggformat.ts";
@@ -19,6 +20,13 @@ export const mp3 = (namn: string, egen: Taggfalten, andrat: Partial<NyFil> = {})
   skapad: new Date("2027-01-09T12:00:00Z"),
   ...andrat,
 });
+
+/** En påhittad MP3 vars genretagg har en giltig signatur ur facit (FR-016b). */
+export const signerad = (
+  namn: string,
+  egen: Taggfalten & { readonly genre: string },
+  andrat: Partial<NyFil> = {},
+): NyFil => mp3(namn, { ...egen, signatur: signaturen(egen.genre) }, andrat);
 
 /** Filen `natt.mp3` i US1 scenario 1. */
 export const natten = (andrat: Partial<NyFil> = {}): NyFil => mp3("natt.mp3", TAGGARNA, andrat);

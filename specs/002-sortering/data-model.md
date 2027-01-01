@@ -8,8 +8,8 @@ Begreppen följer [ordlistan](../../docs/doman/ordlista.md). Namnen i koden är 
 
 | Värdeobjekt | Fält | Regler |
 |-------------|------|--------|
-| `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null` | Läses ur formatets egen tagg (den första när ID3v2 finns flera gånger, med luckorna fyllda ur nästa, FR-007a, och i M4A `©gen` före `gnre`, FR-007b), ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
-| `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan. Ett `/` i namnet är en undermapp (FR-003e). Skapas bara genom matchning mot listan, av genremappen i Osorterat (FR-013a) eller av genretaggen efter mappningsreglerna (FR-003e, FR-013) |
+| `Taggar` | `genrer: string[]`, `artister: string[]`, `titel: string \| null`, `signerad: boolean` (R26) | Läses ur formatets egen tagg (den första när ID3v2 finns flera gånger, med luckorna fyllda ur nästa, FR-007a, och i M4A `©gen` före `gnre`, FR-007b), ID3v1 och RIFF INFO bara när den saknas (R17 punkt 2). Ett fält som är tomt efter att blanksteg har tagits bort räknas som saknat. Genrerna delas på flera värden och `;` (R17 punkt 4). Artisterna är taggens värden i ordning (R17 punkt 5) |
+| `Genre` | `namn: string` | Ett namn ur genrelistan, skrivet som i listan, eller en genre som tjänsten har skapat, skriven som mappen (FR-016a). Ett `/` i namnet är en undermapp (FR-003e). Skapas bara genom matchning mot listan och de skapade genrerna, ur en signerad genretagg (FR-016a), av genremappen i Osorterat (FR-013a) eller av genretaggen efter mappningsreglerna (FR-003e, FR-013) |
 | `Filnamn` | `namn: string`, `andelse: string` | Byggt enligt FR-008, högst 255 byte i UTF-8, med titeln kortad så att sökvägen blir högst 140 tecken (FR-008b), ändelsen med gemener (FR-008a) |
 | `Sorteringsplats` | `genre: Genre`, `filnamn: Filnamn` | `<genre>/<artist> - <titel>.<ändelse>` (FR-001, FR-014), där `<artist>` är alla artistvärden med `, ` emellan. Har en nyckel för indexet: texten `<genre>/<filnamn>`. Hashvärdet för märkningen räknas ut i adaptern för Drive, inte i domänen, eftersom `doman` inte får importera `node:crypto` (R16 punkt 4) |
 | `Skal` | `typ`, `text` | Skälet för `Manuell hantering` eller `Dubbletter`. Typerna och texterna står i [contracts/revisionslogg.md](./contracts/revisionslogg.md) |
@@ -38,9 +38,9 @@ nedan är också ordningen kontrollerna görs i.
 | `Dubblett(av)` | Samma MD5 som en fil i Sorterat | FR-003a, US1 s8 |
 | `ManuellHantering("går inte att tolka")` | Taggarna gick inte att läsa, eller formatet stämmer inte med ändelsen | FR-003, R17 punkt 8 |
 | `ManuellHantering("<fält> saknades")` | Genre, artist eller titel saknas. I en genremapp räknas genren aldrig som saknad | FR-003, FR-013a, US1 s4 |
-| `ManuellHantering("okänd genre: <genre>")` | Genren finns inte i listan efter reglerna, och filen ligger inte i en genremapp | FR-003, FR-003e, US1 s3 |
+| `ManuellHantering("okänd genre: <genre>")` | Genren finns varken i listan efter reglerna eller bland de skapade, signaturen skapar den inte (FR-016a), och filen ligger inte i en genremapp. Avgörs sist i körningen (R26 punkt 7) | FR-003, FR-003e, US1 s3 |
 | `ManuellHantering("krock med <plats>")` | Platsen är upptagen i indexet | FR-003, US1 s6, R15 punkt 5 |
-| `Flytta(plats)` | Annars | FR-001, US1 s1 |
+| `Flytta(plats, nyGenre)` | Annars. `nyGenre` är genrens namn när låten skapar genren, annars utelämnat | FR-001, FR-016a, US1 s1 |
 
 Tills fas 4 byggs ger en zip-fil med MD5 alltid `Vanta`, oavsett tiderna: den ligger kvar i
 Osorterat och räknas i `vantar` (ägarens beslut 2026-12-29).

@@ -34,7 +34,8 @@ godkända med planen):
    medan besluten fattas en fil i taget i ordningen i punkt 5. Tiden som avgör väntetiden (punkt 8)
    tas när filens läsning börjar och gäller också för beslutet, så att en fil inte bedöms utan sina
    taggar. Ett fel från Drive avbryter körningen när filens tur kommer, som förut. Läsningar som
-   pågår när tidsbudgeten tar slut används inte.
+   pågår när tidsbudgeten tar slut används inte. Väntar låtar på nya genrer slutar läsningen redan efter
+   halva tidsbudgeten (R26 punkt 7).
 4. **Ingen överlappning**: tidsgränsen är kortare än intervallet och schemat gör inga omförsök.
    En manuell körning kan ändå starta medan en schemalagd pågår. Jobbet frågar därför först
    Cloud Run efter andra körningar av samma jobb som pågår (`executions.list`, en körning utan
@@ -45,7 +46,7 @@ godkända med planen):
 5. **Ordning**: filerna i Osorterat behandlas efter `createdTime` och sedan Drives fil-id, båda
    stigande. Indexet över Sorterat (platser och MD5) hålls i minnet och uppdateras efter varje
    flytt. Av två filer med samma taggar och olika innehåll i samma körning får den som
-   skapades först platsen, och den andra går till `Manuell hantering` som en krock (FR-003).
+   skapades först platsen, också när den väntar på nya genrer (R26 punkt 7, med ett undantag), och den andra går till `Manuell hantering` som en krock (FR-003).
    Omkörningen ger samma utfall, eftersom båda nycklarna är oföränderliga.
 6. **Genomgången**: en körning listar alla filer i den delade enheten (`files.list` mot
    enheten, sidor om 1 000) och bygger trädet i minnet. En fil i en undermapp till Osorterat

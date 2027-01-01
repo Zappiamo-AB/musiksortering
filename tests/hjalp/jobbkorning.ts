@@ -18,9 +18,10 @@ export const MILJON = {
   CLOUD_RUN_EXECUTION: JOBBET.korning,
 };
 
-/** Genrerna i specens scenarier. Dance är en genre och den yttre mappen för Dance/Techno (us2_s8). */
+/** Genrerna i specens scenarier. Dance är en genre och den yttre mappen för Dance/Techno (us2_s8).
+ * Radio/Hip-hop har ingen regel för "3 RADIO HIP HOP" (us2_s14). */
 const GENRELISTAN = {
-  genrer: ["House", "Disco", "Pop", "Rock", "Dance", "Dance/Techno", "Radio/Punk"],
+  genrer: ["House", "Disco", "Pop", "Rock", "Dance", "Dance/Techno", "Radio/Punk", "Radio/Hip-hop"],
   regler: [{ tagg: "Nu Disco", genre: "Disco" }],
 };
 

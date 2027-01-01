@@ -1,5 +1,7 @@
-// Genomgången: mapparna i enhetens rot, filerna i Osorterat och indexet, ur en enda listning av
-// den delade enheten (R15 punkt 6 och R20 punkt 5 i specs/002-sortering).
+// Genomgången: mapparna i enhetens rot, filerna i Osorterat, indexet och de skapade genrerna, ur en
+// enda listning av den delade enheten (R15 punkt 6, R20 punkt 5 och R26 punkt 6 i
+// specs/002-sortering).
+import { arMarktSomGenre, type Genremappar } from "../doman/genre.ts";
 import type { Installningar } from "../doman/konfiguration.ts";
 import type { Musikfil } from "../doman/musikfil.ts";
 import { iOrdning } from "../doman/ordning.ts";
@@ -22,6 +24,7 @@ export interface Genomgang {
   readonly index: Index;
   /** Mapparna som filer flyttas till: sökvägen från enhetens rot, i NFC, och mappens id. */
   readonly mappar: ReadonlyMap<string, string>;
+  readonly genremappar: Genremappar;
 }
 
 export interface Enheten {
@@ -79,10 +82,17 @@ const filernaUnder = (
       : [{ ...ett, mapp: sokvag, undermappar }],
   );
 
+/**
+ * Mapparna direkt i mappen, den som skapades först först. En mapp med `/` i namnet är inte med,
+ * eftersom dess sökväg skulle se ut som två nivåer.
+ */
+const undermapparna = (barnen: Barnen, id: string): readonly Musikfil[] =>
+  iOrdning(barnen(id).filter((ett) => arMapp(ett) && !ett.namn.includes("/")));
+
 /** Mappen och alla dess undermappar. Av mappar med samma sökväg kommer den som skapades först först. */
 const mapparnaUnder = (barnen: Barnen, mappen: Mapp): readonly Mapp[] => [
   mappen,
-  ...iOrdning(barnen(mappen.id).filter(arMapp)).flatMap(({ id, namn }) =>
+  ...undermapparna(barnen, mappen.id).flatMap(({ id, namn }) =>
     mapparnaUnder(barnen, { id, sokvag: `${mappen.sokvag}/${namn}` }),
   ),
 ];
@@ -90,6 +100,23 @@ const mapparnaUnder = (barnen: Barnen, mappen: Mapp): readonly Mapp[] => [
 /** Mappens id per sökväg. Den första mappen med en sökväg gäller. */
 const idPerSokvag = (mapparna: readonly Mapp[]): ReadonlyMap<string, string> =>
   new Map(mapparna.toReversed().map(({ id, sokvag }) => [jamforbar(sokvag), id]));
+
+/** Mapparna i Sorterat och en nivå ned, där en genre kan ligga (R26 punkt 6). */
+const genremapparnaI = (barnen: Barnen, sorterat: Mapp): Genremappar => {
+  const mapparna = iOrdning(
+    undermapparna(barnen, sorterat.id).flatMap((yttre) => [
+      { ...yttre, genre: yttre.namn },
+      ...undermapparna(barnen, yttre.id).map((inre) => ({
+        ...inre,
+        genre: `${yttre.namn}/${inre.namn}`,
+      })),
+    ]),
+  );
+  return {
+    skapade: mapparna.filter(arMarktSomGenre).map(({ genre }) => genre),
+    mappar: mapparna.map(({ genre }) => genre),
+  };
+};
 
 /** Namnen direkt i mappen. En mapp som saknas har inga upptagna namn. */
 const namnenI = (barnen: Barnen, mappen: Mapp | undefined): readonly string[] =>
@@ -120,5 +147,6 @@ export const gaIgenom = (enheten: Enheten, namnen: Installningar["mappar"]): Gen
         mappen === undefined ? [] : mapparnaUnder(barnen, mappen),
       ),
     ),
+    genremappar: genremapparnaI(barnen, sorterat),
   };
 };

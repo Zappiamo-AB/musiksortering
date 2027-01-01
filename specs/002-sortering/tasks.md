@@ -499,6 +499,53 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 
 ---
 
+## Phase 8: Tillägg till skiva 1, nya genrer ur signerade genretaggar (US2 s9–s14)
+
+**Mål**: en ny genre går att skapa med genreredigeraren, utan PR och driftsättning (#134, FR-016a och
+FR-016b, R26). Fasen görs före fas 3 trots numret (ägarens beslut 2027-01-01).
+
+**Två PR:er**: F1, tjänsten, har T217–T224. F2, genreredigeraren, har T225–T228 och öppnas när F1 är
+driftsatt. T229 görs efter mergen av F2.
+
+**Klart när**: `make check` är grön, US2 s9–s14 har gröna märkta tester, båda PR:erna är mergade och
+ägarens väntande låt har skapat sin genre i prod.
+
+### F1. Tjänsten
+
+- [ ] T217 [US2] Prov i testmiljön av `appProperties` på mappar: skapa en märkt, märk en befintlig, byt
+      namn och läs dem i listningen. Utfallet skrivs i R26 och `docs/drift.md`. Görs före T222
+      (huvudagenten)
+- [ ] T218 [P] [US2] Facit i JSON under `tests/` med påhittade genretaggar, signaturer och genrer, och
+      enhetstester i `tests/unit/sortering/` för genren ur taggen, igenkänningen av en skapad genre och
+      jämförelsen av särskrivna ord (R26 punkt 1, 4, 6 och 10)
+- [ ] T219 [P] [US2] Integrationstester i `tests/integration/sortering/`: signaturen läst ur alla format,
+      mappens märkning i båda fallen, `nyGenre` i revisionsraden, två mappar för samma genre, en skapad
+      genre som genremapp i Osorterat, `5 OTHER`, en omdöpt mapp, tidsbudgeten och den begränsade
+      körningen (R26 punkt 2, 3 och 5–8)
+- [ ] T220 [US2] Acceptanstester för US2 s9–s14 i `tests/e2e/sortering/sortering.test.ts`
+- [ ] T221 [US2] Genren ur taggen, de skapade genrerna och jämförelsen i `src/sortering/doman/`
+      (R26 punkt 4 och 6, `data-model.md`, `Genre.namn`)
+- [ ] T222 [P] [US2] Signaturen i `src/sortering/adaptrar/taggar.ts` och märkningen av mappar i
+      `src/sortering/adaptrar/drive.ts` (R26 punkt 1–3 och 5, `data-model.md`, `Taggar.signerad`)
+- [ ] T223 [US2] Låtar med okänd genre avgörs sist, och genren skapas, i `src/sortering/tillampning/`,
+      också i provkörningen (R26 punkt 7 och 8)
+- [ ] T224 [US2] Kontroll i testmiljön efter driftsättningen: en signerad och en osignerad påhittad låt i
+      samma körning, med en provkörning före (huvudagenten)
+
+### F2. Genreredigeraren
+
+- [ ] T225 [US2] Prov i `tests/genreredigerare/`: signaturen mot facit i T218 i alla format, bekräftelsen
+      med mappen och tipset om bindestreck, en tagg utan siffra, byte av genre, ångra och att övriga
+      taggar är oförändrade (FR-016b, R26 punkt 1, 2, 9 och 10)
+- [ ] T226 [US2] Signaturen och bekräftelsen i `verktyg/genreredigerare/` (FR-016b, R26 punkt 9)
+- [ ] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre
+      skapas, bindestreck i ord som hör ihop, och att en mapp som skapas för hand inte blir en genre
+      (huvudagenten)
+- [ ] T228 [US2] Ägaren kontrollerar i Serato och Rekordbox att en signerad kopia av en låt har kvar
+      signaturen och cue points. Utfallet skrivs i R26 (huvudagenten)
+- [ ] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
+      (huvudagenten)
+
 ## Dependencies & Execution Order
 
 ### Faserna
@@ -509,6 +556,9 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 - **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
   tar dem i ordning. Demon av US1 (T117) görs efter fas 3 och 4, av US2 (T136) efter fas 5
   och av US4 (T137) efter fas 6.
+- **#134** (en ny genre utan kodändring) görs före fas 3, som ett tillägg till skiva 1, som redan har
+  US2 s2 och s8 (ägarens beslut 2027-01-01). Resten av US2 (fas 5) väntar fortfarande på demon av
+  US1 (T117). Uppgifterna står i fas 8.
 - **Fas 5** väntar dessutom på ägarens konsoliderade genrelista.
 - **Fas 7** väntar på R14 och läggs sist.
 

@@ -1,0 +1,151 @@
+{
+  "om": "Påhittade genretaggar för tjänsten (TypeScript) och genreredigeraren (Python), R26 punkt 1, 4 och 10 i specs/002-sortering. Signaturerna är uträknade med shasum -a 256, utanför koden. Genren är null när taggen inte ger någon.",
+  "signaturer": [
+    {
+      "genretagg": "1 HOUSE ORKESTER",
+      "signatur": "v1:80dc68cf0dcb2f07e93838b012b69b88e341ea12dc5be508eb73a7f6b5d8876f"
+    },
+    {
+      "genretagg": "  1 HOUSE ORKESTER ",
+      "signatur": "v1:80dc68cf0dcb2f07e93838b012b69b88e341ea12dc5be508eb73a7f6b5d8876f"
+    },
+    {
+      "genretagg": "1 house orkester",
+      "signatur": "v1:44e3a217da3e9cd1dfd3d5edbf5b0d4e8e5ffc9ddaac4b5fb0c2f66eca1580dd"
+    },
+    {
+      "genretagg": "1 HOUSE ORKESTRER",
+      "signatur": "v1:5cac304c50f5ea482f9e0804d2e4141ddcfb51f727d09cb8d0586e7daaac2897"
+    },
+    {
+      "genretagg": "1 HOUSE",
+      "signatur": "v1:25efb70b0f31845aa2dbae54d5835a3e6bce84e471a66984904db6b799464f44"
+    },
+    {
+      "genretagg": "1 HOUSE HIP HOP",
+      "signatur": "v1:0bdf3352f518e50b7a00c5993c5c54e417362ae27909a9f8a7023f541b1fedcd"
+    },
+    {
+      "genretagg": "3 RADIO HIP HOP",
+      "signatur": "v1:c69ba70bcfa426a6adb8a21478d502382dfd2955bdad493d1b4060633d3b44b6"
+    },
+    {
+      "genretagg": "3 HIP-HOP",
+      "signatur": "v1:5e2478beec25b08b79779789aa9d04b9cbf9c3377515e184bf131145b4ddb4ff"
+    },
+    {
+      "genretagg": "4 LOUNGE KVÄLL",
+      "signatur": "v1:2fd0710e179c716e740b6eca7356b4cb18670c986ce51bc637003c3983d779db"
+    },
+    {
+      "genretagg": "5 OTHER",
+      "signatur": "v1:d29821e932c1c88e82c4dae31f246c86ff2f02645b2b738480f359a247049dc7"
+    },
+    {
+      "genretagg": "1  HOUSE   ORKESTER",
+      "signatur": "v1:cdd8067c32376a47aedaabecc4e47d7a92a96fd62bf4d9c54c3728ca697f9253"
+    },
+    {
+      "genretagg": "5  OTHER",
+      "signatur": "v1:0145245f29f6a7296a3dabe6a46aadde3f2a130dd56fb265fe9ed9611cfb2528"
+    },
+    {
+      "genretagg": "Deep House",
+      "signatur": "v1:9b252d0e20e8dd3178287fef91c802ade83b27f708de0648021e416befc76126"
+    },
+    {
+      "genretagg": "4 LOUNGE KVA\u0308LL",
+      "signatur": "v1:2fd0710e179c716e740b6eca7356b4cb18670c986ce51bc637003c3983d779db"
+    }
+  ],
+  "genrer": [
+    {
+      "genretagg": "1 HOUSE ORKESTER",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "1 house orkester",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "  1 HOUSE ORKESTER ",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "10 HOUSE ORKESTER",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "4 LOUNGE",
+      "genre": "Lounge"
+    },
+    {
+      "genretagg": "3 HIP-HOP",
+      "genre": "Hip-hop"
+    },
+    {
+      "genretagg": "3 HIP HOP",
+      "genre": "Hip/Hop"
+    },
+    {
+      "genretagg": "1 HOUSE HIP HOP",
+      "genre": "House/Hip hop"
+    },
+    {
+      "genretagg": "3 RADIO HIP HOP",
+      "genre": "Radio/Hip hop"
+    },
+    {
+      "genretagg": "1 HOUSE HIP HOP SVENSKT",
+      "genre": "House/Hip hop svenskt"
+    },
+    {
+      "genretagg": "4 LOUNGE KVÄLL",
+      "genre": "Lounge/Kväll"
+    },
+    {
+      "genretagg": "4 LOUNGE KVA\u0308LL",
+      "genre": "Lounge/Kväll"
+    },
+    {
+      "genretagg": "1 HOUSE R&B",
+      "genre": "House/R&b"
+    },
+    {
+      "genretagg": "1 HOUSE AC/DC",
+      "genre": "House/Ac_dc"
+    },
+    {
+      "genretagg": "1  HOUSE   ORKESTER",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "1 HOUSE HIP  HOP",
+      "genre": "House/Hip hop"
+    },
+    {
+      "genretagg": "Deep House",
+      "genre": null
+    },
+    {
+      "genretagg": "HOUSE ORKESTER",
+      "genre": null
+    },
+    {
+      "genretagg": "1HOUSE ORKESTER",
+      "genre": null
+    },
+    {
+      "genretagg": "70s POP",
+      "genre": null
+    },
+    {
+      "genretagg": "1",
+      "genre": null
+    },
+    {
+      "genretagg": "",
+      "genre": null
+    }
+  ]
+}

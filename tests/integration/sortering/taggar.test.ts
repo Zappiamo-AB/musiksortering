@@ -7,9 +7,15 @@ import { ljudfil, LJUDFORMATEN, type Ljudfilen } from "../../hjalp/ljudfiler.ts"
 import type { Taggfalten } from "../../hjalp/taggformat.ts";
 
 const TAGGARNA = { genre: "House", artist: "Ture Turbot", titel: "Natt i Linköping" };
-const LASTA = { genrer: ["House"], artister: ["Ture Turbot"], titel: "Natt i Linköping" };
+const OSIGNERAD = { signerad: false };
+const LASTA = {
+  genrer: ["House"],
+  artister: ["Ture Turbot"],
+  titel: "Natt i Linköping",
+  ...OSIGNERAD,
+};
 const ANDRA = { genre: "Pop", artist: "Stig Spigg", titel: "Kväll" };
-const INGA = { genrer: [], artister: [], titel: null };
+const INGA = { genrer: [], artister: [], titel: null, ...OSIGNERAD };
 
 const FILENS_ID = "pahittat-id";
 
@@ -54,11 +60,14 @@ const enLasning = ({ namn, innehall, storlek = innehall.length, felVid }: Lasnin
 
 const lasTaggarna = (namn: string, innehall: Buffer) => enLasning({ namn, innehall }).taggarna;
 
-test.each(LJUDFORMATEN)("bara genre, artist och titel lämnar adaptern ur %s", async (format) => {
-  const innehall = ljudfil(format, { egen: TAGGARNA });
+test.each(LJUDFORMATEN)(
+  "bara genre, artist, titel och om genren är signerad lämnar adaptern ur %s",
+  async (format) => {
+    const innehall = ljudfil(format, { egen: TAGGARNA });
 
-  expect(await lasTaggarna(`natt.${format}`, innehall)).toEqual(LASTA);
-});
+    expect(await lasTaggarna(`natt.${format}`, innehall)).toEqual(LASTA);
+  },
+);
 
 // Specen har ingen gräns i byte. En tiondel av filen visar att ljudet inte laddas ned.
 test.each(LJUDFORMATEN)("bara en liten del av en stor fil i %s läses", async (format) => {
@@ -200,7 +209,7 @@ interface Tvataggsfallet {
   readonly forsta: Taggfalten;
   readonly andra: Taggfalten;
   readonly id3v1?: Taggfalten;
-  readonly vantat: unknown;
+  readonly vantat: object;
 }
 
 const TVATAGGSFALLEN: readonly Tvataggsfallet[] = [
@@ -242,7 +251,7 @@ test.each(TVATAGGSFALLEN.flatMap((fall) => ORDNINGARNA.map((en) => ({ ...fall, .
       ...(id3v1 === undefined ? {} : { id3v1 }),
     });
 
-    expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
+    expect(await lasTaggarna("natt.mp3", innehall)).toEqual({ ...OSIGNERAD, ...vantat });
   },
 );
 
@@ -284,7 +293,7 @@ test.each(
     flerId3v2: [{ id3version: version, falten: andra }],
   });
 
-  expect(await lasTaggarna("natt.mp3", innehall)).toEqual(vantat);
+  expect(await lasTaggarna("natt.mp3", innehall)).toEqual({ ...OSIGNERAD, ...vantat });
 });
 
 test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
@@ -294,6 +303,7 @@ test("ett snedstreck delar varken genren, artisten eller titeln", async () => {
     genrer: ["R&B/Soul"],
     artister: ["Ture Turbot/Stig Spigg"],
     titel: "Natt/Kväll",
+    ...OSIGNERAD,
   });
 });
 

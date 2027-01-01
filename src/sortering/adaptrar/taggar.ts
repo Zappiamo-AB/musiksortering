@@ -1,6 +1,8 @@
 // Taggarna ur en ljudfil i Drive, med music-metadata (R17 punkt 1, 2, 3 och 8 i
-// specs/002-sortering). Bara de byteintervall som taggarna ligger i hämtas, och bara genre, artist
-// och titel lämnar adaptern (FR-007).
+// specs/002-sortering). Bara de byteintervall som taggarna ligger i hämtas, och bara genre, artist,
+// titel och om genren är signerad lämnar adaptern (FR-007, R26 punkt 1–3).
+import { createHash } from "node:crypto";
+
 import { tokenizer, type IRangeRequestClient } from "@tokenizer/range";
 import { parseFromTokenizer, type IAudioMetadata, type ITag } from "music-metadata";
 
@@ -11,6 +13,7 @@ import {
   gallandeTaggar,
   type Taggar,
   type TaggarPerTyp,
+  type Tagginnehall,
   type Taggtyp,
 } from "../doman/taggar.ts";
 import type { FilAttLasa, LasIntervall, Tagglasare } from "../tillampning/portar.ts";
@@ -51,13 +54,21 @@ const TAGGTYPERNA: readonly (readonly [Taggtyp, readonly string[]])[] = [
   ["riffInfo", ["exif"]],
 ];
 
-/** Fältens namn i ID3v2.3 och 2.4, ID3v2.2, Vorbis, ilst, ID3v1 och RIFF INFO. */
+/**
+ * Fältens namn i ID3v2.3 och 2.4, ID3v2.2, Vorbis, ilst, ID3v1 och RIFF INFO. Signaturen finns bara
+ * i ID3v2.3 och 2.4, Vorbis och ilst.
+ */
 const FALTEN = {
   genre: ["TCON", "TCO", "GENRE", "\u00a9gen", "genre", "IGNR"],
   /** Genren som ett nummer i `ilst`, som music-metadata gör om till text. */
   genrenummer: ["gnre"],
   artist: ["TPE1", "TP1", "ARTIST", "\u00a9ART", "artist", "IART"],
   titel: ["TIT2", "TT2", "TITLE", "\u00a9nam", "title", "INAM"],
+  signatur: [
+    "TXXX:MUSIKSORTERING_GENRE",
+    "MUSIKSORTERING_GENRE",
+    "----:se.zappiamo:MUSIKSORTERING_GENRE",
+  ],
 } as const;
 
 const vardena = (taggarna: readonly ITag[], falt: keyof typeof FALTEN): string[] => {
@@ -67,7 +78,7 @@ const vardena = (taggarna: readonly ITag[], falt: keyof typeof FALTEN): string[]
   );
 };
 
-const trefalten = (taggarna: readonly ITag[]): Taggar => ({
+const trefalten = (taggarna: readonly ITag[]): Tagginnehall => ({
   // I M4A gäller `©gen` före `gnre`, oavsett ordningen i filen (FR-007b).
   genrer: forstaMedVarde([vardena(taggarna, "genre"), vardena(taggarna, "genrenummer")]),
   artister: vardena(taggarna, "artist"),
@@ -87,11 +98,27 @@ const perTyp = (native: IAudioMetadata["native"]): TaggarPerTyp => {
   );
 };
 
+/** Genreredigerarens signatur för genretaggen (R26 punkt 1). */
+const signaturenFor = (genretagg: string): string => {
+  const texten = `musiksortering-genre:${genretagg.trim().normalize("NFC")}`;
+  return `v1:${createHash("sha256").update(texten, "utf8").digest("hex")}`;
+};
+
+/** Om filen har signaturen för sin första genre. En signatur för en annan genre räknas inte. */
+const arSignerad = (
+  native: IAudioMetadata["native"],
+  [genretagg]: Tagginnehall["genrer"],
+): boolean =>
+  genretagg !== undefined &&
+  vardena(Object.values(native).flat(), "signatur").includes(signaturenFor(genretagg));
+
 const taggarnaUr = ({ format, native }: IAudioMetadata, andelse: string): Taggar | null => {
   const formatet = LJUDFORMATEN.find(({ behallare }) => behallare.test(format.container ?? ""));
-  return formatet?.andelser.includes(andelse) === true
-    ? gallandeTaggar(formatet.egen, perTyp(native))
-    : null;
+  if (formatet?.andelser.includes(andelse) !== true) {
+    return null;
+  }
+  const taggarna = gallandeTaggar(formatet.egen, perTyp(native));
+  return { ...taggarna, signerad: arSignerad(native, taggarna.genrer) };
 };
 
 /**

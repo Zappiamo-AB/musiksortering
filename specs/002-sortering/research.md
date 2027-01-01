@@ -24,5 +24,6 @@ repot (R1–R13 och arbetssättets R14, R15 och R23 finns i `specs/001-arbetssat
   (beslutat)
 - [R24. Jobbet, registret och containern i driftsättningskedjan](./research/R24-jobbet-i-kedjan.md)
   (beslutat)
+- [R26. Nya genrer ur signerade genretaggar](./research/R26-nya-genrer.md) (#134)
 
 R15–R22 skrevs med planen och är beslutade sedan ägaren godkände den (#69, 2026-12-27).

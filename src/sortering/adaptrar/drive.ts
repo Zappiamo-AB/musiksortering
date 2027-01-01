@@ -1,10 +1,11 @@
 // Den delade enheten i Google Drive, med Drives API v3 (R15 punkt 6 och R16 punkt 3, 6 och 7 i
-// specs/002-sortering). Provkörningen får den läsbara adaptern. Den andra kan också skapa en mapp och
-// flytta en fil (R16 punkt 1–4 och 6).
+// specs/002-sortering). Provkörningen får den läsbara adaptern. Den andra kan också skapa en mapp,
+// märka en genremapp och flytta en fil (R16 punkt 1–4 och 6, R26 punkt 5).
 import { createHash } from "node:crypto";
 
 import { auth, drive, type drive_v3 } from "@googleapis/drive";
 
+import { GENREMARKNINGEN } from "../doman/genre.ts";
 import type { Musikfil } from "../doman/musikfil.ts";
 import { Drivefel, type Drive, type DriveLasbar, type Flytt } from "../tillampning/portar.ts";
 import {
@@ -167,7 +168,7 @@ const skapaLasFil =
 /** Id:t hämtas först, så att ett omförsök inte skapar en mapp till (R16 punkt 6). */
 const skapaSkapaMapp =
   ({ files }: drive_v3.Drive, anropa: Anropa): Drive["skapaMapp"] =>
-  async ({ namn, foralder }) => {
+  async ({ namn, foralder, skapadGenre = false }) => {
     const { data } = await anropa("files.generateIds", () =>
       files.generateIds({ count: 1, space: "drive", type: "files" }, ANROPETS_INSTALLNINGAR),
     );
@@ -175,7 +176,13 @@ const skapaSkapaMapp =
     const fragan = {
       supportsAllDrives: true,
       fields: "id",
-      requestBody: { id, name: namn, mimeType: MAPPTYPEN, parents: [foralder] },
+      requestBody: {
+        id,
+        name: namn,
+        mimeType: MAPPTYPEN,
+        parents: [foralder],
+        ...(skapadGenre ? { appProperties: GENREMARKNINGEN } : {}),
+      },
     };
     let arOmforsok = false;
     await anropa("files.create", async () => {
@@ -190,6 +197,19 @@ const skapaSkapaMapp =
       }
     });
     return id;
+  };
+
+/** Ett omförsök sätter samma märkning igen. Mappens övriga egenskaper är kvar. */
+const skapaMarkaSomGenre =
+  ({ files }: drive_v3.Drive, anropa: Anropa): Drive["markaSomGenre"] =>
+  async (id) => {
+    const fragan = {
+      fileId: id,
+      supportsAllDrives: true,
+      fields: "id",
+      requestBody: { appProperties: GENREMARKNINGEN },
+    };
+    await anropa("files.update", () => files.update(fragan, ANROPETS_INSTALLNINGAR));
   };
 
 /**
@@ -269,6 +289,7 @@ export const skapaDrive = (miljon: Drivemiljo): Drive => {
     ...skapaDriveLasbar(miljon),
     lasFil,
     skapaMapp: skapaSkapaMapp(klient, anropa),
+    markaSomGenre: skapaMarkaSomGenre(klient, anropa),
     flytta: skapaFlytta(klient, anropa, lasFil),
   };
 };

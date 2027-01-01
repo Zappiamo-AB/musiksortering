@@ -149,7 +149,7 @@ test("en fil vars taggar inte gick att läsa går inte att tolka", () => {
   expect(beslutet({ taggar: null })).toEqual(manuell("otolkbar", "går inte att tolka"));
 });
 
-const INGA_TAGGAR = { genrer: [], artister: [], titel: null };
+const INGA_TAGGAR = taggarna({ genrer: [], artister: [], titel: null });
 
 test.each([
   { fall: "genren", taggar: taggarna({ genrer: [] }), text: "genre saknades" },
@@ -182,7 +182,9 @@ test("titeln räknas som saknad när filnamnet inte ryms ens utan den", () => {
 
 /** Beslutet för en fil med artistvärdena, så som de står i filens egen tagg. */
 const beslutetMedArtisterna = (...artister: readonly string[]) =>
-  beslutet({ taggar: gallandeTaggar("mp3", { id3v2: taggarna({ artister, titel: "Natt" }) }) });
+  beslutet({
+    taggar: taggarna(gallandeTaggar("mp3", { id3v2: taggarna({ artister, titel: "Natt" }) })),
+  });
 
 test.each([
   {
@@ -264,11 +266,11 @@ const KODNINGARNA = [
 test("genren och filnamnet skrivs i NFC", () => {
   const genren = "Småländsk Pop";
   const genrelista = { genrer: [genren.normalize("NFD")], regler: [] };
-  const taggar = {
+  const taggar = taggarna({
     genrer: [genren.normalize("NFD")],
     artister: ["Björn".normalize("NFD")],
     titel: "Kväll".normalize("NFD"),
-  };
+  });
 
   expect(beslutet({ taggar, konfiguration: { ...KONFIGURATION, genrelista } })).toEqual({
     typ: "flytta",

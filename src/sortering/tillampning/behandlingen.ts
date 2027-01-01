@@ -1,15 +1,14 @@
 // Det som en körning och en provkörning har gemensamt (R15 punkt 3 och 5 i specs/002-sortering):
-// konfigurationen, genomgången, besluten för filerna i Osorterat i ordning, tidsbudgeten,
+// konfigurationen, genomgången, besluten för filerna i Osorterat, tidsbudgeten,
 // sammanställningen och felen. Det som skiljer dem åt är vad som görs med ett beslut.
-import { besluta, type Beslut } from "../doman/beslut.ts";
 import {
   kontrolleraKonfigurationen,
   type Installningar,
   type Konfiguration,
 } from "../doman/konfiguration.ts";
 import { iOrdning } from "../doman/ordning.ts";
-import { uppdateraIndex } from "../doman/platsindex.ts";
 import { sammanstall } from "../doman/sammanstallning.ts";
+import { avgorFilerna, type Framsteg, type Genomfor } from "./avgorandet.ts";
 import { gaIgenom, type Genomgang } from "./genomgang.ts";
 import { lasIForvag } from "./lasningen.ts";
 import {
@@ -24,7 +23,6 @@ import {
   type Slutkod,
   type Tagglasare,
 } from "./portar.ts";
-import type { AvgjordFil } from "./revisionsrad.ts";
 import { iSlumpordning } from "./slumpordningen.ts";
 
 export interface Behandlingsportar {
@@ -38,9 +36,6 @@ export interface Behandlingsportar {
   readonly driftlogg: Pick<Driftlogg, "fel">;
 }
 
-/** Genomför beslutet och svarar med det som gäller: `vanta` för en fil som hoppades över. */
-export type Genomfor = (avgjord: AvgjordFil) => Promise<Beslut>;
-
 /** Det som skiljer en körning från en provkörning, och en begränsad körning från en vanlig. */
 export interface Behandlingssatt {
   /** Antalet låtar i Sorterat som en begränsad körning slutar vid (FR-022a), annars undefined. */
@@ -52,13 +47,6 @@ export interface Behandlingssatt {
     genomgangen: Genomgang,
     mapparna: Installningar["mappar"],
   ) => Promise<Genomfor>;
-}
-
-/** Det som körningen har hunnit med, också när ett fel avbryter den. */
-interface Framsteg {
-  readonly avgjorda: AvgjordFil[];
-  /** Filerna i Osorterat som inte har fått något beslut. */
-  kvar: number;
 }
 
 interface Villkoren {
@@ -87,48 +75,40 @@ const lasKonfigurationen = async (lasaren: Konfigurationslasare): Promise<Konfig
   return svaret.konfiguration;
 };
 
-/**
- * Går igenom enheten och avgör filerna i ordning, tills de är slut, tidsbudgeten är det eller
- * antalet i en begränsad körning är nått. Bara en fil som läggs i Sorterat räknas mot antalet.
- */
+/** Går igenom enheten och avgör filerna, med läsningen av taggarna i förväg. */
 const behandlaFilerna = async (
   portarna: Behandlingsportar,
   { hogst, forbered }: Behandlingssatt,
   { start, konfiguration }: Villkoren,
   framsteg: Framsteg,
 ): Promise<void> => {
-  const { enhet, drive } = portarna;
+  const { enhet, drive, klocka } = portarna;
   const { installningar } = konfiguration;
 
   const genomgangen = gaIgenom({ id: enhet, innehall: await drive.lista() }, installningar.mappar);
   framsteg.kvar = genomgangen.osorterat.length;
   const genomfor = await forbered(genomgangen, installningar.mappar);
   const ordna = hogst === undefined ? iOrdning : iSlumpordning;
-  let platserKvar = hogst ?? Number.POSITIVE_INFINITY;
-  let index = genomgangen.index;
+  const tidsbudgeten = installningar.tidsbudgetMinuter * MS_PER_MINUT;
+  const tidenSlut = start.getTime() + tidsbudgeten;
+  const halvaTiden = start.getTime() + tidsbudgeten / 2;
   const lasningen = lasIForvag(portarna, {
     filerna: ordna(genomgangen.osorterat),
     installningar,
-    tidenSlut: start.getTime() + installningar.tidsbudgetMinuter * MS_PER_MINUT,
+    tidenSlut,
   });
-  for await (const { fil, taggar, nu } of lasningen) {
-    const beslutet = besluta({
-      fil,
-      undermappar: fil.undermappar,
-      taggar,
-      index,
+  await avgorFilerna(
+    lasningen,
+    {
       konfiguration,
-      nu,
-    });
-    const beslut = await genomfor({ fil, taggar, beslut: beslutet });
-    index = uppdateraIndex(index, fil.id, beslut);
-    framsteg.avgjorda.push({ fil, taggar, beslut });
-    framsteg.kvar -= 1;
-    platserKvar -= Number(beslut.typ === "flytta");
-    if (platserKvar === 0) {
-      return;
-    }
-  }
+      genomfor,
+      hogst: hogst ?? Number.POSITIVE_INFINITY,
+      tidenArSlut: () => klocka.nu().getTime() >= tidenSlut,
+      halvaTidenHarGatt: () => klocka.nu().getTime() >= halvaTiden,
+    },
+    genomgangen,
+    framsteg,
+  );
 };
 
 /** Behandlar filerna i Osorterat och svarar med jobbets slutkod. Kastar inget. */

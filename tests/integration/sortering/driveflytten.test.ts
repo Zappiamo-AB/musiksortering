@@ -72,6 +72,7 @@ test("adaptern har bara metoderna i porten Drive, och ingen som raderar eller sk
     "lasFil",
     "lasIntervall",
     "lista",
+    "markaSomGenre",
     "skapaMapp",
   ]);
 });
@@ -217,7 +218,12 @@ const FLYTTNINGEN = {
   gor: (adaptern: Drive): Promise<unknown> => adaptern.flytta(FLYTTEN),
 };
 
-test.each([LASNINGEN, MAPPEN_SKAPAS, FLYTTNINGEN])(
+const MARKNINGEN = {
+  anrop: "files.update",
+  gor: (adaptern: Drive): Promise<unknown> => adaptern.markaSomGenre("fil-natt"),
+};
+
+test.each([LASNINGEN, MAPPEN_SKAPAS, FLYTTNINGEN, MARKNINGEN])(
   "$anrop ber bara om fälten i R16 punkt 7",
   async ({ gor }) => {
     const { api, adaptern } = enAdapter(LJUDFILEN);

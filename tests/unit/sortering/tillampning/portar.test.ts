@@ -25,10 +25,10 @@ const bevakad = (drive: DriveIMinnet, tagna: Set<string>): DriveIMinnet =>
     },
   });
 
-test("porten Drive har bara metoder som läser, skapar en mapp och flyttar", () => {
+test("porten Drive har bara metoder som läser, skapar en mapp, märker en genremapp och flyttar", () => {
   expectTypeOf<Drive>().toExtend<DriveLasbar>();
   expectTypeOf<keyof Drive>().toEqualTypeOf<
-    "lista" | "lasIntervall" | "lasFil" | "skapaMapp" | "flytta"
+    "lista" | "lasIntervall" | "lasFil" | "skapaMapp" | "markaSomGenre" | "flytta"
   >();
   // Inget fält för filens innehåll eller papperskorgen.
   expectTypeOf<keyof Flytt>().toEqualTypeOf<"id" | "fran" | "till" | "namn" | "andrad" | "plats">();

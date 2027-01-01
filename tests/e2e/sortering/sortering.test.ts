@@ -1,14 +1,24 @@
 // Sorteringen genom ingången, med en Drive i minnet, påhittade ljudfiler och en egen
-// genrelista (T078, T134 och T201, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
+// genrelista (T078, T134, T201 och T220, US1 och US2 i specs/002-sortering/spec.md). Avbrotten prövas i
 // avbrott.test.ts.
 import { expect, test } from "vitest";
 
-import { beviset, enhetMed, mp3, natten, sokvagarna, TAGGARNA } from "../../hjalp/acceptans.ts";
+import {
+  beviset,
+  enhetMed,
+  mp3,
+  natten,
+  signerad,
+  sokvagarna,
+  TAGGARNA,
+} from "../../hjalp/acceptans.ts";
 import { sparaBevis } from "../../hjalp/bevis.ts";
 import { revisionspost, sammanstallningspost } from "../../hjalp/driftposter.ts";
 import { mappId } from "../../hjalp/driveIMinnet.ts";
-import { korMotMinnet } from "../../hjalp/jobbkorning.ts";
+import { signaturen } from "../../hjalp/genrefacit.ts";
+import { korIngangen, korMotMinnet } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
+import { mapparnaISorterat } from "../../hjalp/nyaGenrer.ts";
 
 const KORNINGEN = { korning: "sortering-abc12", prov: false };
 const PLATSEN = "Sorterat/House/Ture Turbot - Natt i Linköping.mp3";
@@ -208,6 +218,112 @@ test("us2_s8: en låt i Dance hamnar bredvid undermappen Techno, som har en låt
     "Sorterat/Dance/Ture Turbot - Natt.mp3",
   ]);
   await sparaBevis("us2_s8", beviset(korningen));
+});
+
+const ORKESTERNATT = { genre: "1 HOUSE ORKESTER", artist: "Ture Turbot", titel: "Natt" };
+const ORKESTERNS_PLATS = "Sorterat/House/Orkester/Ture Turbot - Natt.mp3";
+
+// scenario: 002 us2_s9
+test("us2_s9: en signerad låt med en ny genre skapar genremappen, som märks som en skapad genre", async () => {
+  const drive = enhetMed(signerad("natt.mp3", ORKESTERNATT));
+
+  const korningen = await korMotMinnet(drive);
+
+  expect(korningen.slutkod).toBe(0);
+  expect(sokvagarna(drive)).toEqual([ORKESTERNS_PLATS]);
+  expect(drive.skapadeGenrer()).toEqual(["Sorterat/House/Orkester"]);
+  await sparaBevis("us2_s9", beviset(korningen));
+});
+
+// scenario: 002 us2_s10
+test("us2_s10: en osignerad låt hamnar i genren som tjänsten har skapat, oavsett skiftläge", async () => {
+  const drive = enhetMed(signerad("natt.mp3", ORKESTERNATT));
+  const forsta = await korMotMinnet(drive);
+  drive.laggFil(
+    mp3("kvall.mp3", { genre: "1 house orkester", artist: "Ture Turbot", titel: "Kväll" }),
+  );
+
+  const andra = await korMotMinnet(drive);
+
+  expect([forsta.slutkod, andra.slutkod]).toEqual([0, 0]);
+  expect(sokvagarna(drive)).toEqual([
+    "Sorterat/House/Orkester/Ture Turbot - Kväll.mp3",
+    ORKESTERNS_PLATS,
+  ]);
+  await sparaBevis("us2_s10", beviset(forsta, andra));
+});
+
+// scenario: 002 us2_s11
+test("us2_s11: en signatur för en annan genretagg skapar ingen genre", async () => {
+  const signatur = signaturen("1 HOUSE ORKESTER");
+  const drive = enhetMed(mp3("dag.mp3", { ...ORKESTERNATT, genre: "1 HOUSE ORKESTRER", signatur }));
+
+  const korningen = await korMotMinnet(drive);
+
+  expect(korningen.slutkod).toBe(0);
+  expect(sokvagarna(drive)).toEqual(["Manuell hantering/dag.mp3"]);
+  expect(korningen.revisionsrader).toEqual(
+    manuellaRader("dag.mp3", { typ: "okand-genre", text: "okänd genre: 1 HOUSE ORKESTRER" }),
+  );
+  expect(mapparnaISorterat(drive)).toEqual([]);
+  await sparaBevis("us2_s11", beviset(korningen));
+});
+
+// scenario: 002 us2_s12
+test("us2_s12: en mapp som någon har skapat för hand är ingen genre för en osignerad låt", async () => {
+  const drive = enhetMed(mp3("dag.mp3", ORKESTERNATT))
+    .laggMapp("house", "House", mappId("Sorterat"))
+    .laggMapp("orkester", "Orkester", "house");
+
+  const korningen = await korMotMinnet(drive);
+
+  expect(korningen.slutkod).toBe(0);
+  expect(sokvagarna(drive)).toEqual(["Manuell hantering/dag.mp3"]);
+  expect(korningen.revisionsrader).toEqual(
+    manuellaRader("dag.mp3", { typ: "okand-genre", text: "okänd genre: 1 HOUSE ORKESTER" }),
+  );
+  expect(drive.skapadeGenrer()).toEqual([]);
+  await sparaBevis("us2_s12", beviset(korningen));
+});
+
+// scenario: 002 us2_s13
+test("us2_s13: en provkörning visar platsen och genren som skulle skapas, men skapar ingen mapp", async () => {
+  const drive = enhetMed(signerad("natt.mp3", ORKESTERNATT));
+  const fore = drive.ogonblicksbild();
+
+  const korningen = await korIngangen({ skapaDrive: () => drive, argument: ["--prov"] });
+
+  expect(korningen.slutkod).toBe(0);
+  expect(korningen.revisionsrader).toEqual([
+    revisionspost(
+      { ...KORNINGEN, prov: true },
+      {
+        handelse: "flytt",
+        status: "paborjad",
+        filId: "fil-natt.mp3",
+        namnFore: "natt.mp3",
+        namnEfter: "Ture Turbot - Natt.mp3",
+        mappFore: "Osorterat",
+        mappEfter: "Sorterat/House/Orkester",
+        taggar: ORKESTERNATT,
+        nyGenre: "House/Orkester",
+      },
+    ),
+  ]);
+  expect(drive.ogonblicksbild()).toEqual(fore);
+  await sparaBevis("us2_s13", beviset(korningen));
+});
+
+// scenario: 002 us2_s14
+test("us2_s14: en signerad särskriven genre hamnar i genren med bindestreck som redan finns", async () => {
+  const drive = enhetMed(signerad("natt.mp3", { ...ORKESTERNATT, genre: "3 RADIO HIP HOP" }));
+
+  const korningen = await korMotMinnet(drive);
+
+  expect(korningen.slutkod).toBe(0);
+  expect(sokvagarna(drive)).toEqual(["Sorterat/Radio/Hip-hop/Ture Turbot - Natt.mp3"]);
+  expect(mapparnaISorterat(drive)).toEqual(["Sorterat/Radio", "Sorterat/Radio/Hip-hop"]);
+  await sparaBevis("us2_s14", beviset(korningen));
 });
 
 test("av två filer med samma taggar får den som skapades först platsen, också efter en omkörning", async () => {

@@ -1,8 +1,18 @@
 // Beslutet för en fil i Osorterat. Kontrollerna görs i ordningen i
 // specs/002-sortering/data-model.md, avsnittet Beslut.
 import { andelsenUr } from "./filnamn.ts";
-import { genremappensGenre, genrenFor, type Genre } from "./genre.ts";
-import type { Genrelista, Installningar, Konfiguration } from "./konfiguration.ts";
+import {
+  arHelGenremapp,
+  genremappensGenre,
+  genrenFor,
+  genrenForSignerad,
+  matchaGenre,
+  medEnkelaBlanksteg,
+  skapadGenreFor,
+  type Genre,
+  type Genremappar,
+} from "./genre.ts";
+import type { Installningar, Konfiguration } from "./konfiguration.ts";
 import type { Musikfil } from "./musikfil.ts";
 import { ledigtNamn, type Index } from "./platsindex.ts";
 import { INTE_LJUD, krockMed, okandGenre, OTOLKBAR, saknas, type Skal } from "./skal.ts";
@@ -12,7 +22,12 @@ import type { Taggar } from "./taggar.ts";
 /** För `manuell` är `namn` det lediga namnet i Manuell hantering. */
 export type Beslut =
   | { readonly typ: "vanta" }
-  | { readonly typ: "flytta"; readonly plats: Sorteringsplats }
+  | {
+      readonly typ: "flytta";
+      readonly plats: Sorteringsplats;
+      /** Genrens namn, när låten skapar genren (FR-016a). */
+      readonly nyGenre?: string;
+    }
   | { readonly typ: "manuell"; readonly skal: Skal; readonly namn: string };
 
 export interface Underlag {
@@ -22,9 +37,16 @@ export interface Underlag {
   /** Null när taggarna inte gick att läsa, eller när formatet inte stämmer med ändelsen. */
   readonly taggar: Taggar | null;
   readonly index: Index;
+  /** Utelämnas när Sorterat inte har några mappar. */
+  readonly genremappar?: Genremappar;
   readonly konfiguration: Konfiguration;
   readonly nu: Date;
 }
+
+/** Taggen som aldrig ger en genre, inte heller med signatur (FR-016a). */
+const UTAN_GENRE = "5 OTHER";
+
+const INGA_MAPPAR: Genremappar = { skapade: [], mappar: [] };
 
 const MS_PER_MINUT = 60_000;
 
@@ -86,24 +108,45 @@ const fullstandiga = (
   return titel === null ? saknas("titel") : { genrekalla, artister, titel };
 };
 
-/** Genremappens genre som den är, annars genren för genretaggen eller skälet när den är okänd. */
-const genrenUr = (genrekalla: Genre | string, genrelista: Genrelista): Genre | Skal =>
-  typeof genrekalla === "string"
-    ? (genrenFor(genrekalla, genrelista) ?? okandGenre(genrekalla))
-    : genrekalla;
+type Genreunderlag = Pick<Underlag, "genremappar" | "konfiguration">;
+
+/** Genrelistan följd av de skapade genrerna, så att listan går före vid samma namn. */
+const allaGenrer = ({ genremappar = INGA_MAPPAR, konfiguration }: Genreunderlag) => [
+  ...konfiguration.genrelista.genrer,
+  ...genremappar.skapade,
+];
+
+/** Genren för genretaggen: ur listan, bland de skapade eller genom signaturen, i den ordningen. */
+const taggensGenre = (
+  genretagg: string,
+  signerad: boolean,
+  underlag: Genreunderlag,
+): Genre | null => {
+  const { genremappar = INGA_MAPPAR, konfiguration } = underlag;
+  if (medEnkelaBlanksteg(genretagg) === medEnkelaBlanksteg(UTAN_GENRE)) {
+    return null;
+  }
+  const kand =
+    genrenFor(genretagg, konfiguration.genrelista) ??
+    skapadGenreFor(genretagg, genremappar.skapade);
+  return kand === null && signerad
+    ? genrenForSignerad(genretagg, allaGenrer(underlag), genremappar.mappar)
+    : kand;
+};
 
 /** Platsen som genremappen och taggarna ger, eller skälet till att det inte finns någon. */
-const platsenUr = (
-  taggar: Taggar,
-  { fil, undermappar, konfiguration }: Pick<Underlag, "fil" | "undermappar" | "konfiguration">,
-): Sorteringsplats | Skal => {
-  const { genrelista } = konfiguration;
-  const taggarna = fullstandiga(taggar, genremappensGenre(undermappar, genrelista.genrer));
+const platsenUr = (taggar: Taggar, underlag: Underlag): Sorteringsplats | Skal => {
+  const { fil, undermappar } = underlag;
+  const taggarna = fullstandiga(taggar, genremappensGenre(undermappar, allaGenrer(underlag)));
   if ("typ" in taggarna) {
     return taggarna;
   }
   const { genrekalla, artister, titel } = taggarna;
-  const genre = genrenUr(genrekalla, genrelista);
+  // Genremappens genre gäller som den är. En genretagg slås upp.
+  const genre =
+    typeof genrekalla === "string"
+      ? (taggensGenre(genrekalla, taggar.signerad, underlag) ?? okandGenre(genrekalla))
+      : genrekalla;
   if ("typ" in genre) {
     return genre;
   }
@@ -130,5 +173,25 @@ export const besluta = (underlag: Underlag): Beslut => {
   if ("typ" in plats) {
     return manuell(plats);
   }
-  return index.platser.has(nyckeln(plats)) ? manuell(krockMed(plats)) : { typ: "flytta", plats };
+  if (index.platser.has(nyckeln(plats))) {
+    return manuell(krockMed(plats));
+  }
+  const { namn } = plats.genre;
+  return matchaGenre(namn, allaGenrer(underlag)) === null
+    ? { typ: "flytta", plats, nyGenre: namn }
+    : { typ: "flytta", plats };
+};
+
+export const harOkandGenre = (beslut: Beslut): boolean =>
+  beslut.typ === "manuell" && beslut.skal.typ === "okand-genre";
+
+/**
+ * Om beslutet kan bli ett annat när körningen har skapat sina genrer: genren är okänd, eller låten
+ * ligger i en mapp i Osorterat som inte i sin helhet är en känd genre (R26 punkt 7).
+ */
+export const kanAndrasAvNyGenre = (underlag: Underlag, beslut: Beslut): boolean => {
+  const { taggar, undermappar } = underlag;
+  const liggerIOkandMapp =
+    undermappar.length > 0 && !arHelGenremapp(undermappar, allaGenrer(underlag));
+  return harOkandGenre(beslut) || (taggar !== null && liggerIOkandMapp);
 };

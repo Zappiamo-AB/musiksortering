@@ -61,6 +61,8 @@ export interface NyMapp {
   readonly namn: string;
   /** Id för mappen som den nya ska ligga i. */
   readonly foralder: string;
+  /** Om mappen märks som en skapad genre i samma anrop (R26 punkt 5). */
+  readonly skapadGenre?: boolean;
 }
 
 /** Filens nya läge i Drive. Mapparna anges med sina id. */
@@ -82,6 +84,8 @@ export interface Drive extends DriveLasbar {
   readonly lasFil: (id: string) => Promise<Musikfil | null>;
   /** Skapar mappen och svarar med dess id. */
   readonly skapaMapp: (mappen: NyMapp) => Promise<string>;
+  /** Märker en mapp som finns som en skapad genre, utan att ändra något annat. */
+  readonly markaSomGenre: (id: string) => Promise<void>;
   /** Flyttar filen i ett enda anrop och svarar med dess uppgifter efteråt. */
   readonly flytta: (flytten: Flytt) => Promise<Musikfil>;
 }
@@ -129,6 +133,8 @@ export interface Revisionsrad {
   };
   /** Bara för `manuell`. */
   readonly skal?: Skal;
+  /** Bara för `flytt`, när låten skapar genren: genrens namn (R26 punkt 8). */
+  readonly nyGenre?: string;
 }
 
 export interface Revisionslogg {

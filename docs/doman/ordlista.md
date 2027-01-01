@@ -34,6 +34,8 @@ Samma ord i spec, kod, tester och loggar (constitution IV). Namnen i koden skriv
 | Tidsbudget | `tidsbudget` | Hur länge en körning tar nya filer innan den slutar |
 | Index | `Index` | Körningens bild av Sorterat: upptagna platser, MD5 och upptagna namn |
 | Märkning | `markning` | Egenskaperna (`appProperties`) som tjänsten sätter på en fil: `plats` när den läggs i Sorterat, `urZip` och `zipPost` när den har packats upp ur en zip-fil |
+| Skapad genre | `skapadGenre` | En genre utanför genrelistan, som tjänsten har skapat ur en signerad genretagg. Mappen i Sorterat är märkt med `genre=skapad` (FR-016a, R26) |
+| Signatur | `signerad` | Genreredigerarens kontrollsumma av genretaggen, som visar att en ny genre är avsiktlig (FR-016b, R26) |
 | Felplacerad | `felplacerad` | En fil i Sorterat vars plats inte stämmer med taggarna |
 | Revisionslogg | `Revisionslogg` | Loggen över flyttar, manuell hantering, dubbletter, uppackningar och ändrade taggar, sparad 13 månader |
 | Revisionsrad | `Revisionsrad` | En post i revisionsloggen |

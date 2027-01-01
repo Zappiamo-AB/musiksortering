@@ -42,6 +42,30 @@ test.each([
   },
 );
 
+/** Signaturens fält i varje taggformat (R26 punkt 2). */
+const SIGNATURENS_FALT: Readonly<Record<Ljudformat, readonly [taggen: string, falt: string]>> = {
+  mp3: ["ID3v2.3", "TXXX:MUSIKSORTERING_GENRE"],
+  flac: ["vorbis", "MUSIKSORTERING_GENRE"],
+  m4a: ["iTunes", "----:se.zappiamo:MUSIKSORTERING_GENRE"],
+  aac: ["ID3v2.3", "TXXX:MUSIKSORTERING_GENRE"],
+  aiff: ["ID3v2.3", "TXXX:MUSIKSORTERING_GENRE"],
+  wav: ["ID3v2.3", "TXXX:MUSIKSORTERING_GENRE"],
+  ogg: ["vorbis", "MUSIKSORTERING_GENRE"],
+};
+
+test.each(LJUDFORMATEN)(
+  "en signerad påhittad fil i %s har signaturen i sitt fält",
+  async (format) => {
+    const [taggen, id] = SIGNATURENS_FALT[format];
+    const filen = ljudfil(format, { egen: { ...TAGGARNA, signatur: "v1:pahittad" } });
+
+    const { native } = await parseBuffer(filen);
+
+    expect(native[taggen]).toContainEqual({ id, value: "v1:pahittad" });
+    expect(native[taggen]).toHaveLength(7);
+  },
+);
+
 test("en fil kan ha ID3v1 och ID3v2 som säger olika", async () => {
   const filen = ljudfil("mp3", { egen: TAGGARNA, id3v1: { ...TAGGARNA, genre: "Pop" } });
 
