@@ -68,7 +68,9 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
    - Saknas uv i `PATH` och i `~/.local/bin` hämtas det från astral.sh till `~/.local/bin`, utan att
      skalets inställningar ändras.
    - Verktyget hämtas från `main` på GitHub och läggs i samma katalog som i punkt 4. En hämtning som
-     misslyckas ändrar inte det som är installerat.
+     misslyckas, eller ett arkiv där `genreredigerare.py` eller `uv.lock` saknas, ändrar inte det som
+     är installerat. Misslyckas den första hämtningen avslutas skriptet med en annan kod än 0, och
+     ingen ikon läggs på skrivbordet.
    - `Genreredigeraren.command` läggs på skrivbordet. Den hämtar den senaste versionen och öppnar
      `Manuell hantering` i Google Drive för datorn. Går hämtningen inte säger den det och startar den
      installerade versionen. Hittas inte mappen säger den att Google Drive ska startas och avslutas
