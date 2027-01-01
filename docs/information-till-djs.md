@@ -34,6 +34,11 @@ för Enter tar annars den översta. Blev det fel ångrar du med `u`. Programmet 
 Enter. Lägg sedan låten i Osorterat, så skapas mappen när den sorteras. Låten måste ha artist och titel.
 Efter det räcker det att andra låtar har samma DJ-tagg.
 
+Har låten redan den nya taggen, till exempel från Serato, trycker du `g` och väljer den gröna raden
+`+ Skapa genren: 1 HOUSE ORKESTER`. Glömmer du det säger programmet till när du flyttar låten till
+Osorterat med `o`: Enter skapar genren och flyttar låten, `f` flyttar den ändå och Esc avbryter. Flyttar
+du den utan att skapa genren hamnar den troligen i Manuell hantering igen.
+
 - Taggen börjar med en siffra och ett mellanslag. Det första ordet blir den yttre mappen och resten
   blir undermappen.
 - Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`.

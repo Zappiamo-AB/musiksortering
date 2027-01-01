@@ -53,6 +53,11 @@ och sorteringen skapar mappen när låten sorteras. Taggen ska börja med en sif
 Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`. En mapp
 som skapas för hand i Sorterat blir ingen genre.
 
+Har låten redan en ny genretagg väljs den gröna raden `+ Skapa genren: …` i genrevalet. Flyttas låten med
+`o` utan att genren är skapad visar appen en ruta: Enter skapar genren och flyttar, `f` flyttar ändå och
+Esc avbryter. En tagg som inte kan bli en genre, som `Deep House`, är gul i genrevalet, och då går det bara
+att flytta ändå eller avbryta. Byt genre med `g` i stället.
+
 Utan installation går den att köra från klonen med `make genrer MAPP=<mapp>`.
 
 Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med
