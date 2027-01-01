@@ -46,6 +46,8 @@ genre <mapp>
 | `u` | Ångra det senaste |
 | `q` | Avsluta |
 
+Utan installation går den att köra från klonen med `make genrer MAPP=<mapp>`.
+
 Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med
 `--sorterat <mapp>`. Ändringarna loggas bara på datorn, i
 `~/.local/state/genreredigerare/andringar.jsonl`.
@@ -53,7 +55,7 @@ Sorterat hittas automatiskt i Google Drive för datorn. Ange en annan mapp med
 Avinstallera:
 
 ```fish
-rm ~/bin/genreredigerare.py ~/bin/genregissning.py ~/.config/fish/functions/genre.fish
+rm -r ~/.local/share/genreredigerare ~/.config/fish/functions/genre.fish
 ```
 
 ## Arbetssätt
@@ -71,7 +73,7 @@ spec → clarify → plan → tasks → analyze → implement.
 | `docs/grindar.md` | Arkitekturgrinden, täckningsgrinden, kravmatrisens grind och måtten i varje PR |
 | `docs/autonomt.md` | Autonoma sessioner |
 | `.claude/agents/`, `.claude/skills/` | Subagenterna och skillsen |
-| `verktyg/genreredigerare/` | Genreredigeraren och dess prov (`prova.py`) |
+| `verktyg/genreredigerare/` | Genreredigeraren (R25). Proven ligger i `tests/genreredigerare/` |
 | `scripts/` | Hookarna och arbetssättets verktyg (Python, bara standardbiblioteket) |
 
 Repot är publikt. Inga riktiga personuppgifter, användardata, filnamn från den riktiga
@@ -80,6 +82,10 @@ musikmappen, loggar eller miljöns id hamnar i repot. Testdata är påhittade.
 ## Licens
 
 All rätt förbehålls, Zappiamo AB. Se [R1](specs/001-arbetssatt/research/R1-teknikstack.md).
+
+Undantag: genreredigeraren i `verktyg/genreredigerare/` och dess prov i `tests/genreredigerare/` har
+licensen [GPL-2.0-or-later](verktyg/genreredigerare/COPYING), eftersom den använder mutagen. Se
+[R25](specs/001-arbetssatt/research/R25-genreredigeraren.md).
 
 ## Ursprung
 
