@@ -383,13 +383,13 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
 **Klart när**: `make check` och `make e2e` är gröna, us1_s8 finns i kravmatrisen och nya begrepp
 står i `docs/doman/ordlista.md`.
 
-- [ ] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md`, avsnittet *Beslut*,
+- [X] T105 [P] [US1] Enhetstester för beslutet `Dubblett` på sin plats i `data-model.md`, avsnittet *Beslut*,
       `data-model.md` `Index` med MD5 i Sorterat och löpnumret i `Dubbletter` (FR-004a)
-- [ ] T106 [P] [US1] Acceptanstest us1_s8, och att samma innehåll och samma taggar nu ger en
+- [X] T106 [P] [US1] Acceptanstest us1_s8, och att samma innehåll och samma taggar nu ger en
       dubblett och inte en krock
-- [ ] T107 [US1] `Dubblett` i `besluta` och MD5 i indexet i `src/sortering/doman/`, och fältet
+- [X] T107 [US1] `Dubblett` i `besluta` och MD5 i indexet i `src/sortering/doman/`, och fältet
       `dubbletter` i sammanställningen (`contracts/revisionslogg.md:67`)
-- [ ] T108 [US1] Körningen genomför `Dubblett` med revisionsraden `dubblett` och `dubblettAv`
+- [X] T108 [US1] Körningen genomför `Dubblett` med revisionsraden `dubblett` och `dubblettAv`
       (`contracts/revisionslogg.md:21-29`) i `src/sortering/tillampning/`. Genomgången ger indexet MD5,
       och en dubblett skjuts aldrig upp (R26 punkt 7)
 

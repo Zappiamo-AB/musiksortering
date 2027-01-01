@@ -862,5 +862,21 @@
       "par": 0,
       "dubbletter": 0
     }
+  },
+  {
+    "commit": "7a201483a9e9bb041ce8aeb2ec984449c32599d5",
+    "datum": "2027-01-01",
+    "pr": 146,
+    "matt": {
+      "tackning": 98.6,
+      "tackning_alla": 98.6,
+      "scenarier_med_test": 25,
+      "luckor": 12,
+      "avvikelser": 0,
+      "cykler": 0,
+      "beroenden": 0,
+      "par": 0,
+      "dubbletter": 0
+    }
   }
 ]
