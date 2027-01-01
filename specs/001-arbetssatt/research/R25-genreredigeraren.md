@@ -80,6 +80,8 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
 
    Ikonen och hämtningsskriptet uppdateras inte av sig själva. Ändras de, eller mappens namn i Drive,
    körs raden i Terminal igen.
+   Inte heller uv uppdateras: finns det redan behålls versionen, också när raden körs igen. Kräver
+   `uv.lock` en nyare uv än 0.14.0 behöver skriptet först ändras så att det byter ut uv i `~/.local/bin`.
 
    Repot har inga släppta versioner, så en merge till `main` som ändrar verktyget når DJ:arna vid
    nästa start. Programmet läggs inte i den delade enheten: där kan alla DJ:er ändra det, och kopian
