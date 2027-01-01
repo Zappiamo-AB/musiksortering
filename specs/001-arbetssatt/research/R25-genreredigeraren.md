@@ -16,7 +16,8 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
    har kvar "all rätt förbehålls" (R1). Sorteringsjobbet använder varken verktyget eller mutagen.
 3. **Beroendena** står i `verktyg/genreredigerare/pyproject.toml` med exakta versioner och är låsta
    med alla indirekta beroenden och kontrollsummor i `uv.lock`. Dependabot följer dem med
-   ekosystemet `uv`, med samma schema, cooldown och undantag för huvudversioner som `npm`.
+   ekosystemet `uv`, med samma schema, cooldown, undantag för huvudversioner och
+   samlade veckoförslag som `npm`.
 
    | Paket | Version | Licens | Skäl |
    |-------|---------|--------|------|

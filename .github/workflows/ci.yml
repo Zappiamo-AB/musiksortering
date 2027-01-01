@@ -3,11 +3,12 @@
 # Två jobb med fasta namn, så att rulesetet kan kräva dem:
 # - "Arbetssättets verktyg" kör lint för Python (beslut R9 punkt 8) och proven för hookarna och
 #   skripten i scripts/ med Python, oavsett projektets språk (beslut R1). Proven kontrollerar
-#   också att uppgifts-id:na är unika i alla specs/*/tasks.md (beslut R5).
+#   också att uppgifts-id:na är unika i alla specs/*/tasks.md (beslut R5). Sedan kör jobbet
+#   genreredigerarens prov (beslut R25 punkt 6).
 # - "Projektets kontroller" kör `make check`, som är projektets gemensamma gränssnitt för lint,
 #   typkontroll, arkitektur och tester, med Node från .nvmrc och paketen från package-lock.json
-#   (beslut R9). Lint för Python och hookarnas Python-prov hoppas över där, eftersom det första
-#   jobbet kör dem. Sedan kör jobbet `make e2e` och sparar acceptanstesternas bevis som
+#   (beslut R9). Lint för Python, hookarnas Python-prov och genreredigerarens prov hoppas över där,
+#   eftersom det första jobbet kör dem. Sedan kör jobbet `make e2e` och sparar acceptanstesternas bevis som
 #   artefakten bevis (beslut R22 punkt 5 och 6 i specs/002-sortering). Därefter bygger det
 #   containern ur Dockerfile och kör den två gånger, utan Drive och utan att publicera den
 #   (beslut R22 punkt 4 i specs/002-sortering).
@@ -59,12 +60,20 @@ jobs:
         run: |
           uv run --no-project --with ruff==0.17.8 ruff check .
           uv run --no-project --with ruff==0.17.8 ruff format --check .
+      # Proven av genreredigerarens installation kör installera.fish och hoppas över utan fish
+      # (beslut R25 punkt 4).
+      - name: Installera fish
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fish
       # Samma låsta versioner som i Makefile, men en arbetare per kärna, eftersom maskinen bara kör
       # det här jobbet (beslut R9 punkt 10).
       - name: Proven för hookarna och skripten
         run: >-
           uv run --no-project --with pytest==8.4.2 --with pyyaml==6.0.4 --with pytest-xdist==3.9.0
           python -m pytest -n auto -q -p no:cacheprovider tests/unit
+      - name: Genreredigerarens prov
+        run: make genreprov
 
   projekt:
     name: Projektets kontroller
@@ -88,8 +97,9 @@ jobs:
           tofu_version: 1.13.13
           # Utan omslaget, som lägger till rader i utskriften som tofuversion läser.
           tofu_wrapper: false
-      # Lint för Python och hookarnas Python-prov körs redan i jobbet Arbetssättets verktyg, så
-      # PYTHONPROV=nej hoppar över båda (beslut R9 punkt 6 och 8).
+      # Lint för Python, hookarnas Python-prov och genreredigerarens prov körs redan i jobbet
+      # Arbetssättets verktyg, så PYTHONPROV=nej hoppar över dem (beslut R9 punkt 6 och 8, R25
+      # punkt 6).
       - name: make check
         run: |
           if [ -f Makefile ] && grep -q '^check:' Makefile; then

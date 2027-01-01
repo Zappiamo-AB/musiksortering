@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
 """Gissar DJ-taggen för en låt ur de sorterade låtarna och de genrebyten som redan är gjorda.
 
 Används av genreredigerare.py. Rör inga ljudfiler.
@@ -17,10 +18,12 @@ ANTAL_FORSLAG = 3
 ARTISTSKILJARE = re.compile(r"\s*(?:,|&|\+|/|;| feat\.? | ft\.? | vs\.? | x )\s*", re.IGNORECASE)
 GASTEN = re.compile(r"(?:feat\.?|ft\.?|featuring) ([^()\[\]]+)", re.IGNORECASE)
 REMIXAREN = re.compile(
-    r"[(\[]([^()\[\]]+?) (?:remix|mix|edit|bootleg|mashup|rework)", re.IGNORECASE)
+    r"[(\[]([^()\[\]]+?) (?:remix|mix|edit|bootleg|mashup|rework)", re.IGNORECASE
+)
 INTE_ARTIST = {"original", "extended", "radio", "club"}
 VERSIONEN = re.compile(
-    r"remix|original mix|extended|radio edit|club mix|mashup|bootleg| vs|feat|remaster")
+    r"remix|original mix|extended|radio edit|club mix|mashup|bootleg| vs|feat|remaster"
+)
 Drag = tuple[str, str | int]
 
 
@@ -115,7 +118,7 @@ class Gissare:
         return {genre: 1 + 5 * byten[genre] for genre in genrer}
 
     def forslag(self, latar: list[Lat]) -> list[str]:
-        """De troligaste genrerna för låtarna tillsammans. Tomt om genrerna redan finns i Sorterat."""
+        """De troligaste genrerna för låtarna tillsammans. Tomt om de redan finns i Sorterat."""
         okanda = [lat for lat in latar if lat.genretext not in self.genrer]
         summan: Counter[str] = Counter()
         for lat in okanda:
