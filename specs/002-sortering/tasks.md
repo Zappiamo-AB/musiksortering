@@ -370,7 +370,7 @@ T184 går i en egen liten PR före D2. Den ändrar bara genrereglerna, så läge
       av påhittade filer i `tests/integration/sortering/`, med hjälpen i `tests/hjalp/` (FR-007b, R17 punkt 2, #127)
 - [X] T208 [US1] `©gen` gäller före `gnre` i `src/sortering/` (`data-model.md` `Taggar.genrer`, FR-007b, R17
       punkt 2, #127) (beror på T207)
-- [ ] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
+- [X] T104 [US1] Prods kontroller i `quickstart.md:49-56` steg 1–4 gjorda med ägaren, och
       schemat startat (huvudagenten)
 
 ---
