@@ -26,7 +26,7 @@ Jobbet skriver en JSON-rad per post på standard ut. Cloud Logging lägger raden
 | `taggar` | `{ genre, artist, titel }` | Taggarna som de stod i filen. De avgjorde platsen, utom genren för en fil i en genremapp (FR-013a). Flera artistvärden skrivs med `, ` emellan. En tagg som saknas är `null`. Utelämnas när taggarna inte lästes eller inte gick att tolka | FR-009 |
 | `skal` | `{ typ, text }` | För `manuell` och `dubblett`. Typerna nedan | FR-010 |
 | `nyGenre` | sträng | För `flytt`, när låten skapar genren: genrens namn, till exempel `House/Orkester`. Annars utelämnad | FR-016a, R26 punkt 8 |
-| `dubblettAv` | `{ filId, sokvag }` | För `dubblett` | FR-010 |
+| `dubblettAv` | `{ filId, sokvag }` | För `dubblett`: filen i Sorterat med samma innehåll. `sokvag` är sökvägen från enhetens rot med filnamnet, till exempel `Sorterat/House/Ture Turbot - Natt i Linköping.mp3` | FR-010 |
 | `urZip` | `{ filId, namn }` | För `uppackad` | R18 |
 | `tagg` | `{ falt, fore, efter, kalla }` | För `tagg` (US3) | FR-011 |
 
@@ -43,7 +43,7 @@ Skälens typer och texter (texterna i specen är ordagranna):
 | `zip-trasig` | `zip går inte att packa upp` |
 | `zip-i-zip` | `zip i zip` |
 | `zip-for-stor` | `zip för stor` |
-| `dubblett` | `dubblett av <sökväg i Sorterat>` |
+| `dubblett` | `dubblett av <sökväg i Sorterat>`, utan `Sorterat/` som i `krock` |
 
 Exempel (US1 scenario 1 och 2):
 
@@ -64,7 +64,7 @@ går då ändå. `severity` är `ERROR` när `utfall` är `avbruten`, annars `IN
 |------|-----|----------|
 | `flyttade` | tal | Antal flyttade till Sorterat. I en provkörning antalet som skulle ha flyttats |
 | `manuell` | `[{ filId, namn, skal }]` | Filerna till `Manuell hantering` med skäl, i ordningen de avgjordes, och en tom lista när det inte finns några. `namn` är namnet i Osorterat och `skal` har samma form som i revisionsraden. I en provkörning filerna som skulle ha gått dit |
-| `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter` |
+| `dubbletter` | `[{ filId, namn, dubblettAv }]` | Filerna till `Dubbletter`, i ordningen de avgjordes, och en tom lista när det inte finns några. `namn` är namnet i Osorterat och `dubblettAv` har samma form som i revisionsraden. I en provkörning filerna som skulle ha gått dit |
 | `vantar` | tal | Filer som lämnades till en senare körning (FR-002a), filer som ändrades, flyttades inom enheten eller lades i papperskorgen under körningen (R16 punkt 2), och zip-filer tills fas 4 är byggd |
 | `kvar` | tal | Filer som inte hanns med inom tidsbudgeten (R15 punkt 3), eller som var kvar när antalet i `--hogst` var nått (R15 punkt 11) |
 | `andradeTaggar` | tal | Ändrade taggar (US3) |
