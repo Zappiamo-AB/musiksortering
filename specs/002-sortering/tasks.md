@@ -545,16 +545,16 @@ driftsatt. T229 görs efter mergen av F2. F3, tydligheten i genreredigeraren (#1
       (huvudagenten)
 - [X] T228 [US2] Ägaren kontrollerar i Serato att en signerad kopia av en låt har kvar signaturen och
       cue points. Rekordbox provas inte (ägarens beslut 2027-01-01). Utfallet skrivs i R26 (huvudagenten)
-- [ ] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
+- [X] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
       (huvudagenten)
 
 ### F3. Tydligheten i genreredigeraren (#145)
 
-- [ ] T233 [US2] Prov i `tests/genreredigerare/`: rutan vid `o` med Enter, `f` och Esc, flera låtar, en tagg
+- [X] T233 [US2] Prov i `tests/genreredigerare/`: rutan vid `o` med Enter, `f` och Esc, flera låtar, en tagg
       som inte kan bli en genre, en signerad låt och en känd genre utan ruta, Sorterat som inte är läst,
       en låt som inte går att signera, ångra, och raderna i genrevalet (FR-016c, R26 punkt 9)
-- [ ] T234 [US2] Rutan vid `o` och raderna i genrevalet i `verktyg/genreredigerare/` (FR-016c, R26 punkt 9)
-- [ ] T235 [US2] Den gröna raden och rutan vid `o` i `docs/information-till-djs.md`, `README.md` och README i
+- [X] T234 [US2] Rutan vid `o` och raderna i genrevalet i `verktyg/genreredigerare/` (FR-016c, R26 punkt 9)
+- [X] T235 [US2] Den gröna raden och rutan vid `o` i `docs/information-till-djs.md`, `README.md` och README i
       Drive (huvudagenten)
 
 ## Dependencies & Execution Order
