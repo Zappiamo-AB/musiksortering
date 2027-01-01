@@ -88,12 +88,15 @@ och hur de signerade låtarna kommer först.
      mapparna de ger, eller antalet när de är många. Enter skapar genrerna och flyttar, `f` flyttar ändå och
      Esc avbryter. Att flytta ändå behövs, eftersom en genre kan ha en regel men inga låtar i Sorterat.
    - Kan någon av taggarna inte bli en genre, som `Deep House` och `5 OTHER`, finns bara `f` och Esc, och
-     rutan råder till att byta genre med `g`.
+     rutan råder till att byta genre med `g`. Visar rutan bara antalet nämner den ändå taggarna som inte kan
+     bli en genre, till exempel `Kan inte bli en genre: Deep House`: högst tre, och sedan antalet resten.
    - Signaturen skrivs före flytten. En låt som inte går att signera flyttas inte. Ett enda ångra tar
      tillbaka både flytten och signaturen.
    - Är Sorterat inte läst räknas alla taggar som nya, som i bekräftelsen, och rutan säger det.
    - Raden i genrevalet är `+ Skapa genren: <tagg>` i grönt när taggen kan bli en genre, annars taggen i gult
-     med texten att den inte kan bli en genre. Båda visar hur många låtar i mappen som har taggen.
+     med texten att den inte kan bli en genre. Båda visar hur många låtar i mappen som har taggen. Det gäller
+     också när Sorterat inte är läst, så en genre som redan finns kan då visas som en att skapa. Bekräftelsen
+     säger att den kan finnas.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 
