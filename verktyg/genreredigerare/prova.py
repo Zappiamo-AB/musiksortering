@@ -171,17 +171,32 @@ async def genrerna_i_sorterat():
     with mock.patch.object(g,"hitta",trog):
         async with app.run_test(size=(150,40)) as p:
             await vanta_tills(p,lambda: not app.upptagen); await p.press("g"); await p.pause(); ruta=app.screen
-            assert ruta.val==["Fel tagg"] and "Läser" in ruta.kallan,ruta.val
+            assert ruta.val==["Fel tagg"] and "Läser" in ruta.gissare.kallan,ruta.val
             slapp.set(); await vanta_tills(p,lambda: app.sorterade_genrer); await p.pause()
             assert ruta.val==["2 DANCE","2 RADIO 80s","Fel tagg"],ruta.val
-            assert ruta.raden("2 DANCE").plain=="2 DANCE  (2)" and "finns inte i Sorterat" in ruta.raden("Fel tagg").plain
-            assert app.kallan=="Genrer från 4 låtar i Sorterat, 1 gick inte att läsa",app.kallan
+            assert ruta.raden("2 DANCE").plain=="★ 2 DANCE  (förslag, 2)" and "finns inte i Sorterat" in ruta.raden("Fel tagg").plain
+            assert app.gissare.kallan=="Genrer från 4 låtar i Sorterat, 1 gick inte att läsa",app.gissare.kallan
             sidan=app.screen_stack[0].query_one("#genrer"); rader=[str(o.prompt) for o in sidan.options]
             assert rader==["Alla  (1)","Fel tagg  (1)","Fler genrer i Sorterat (g byter)","2 DANCE  (2)","2 RADIO 80s  (1)"],rader
             assert [o.disabled for o in sidan.options]==[False,False,True,True,True] and sidan.options[1].prompt.style=="yellow"
             await p.press(*"80s"); await p.press("enter"); await vanta_tills(p,lambda: not app.upptagen)
     assert g.las_falt(g.oppna(M/"under/d.mp3"),g.GENRE)==["2 RADIO 80s"]
     print("ok genrerna i hela Sorterat")
-sorterat_hittas(); asyncio.run(genrerna_i_sorterat())
+def gissningen():
+    def lat(namn,genre,artist,titel="Natt",langd=200,**k): return g.Lat(Path(namn),{g.GENRE:[genre] if genre else [],g.TITEL:[titel],g.ARTIST:[artist]},langd=langd,**k)
+    facit=[lat(f"h{i}","1 HOUSE ELECTRO","Ture Turbot",langd=400,bpm="128") for i in range(4)]+[lat(f"r{i}","2 RADIO ROCK","Stig Spigg",bpm="90",ar="1985") for i in range(4)]
+    gissare=g.Gissare(facit,{})
+    assert gissare.forslag([lat("x","Electronica","Ture Turbot, Ny Artist",langd=390)])[0]=="1 HOUSE ELECTRO"
+    assert gissare.forslag([lat("x","Dance","Okänd","Dag (Stig Spigg Remix)")])[0]=="2 RADIO ROCK"
+    assert gissare.forslag([lat("x","2 RADIO ROCK","Ture Turbot")])==[] and g.Gissare([],{}).forslag([lat("x","Dance","A")])==[]
+    assert gissare.forslag([lat("x","","Stig Spigg")])[0]=="2 RADIO ROCK"
+    # loggen: äldre rader utan fältnamn räknas, andra fält och trasiga rader gör det inte
+    logg=d/"gissa.jsonl"; logg.write_text("\n".join(['{"fore":["Dance"],"efter":["2 RADIO ROCK"]}']*9+['{"falt":"titel","fore":["Dance"],"efter":["X"]}',"trasig","[]"]))
+    byten=g.tidigare_byten(logg)
+    assert byten=={"Dance":{"2 RADIO ROCK":9}},byten
+    okand=lat("x","Dance","Okänd",langd=0); assert g.Gissare(facit+[lat("h9","1 HOUSE ELECTRO","B")],{}).forslag([okand])[0]=="1 HOUSE ELECTRO"
+    assert g.Gissare(facit+[lat("h9","1 HOUSE ELECTRO","B")],byten).forslag([okand])[0]=="2 RADIO ROCK"
+    print("ok gissningen")
+gissningen(); sorterat_hittas(); asyncio.run(genrerna_i_sorterat())
 asyncio.run(flyttarna(True)); asyncio.run(flyttarna(False))
 asyncio.run(appen()); print("loggrader",len(g.LOGGEN.read_text().splitlines())); print("ALLT OK")

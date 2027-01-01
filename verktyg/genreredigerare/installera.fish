@@ -4,7 +4,7 @@
 #     fish verktyg/genreredigerare/installera.fish
 #
 # Därefter: genre <mapp>
-# Avinstallera: rm ~/bin/genreredigerare.py ~/.config/fish/functions/genre.fish
+# Avinstallera: rm ~/bin/genreredigerare.py ~/bin/genregissning.py ~/.config/fish/functions/genre.fish
 
 if not command -q uv
     echo "uv saknas. Installera det med: brew install uv" >&2
@@ -13,7 +13,7 @@ end
 
 set -l har (path resolve (status dirname))
 mkdir -p ~/bin
-and cp $har/genreredigerare.py ~/bin/genreredigerare.py
+and cp $har/genreredigerare.py $har/genregissning.py ~/bin/
 and alias --save genre 'uv run --script ~/bin/genreredigerare.py' >/dev/null
 or begin
     echo "Installationen misslyckades." >&2

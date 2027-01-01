@@ -12,6 +12,7 @@ andra taggar lika, samma längd) innan originalet skrivs. Varje ändring loggas 
 ~/.local/state/genreredigerare/andringar.jsonl.
 
 När genren byts visas taggarna från alla låtar i Sorterat, också när mappen är en annan.
+En låt med en genre som inte finns där får förslag, gissade ur de sorterade låtarna och loggen.
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from datetime import datetime
 from pathlib import Path
 
 import mutagen
+from genregissning import UTAN_GENRE, Gissare, tidigare_byten
 from mutagen.aiff import AIFF
 from mutagen.id3 import ID3, TCON, TIT2, TPE1, TXXX, TextFrame
 from mutagen.mp3 import MP3
@@ -46,7 +48,6 @@ from textual.widgets.option_list import Option
 
 ANDELSER = {".mp3", ".flac", ".m4a", ".aif", ".aiff", ".wav", ".ogg"}
 MED_ID3 = {".mp3": MP3, ".aif": AIFF, ".aiff": AIFF, ".wav": WAVE}
-UTAN_GENRE = "(ingen genretagg)"
 OSORTERAT = "Osorterat"
 SORTERAT = "Sorterat"
 SORTERAT_I_DRIVE = "Library/CloudStorage/GoogleDrive-*/*/Musiksortering/Sorterat"
@@ -226,19 +227,48 @@ class Lat:
     fil: Path
     varden: dict[Falt, list[str]] = field(default_factory=dict)
     fel: str = ""
+    langd: float = 0
+    bpm: str = ""
+    ar: str = ""
 
     def text(self, falt: Falt) -> str:
         return ", ".join(self.varden.get(falt, []))
+
+    @property
+    def titel(self) -> str:
+        return self.text(TITEL)
+
+    @property
+    def artister(self) -> list[str]:
+        return self.varden.get(ARTIST, [])
 
     @property
     def genretext(self) -> str:
         return "; ".join(self.varden.get(GENRE, [])).strip() or UTAN_GENRE
 
 
+BPM = ("TBPM", "tmpo", "bpm")
+AR = ("TDRC", "TYER", "\xa9day", "date")
+
+
+def forsta_vardet(ljud, nycklar: tuple[str, ...]) -> str:
+    """Det första värdet bland fälten, som bara läses för gissningen."""
+    for nyckel in nycklar if ljud.tags is not None else ():
+        try:
+            varden = ljud.tags.get(nyckel)
+        except (KeyError, ValueError):  # Vorbis godtar inte alla tecken i namnet
+            continue
+        if varden:
+            return str(varden.text[0] if isinstance(varden, TextFrame) else varden[0])
+    return ""
+
+
 def las_lat(fil: Path) -> Lat:
     try:
         ljud = oppna(fil)
-        return Lat(fil, {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST)})
+        varden = {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST)}
+        return Lat(fil, varden, langd=ljud.info.length, bpm=forsta_vardet(ljud, BPM),
+                   ar=forsta_vardet(ljud, AR))
     except Exception as fel:  # en trasig fil ska inte stoppa listan
         return Lat(fil, fel=str(fel) or type(fel).__name__)
 
@@ -291,9 +321,10 @@ class Genreval(ModalScreen[str | None]):
 
     BINDINGS = [Binding("escape", "avbryt", "Avbryt")]
 
-    def __init__(self, har: Counter[str], sorterat: Counter[str], rubrik: str, kallan: str) -> None:
+    def __init__(self, har: Counter[str], gissare: Gissare, latar: list[Lat], rubrik: str) -> None:
         super().__init__()
-        self.har, self.sorterat, self.rubrik, self.kallan = har, sorterat, rubrik, kallan
+        self.har, self.gissare, self.latar, self.rubrik = har, gissare, latar, rubrik
+        self.forslag = gissare.forslag(latar)
         self.val: list[str] = []
 
     def compose(self) -> ComposeResult:
@@ -301,31 +332,38 @@ class Genreval(ModalScreen[str | None]):
             yield Static(Text(self.rubrik))
             yield Input(placeholder="Sök, eller skriv en ny genretagg", id="nytt")
             yield OptionList(id="val")
-            yield Static(Text(self.kallan), id="kallan")
+            yield Static(Text(self.gissare.kallan), id="kallan")
             yield Static("↑↓ välj   Enter använd   Esc avbryt")
 
     def on_mount(self) -> None:
         self.fyll("")
         self.query_one("#nytt").focus()
 
-    def nya_genrer(self, sorterat: Counter[str], kallan: str) -> None:
+    def nya_genrer(self, gissare: Gissare) -> None:
         """Sorterat blev läst medan rutan var öppen."""
-        self.sorterat = sorterat
-        self.query_one("#kallan", Static).update(Text(kallan))
+        self.gissare, self.forslag = gissare, gissare.forslag(self.latar)
+        self.query_one("#kallan", Static).update(Text(gissare.kallan))
         self.fyll(self.query_one("#nytt", Input).value)
 
     def raden(self, genre: str) -> Text:
-        if genre in self.sorterat:
-            return Text(f"{genre}  ({self.sorterat[genre]})")
+        sorterat = self.gissare.genrer
+        if genre in self.forslag:
+            return Text(f"★ {genre}  (förslag, {sorterat[genre]})", style="bold cyan")
+        if genre in sorterat:
+            return Text(f"{genre}  ({sorterat[genre]})")
         return Text(f"{genre}  ({self.har[genre]}, finns inte i {SORTERAT})", style="yellow")
+
+    def traffar(self, text: str) -> list[str]:
+        """Genrerna som innehåller texten: först den exakta, sedan förslagen och sedan resten."""
+        alla = sorted({*self.har, *self.gissare.genrer}, key=str.lower)
+        ordning = dict.fromkeys([g for g in alla if g == text] + self.forslag + alla)
+        return [genre for genre in ordning if text.lower() in genre.lower()]
 
     def fyll(self, text: str) -> None:
         text = text.strip()
-        traffar = [g for g in sorted({*self.har, *self.sorterat}, key=str.lower) if text.lower() in g.lower()]
-        exakt = [g for g in traffar if g == text]
-        self.val = exakt + [g for g in traffar if g != text]
+        self.val = self.traffar(text)
         rader = [self.raden(g) for g in self.val]
-        if text and not exakt:
+        if text and text not in self.val:
             self.val.append(text)
             rader.append(Text(f"+ Skapa ny: {text}", style="bold green"))
         lista = self.query_one("#val", OptionList)
@@ -406,8 +444,7 @@ class Genreredigerare(App):
     def __init__(self, mappen: Path, sorterat: Path | None = None) -> None:
         super().__init__()
         self.mappen, self.sorterat = mappen, sorterat
-        self.sorterade_genrer: Counter[str] = Counter()
-        self.kallan = f"Läser genrerna i {SORTERAT} …"
+        self.gissare = Gissare([], {}, f"Läser genrerna i {SORTERAT} …")
         self.latar: dict[str, Lat] = {}
         self.markerade: set[str] = set()
         self.vald_genre: str | None = None
@@ -429,14 +466,14 @@ class Genreredigerare(App):
     def on_mount(self) -> None:
         self.sub_title = str(self.mappen)
         tabellen = self.query_one(DataTable)
-        for namn, bredd in (("", 2), ("Genre", 26), ("Titel", 36), ("Artist", 28), ("Fil", 50)):
+        for namn, bredd in (("", 2), ("Genre", 36), ("Titel", 36), ("Artist", 28), ("Fil", 50)):
             tabellen.add_column(namn, width=bredd)
         tabellen.focus()
         self.las_in()
         self.las_sorterat()
 
     def status(self, text: str) -> None:
-        self.query_one("#status", Static).update(Text(text))
+        self.screen_stack[0].query_one("#status", Static).update(Text(text))
 
     @work(thread=True)
     def las_in(self) -> None:
@@ -452,23 +489,35 @@ class Genreredigerare(App):
     @work(thread=True)
     def las_sorterat(self) -> None:
         """Genretaggarna i hela Sorterat, så att valet inte bara visar dem i den egna mappen."""
-        genrer: Counter[str] = Counter()
+        latar: list[Lat] = []
         kallan = f"Hittar inte {SORTERAT}, visar bara genrerna i mappen"
         if self.sorterat is not None:
             with ThreadPoolExecutor(8) as pool:
                 latar = list(pool.map(las_lat, hitta(self.sorterat)))
-            genrer.update(lat.genretext for lat in latar if not lat.fel)
-            del genrer[UTAN_GENRE]
             kallan = f"Genrer från {len(latar)} låtar i {SORTERAT}"
             if olasta := sum(bool(lat.fel) for lat in latar):
                 kallan += f", {olasta} gick inte att läsa"
-        self.call_from_thread(self.sorterat_last, genrer, kallan)
+        self.call_from_thread(self.sorterat_last, Gissare(latar, tidigare_byten(LOGGEN), kallan))
 
-    def sorterat_last(self, genrer: Counter[str], kallan: str) -> None:
-        self.sorterade_genrer, self.kallan = genrer, kallan
+    def sorterat_last(self, gissare: Gissare) -> None:
+        self.gissare = gissare
         self.rita_sidan(self.antal())
+        self.rita_latarna()
         if isinstance(self.screen, Genreval):
-            self.screen.nya_genrer(genrer, kallan)
+            self.screen.nya_genrer(gissare)
+
+    @property
+    def sorterade_genrer(self) -> Counter[str]:
+        return self.gissare.genrer
+
+    def genrecell(self, lat: Lat) -> Text:
+        """Genren, och den troligaste genren i Sorterat när låtens egen inte finns där."""
+        if lat.fel:
+            return Text(f"FEL: {lat.fel}", style="red")
+        cellen = Text(lat.genretext)
+        if forslag := self.gissare.forslag([lat]):
+            cellen.append(f" → {forslag[0]}?", style="bold cyan")
+        return cellen
 
     def inlast(self, latar: list[Lat]) -> None:
         self.latar = {str(lat.fil): lat for lat in latar}
@@ -481,7 +530,7 @@ class Genreredigerare(App):
         return Counter(lat.genretext for lat in self.latar.values() if not lat.fel)
 
     def synliga(self) -> list[str]:
-        sokt = self.query_one("#sok", Input).value.strip().lower()
+        sokt = self.screen_stack[0].query_one("#sok", Input).value.strip().lower()
         return [
             nyckel for nyckel, lat in self.latar.items()
             if (self.vald_genre is None or (not lat.fel and lat.genretext == self.vald_genre))
@@ -518,14 +567,13 @@ class Genreredigerare(App):
         return Text(f"{genre}  ({antal})", style="yellow" if avviker else "")
 
     def rita_latarna(self) -> None:
-        tabellen = self.query_one(DataTable)
+        tabellen = self.screen_stack[0].query_one(DataTable)
         rad = tabellen.cursor_row
         tabellen.clear()
         for nyckel in self.synliga():
             lat = self.latar[nyckel]
-            genren = Text(f"FEL: {lat.fel}", style="red") if lat.fel else Text(lat.genretext)
             tabellen.add_row(
-                Text("●" if nyckel in self.markerade else ""), genren, Text(lat.text(TITEL)),
+                Text("●" if nyckel in self.markerade else ""), self.genrecell(lat), Text(lat.titel),
                 Text(lat.text(ARTIST)), Text(str(lat.fil.relative_to(self.mappen))), key=nyckel,
             )
         if tabellen.row_count:
@@ -533,7 +581,8 @@ class Genreredigerare(App):
         self.visa_antal()
 
     def visa_antal(self) -> None:
-        self.status(f"{self.query_one(DataTable).row_count} visas   {len(self.markerade)} markerade")
+        visas = self.screen_stack[0].query_one(DataTable).row_count
+        self.status(f"{visas} visas   {len(self.markerade)} markerade")
 
     def under_markoren(self) -> str | None:
         tabellen = self.query_one(DataTable)
@@ -634,7 +683,8 @@ class Genreredigerare(App):
 
         genrer = self.antal()
         del genrer[UTAN_GENRE]
-        self.push_screen(Genreval(genrer, self.sorterade_genrer, rubrik, self.kallan), klart)
+        latarna = [self.latar[nyckel] for nyckel in valda]
+        self.push_screen(Genreval(genrer, self.gissare, latarna, rubrik), klart)
 
     def action_till_osorterat(self) -> None:
         flyttar, felen = [], []
