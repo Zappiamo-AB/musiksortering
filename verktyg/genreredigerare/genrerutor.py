@@ -1,16 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-"""Rutorna som öppnas över listan: genrevalet, bekräftelsen av en ny genre, och texten för en titel
-eller artist."""
+"""Rutorna som öppnas över listan: genrevalet, bekräftelsen av en ny genre, flytten av en låt vars
+genre inte är skapad, och texten för en titel eller artist."""
 
 from __future__ import annotations
 
 from collections import Counter
+from enum import Enum
 from typing import ClassVar
 
 from genregissning import Gissare
-from genrelatar import SORTERAT, Lat
+from genrelatar import FLYTTBARA, SORTERAT, Lat
 from genretaggar import GENRE, SIGNATUR, Varden
-from nya_genrer import ar_other, genren_ur_taggen, signaturen
+from nya_genrer import ar_other, genren_att_skapa, genren_ur_taggen, signeringen
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding, BindingType
@@ -18,6 +19,13 @@ from textual.containers import Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Static
 from textual.widgets.option_list import Option
+
+KAN_FINNAS = f"{SORTERAT} är inte läst, så genren kan redan finnas."
+FLEST_TAGGAR = 3  # så många taggar nämner rutan vid flytten
+
+
+def latar_i_ord(antal: int) -> str:
+    return "1 låt" if antal == 1 else f"{antal} låtar"
 
 
 class Bekraftelse(ModalScreen[bool]):
@@ -45,8 +53,7 @@ class Bekraftelse(ModalScreen[bool]):
                 "Låten hamnar i Manuell hantering när den sorteras.",
                 "Enter skriv taggen   Esc ändra",
             ]
-        kan_finnas = f"{SORTERAT} är inte läst, så genren kan redan finnas."
-        osakerheten = [] if self.sorterat_ar_last else [kan_finnas]
+        osakerheten = [] if self.sorterat_ar_last else [KAN_FINNAS]
         if self.genren is None:
             return [
                 f"{self.genretagg} skapar ingen ny genre",
@@ -70,6 +77,89 @@ class Bekraftelse(ModalScreen[bool]):
 
     def action_avbryt(self) -> None:
         self.dismiss(False)
+
+
+class Flyttval(Enum):
+    """Vad användaren valde i rutan vid flytten. Ett avbrott är inget val."""
+
+    SKAPA = "skapa genrerna och flytta"
+    FLYTTA = "flytta ändå"
+
+
+class Flyttruta(ModalScreen[Flyttval | None]):
+    """Säger före flytten att låtarnas genrer inte är skapade (FR-016c)."""
+
+    BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("enter", "skapa", "Skapa och flytta"),
+        Binding("f", "flytta", "Flytta ändå"),
+        Binding("escape", "avbryt", "Avbryt"),
+    ]
+
+    def __init__(self, taggarna: Counter[str], sorterat_ar_last: bool) -> None:
+        """Taggarna som inte är skapade, med antalet låtar som har dem."""
+        super().__init__()
+        self.taggarna, self.sorterat_ar_last = taggarna, sorterat_ar_last
+        self.genrerna = {taggen: genren_att_skapa(taggen) for taggen in taggarna}
+        self.gar_att_skapa = None not in self.genrerna.values()
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="bekraftelse"):
+            for stycket in self.styckena():
+                yield Static(Text(stycket))
+
+    def styckena(self) -> list[str]:
+        osakerheten = [] if self.sorterat_ar_last else [KAN_FINNAS]
+        return [*self.taggstyckena(), *osakerheten, *self.foljden()]
+
+    def taggstyckena(self) -> list[str]:
+        if len(self.genrerna) == 1:
+            [(taggen, genren)] = self.genrerna.items()
+            if genren is None:
+                return [f"{taggen} finns inte i {SORTERAT} och kan inte bli en genre"]
+            return [f"{taggen} finns inte i {SORTERAT} än", f"Mappen blir: {SORTERAT}/{genren}"]
+        latarna = latar_i_ord(self.taggarna.total())
+        rubriken = f"{latarna} har {len(self.genrerna)} genretaggar som inte finns i {SORTERAT} än"
+        if len(self.genrerna) <= FLEST_TAGGAR:
+            return [rubriken, "\n".join(map(self.taggraden, self.genrerna))]
+        return [rubriken] if self.gar_att_skapa else [rubriken, self.omojliga()]
+
+    def omojliga(self) -> str:
+        """De första taggarna som inte kan bli en genre, och antalet resten."""
+        taggarna = [taggen for taggen, genren in self.genrerna.items() if genren is None]
+        resten = len(taggarna) - FLEST_TAGGAR
+        slutet = f" och {resten} till" if resten > 0 else ""
+        return f"Kan inte bli en genre: {', '.join(taggarna[:FLEST_TAGGAR])}{slutet}"
+
+    def taggraden(self, taggen: str) -> str:
+        genren = self.genrerna[taggen]
+        foljden = "kan inte bli en genre" if genren is None else f"{SORTERAT}/{genren}"
+        return f"{taggen}: {foljden}"
+
+    def foljden(self) -> list[str]:
+        """Vart låtarna troligen går, och valen som finns."""
+        latarna = "låten" if self.taggarna.total() == 1 else "låtarna"
+        hamnar = f"hamnar {latarna} troligen i {FLYTTBARA[0]} igen."
+        if not self.gar_att_skapa:
+            return [
+                f"Vid en flytt {hamnar}",
+                "Avbryt och byt genre med g.",
+                "f flytta ändå   Esc avbryt",
+            ]
+        genrerna = "genren" if len(self.genrerna) == 1 else "genrerna"
+        return [
+            f"Utan att {genrerna} skapas {hamnar}",
+            f"Enter skapa {genrerna} och flytta   f flytta ändå   Esc avbryt",
+        ]
+
+    def action_skapa(self) -> None:
+        if self.gar_att_skapa:
+            self.dismiss(Flyttval.SKAPA)
+
+    def action_flytta(self) -> None:
+        self.dismiss(Flyttval.FLYTTA)
+
+    def action_avbryt(self) -> None:
+        self.dismiss(None)
 
 
 class Genreval(ModalScreen[Varden | None]):
@@ -107,7 +197,12 @@ class Genreval(ModalScreen[Varden | None]):
             return Text(f"★ {genre}  (förslag, {sorterat[genre]})", style="bold cyan")
         if genre in sorterat:
             return Text(f"{genre}  ({sorterat[genre]})")
-        return Text(f"{genre}  ({self.har[genre]}, finns inte i {SORTERAT})", style="yellow")
+        antal = self.har[genre]
+        if genren_att_skapa(genre) is None:
+            return Text(f"{genre}  ({antal}, kan inte bli en genre)", style="yellow")
+        return Text(
+            f"+ Skapa genren: {genre}  ({latar_i_ord(antal)} har taggen)", style="bold green"
+        )
 
     def traffar(self, text: str) -> list[str]:
         """Genrerna som innehåller texten: först den exakta, sedan förslagen och sedan resten."""
@@ -135,8 +230,8 @@ class Genreval(ModalScreen[Varden | None]):
 
         def klart(bekraftad: bool | None) -> None:
             if bekraftad:
-                signatur = [] if ar_other(genre) else [signaturen(genre)]
-                self.dismiss({GENRE: [genre], SIGNATUR: signatur})
+                utan_signatur: Varden = {GENRE: [genre], SIGNATUR: []}
+                self.dismiss(utan_signatur if ar_other(genre) else signeringen(genre, [genre]))
 
         self.app.push_screen(Bekraftelse(genre, self.gissare.sorterat_ar_last), klart)
 

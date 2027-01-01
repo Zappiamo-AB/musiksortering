@@ -1,7 +1,7 @@
 # R26. Nya genrer ur signerade genretaggar (2027-01-01)
 
-Del av [research för 002-sortering](../research.md). Krav FR-016a och FR-016b i
-[spec.md](../spec.md), #134.
+Del av [research för 002-sortering](../research.md). Krav FR-016a, FR-016b och FR-016c i
+[spec.md](../spec.md), #134 och #145.
 
 **Status**: godkänd av ägaren 2027-01-01, med jämförelsen i punkt 4.
 
@@ -83,6 +83,20 @@ och hur de signerade låtarna kommer först.
      i mappen som taggen ger. Har en låt i Sorterat taggen men ligger i en annan genre, till exempel efter en
      genremapp i Osorterat (FR-013a), räknas taggen som känd och signeras inte. Nästa låt med taggen hamnar då
      i `Manuell hantering`. Byts taggen på den första låten räknas genren som ny igen.
+   Ägarens beslut 2027-01-01 om en ny genre som inte är skapad (FR-016c, #145):
+   - `o` visar en ruta när någon av låtarna har en ny tagg utan giltig signatur. Rutan visar taggarna och
+     mapparna de ger, eller antalet när de är många. Enter skapar genrerna och flyttar, `f` flyttar ändå och
+     Esc avbryter. Att flytta ändå behövs, eftersom en genre kan ha en regel men inga låtar i Sorterat.
+   - Kan någon av taggarna inte bli en genre, som `Deep House` och `5 OTHER`, finns bara `f` och Esc, och
+     rutan råder till att byta genre med `g`. Visar rutan bara antalet nämner den ändå taggarna som inte kan
+     bli en genre, till exempel `Kan inte bli en genre: Deep House`: högst tre, och sedan antalet resten.
+   - Signaturen skrivs före flytten. En låt som inte går att signera flyttas inte. Ett enda ångra tar
+     tillbaka både flytten och signaturen.
+   - Är Sorterat inte läst räknas alla taggar som nya, som i bekräftelsen, och rutan säger det.
+   - Raden i genrevalet är `+ Skapa genren: <tagg>` i grönt när taggen kan bli en genre, annars taggen i gult
+     med texten att den inte kan bli en genre. Båda visar hur många låtar i mappen som har taggen. Det gäller
+     också när Sorterat inte är läst, så en genre som redan finns kan då visas som en att skapa. Bekräftelsen
+     säger att den kan finnas.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 

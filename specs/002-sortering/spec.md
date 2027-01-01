@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session. Ändringen för #134 (FR-016a, FR-016b och US2 s9–s14) godkänd av ägaren 2027-01-01
+**Status**: Godkänd av ägaren 2026-12-26, med förbehållet att genrelistan konsolideras med förslagen i en senare session. Ändringen för #134 (FR-016a, FR-016b och US2 s9–s14) godkänd av ägaren 2027-01-01. Ändringen för #145 (FR-016c) godkänd av ägaren 2027-01-01
 
 **Input**: User description: "DJ:s som spelar för DJ Piggvar lägger musikfiler i en osorterad mapp i Zappiamos Google Drive. Tjänsten ska flytta filerna till en sorterad mapp med hierarkin genre/artist/låt, så att DJ:s kan synka ned dem och dela cue points. Saknas eller är metadata (ID3) fel ska tjänsten hämta den från en extern källa och skriva den till filen. Tjänsten körs autonomt utan att någon startar den. Varje flytt och ändring av metadata ska gå att spåra i efterhand (audit-logg)."
 
@@ -585,6 +585,13 @@ Dubbletterna, före fas 3 (ägarens beslut 2027-01-01, #72):
   genretaggen i ett eget fält i filen, utan hemlig nyckel. Den MUST sluta gälla när genretaggen ändras.
   Byter användaren genre i verktyget MUST den gamla signaturen tas bort, och ångra MUST återställa både
   genretaggen och signaturen. Övriga taggar MUST vara oförändrade (ägarens beslut 2027-01-01, #134).
+- **FR-016c**: Genreredigeraren MUST göra det tydligt att en ny genre behöver skapas. Flyttar användaren
+  låtar till Osorterat, och någon av dem har en genre som inte finns och saknar giltig signatur, MUST
+  verktyget först säga att låten troligen hamnar i `Manuell hantering` och låta användaren skapa genren och
+  flytta, flytta ändå eller avbryta. Kan taggen inte bli en genre (FR-016b) MUST verktyget säga det, och då
+  går det bara att flytta ändå eller avbryta. Ångra MUST återställa både flytten och signaturen. I
+  genrevalet MUST en genre som låten har, men som inte finns, visas som en genre att skapa (ägarens beslut
+  2027-01-01, #145).
 
 **Taggar från extern källa (US3)**
 

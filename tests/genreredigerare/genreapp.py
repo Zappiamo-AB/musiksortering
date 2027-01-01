@@ -78,6 +78,12 @@ class Anvandaren:
         texterna = [str(rutan.content) for rutan in self.app.screen.query(Static)]
         return " ".join(" ".join(texterna).split())
 
+    def rutans_rader(self) -> list[str]:
+        """Raderna i den öppna rutan som de står, utan de tomma."""
+        assert self.rutan_ar_oppen(), "ingen ruta visas"
+        texterna = [str(rutan.content) for rutan in self.app.screen.query(Static)]
+        return [rad for rad in "\n".join(texterna).splitlines() if rad.strip()]
+
     async def ny_genre(self, text: str) -> None:
         """Väljer en genre som inte finns i Sorterat och bekräftar den."""
         await self.byt_genre(text)
@@ -107,6 +113,10 @@ class Anvandaren:
         """Meddelandena som visas, det äldsta först."""
         return list(self.app._notifications)
 
+    def feltexten(self) -> str:
+        """Texten i alla felmeddelanden som visas."""
+        return "\n".join(m.message for m in self.meddelandena() if m.severity == "error")
+
     def ar_igang(self) -> bool:
         return self.app.return_code is None
 
@@ -133,7 +143,12 @@ class Anvandaren:
 
     def valets_rader(self) -> list[str]:
         """Raderna i det öppna genrevalet."""
-        return [str(rad.prompt) for rad in self.app.screen.query_one("#val", OptionList).options]
+        return list(self.valets_farger())
+
+    def valets_farger(self) -> dict[str, str]:
+        """Raderna i det öppna genrevalet, med textens stil."""
+        raderna = self.app.screen.query_one("#val", OptionList).options
+        return {str(rad.prompt): str(rad.prompt.style) for rad in raderna}
 
     def rutan_ar_oppen(self) -> bool:
         return len(self.app.screen_stack) > 1

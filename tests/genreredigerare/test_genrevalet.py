@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from genreapp import FIL, GENRE, Anvandaren, appen, appen_lasande, i_appen
+from genrefacit import SIGNATURERNA
 from genreljud import signaturen, skriv_lat, vardet
 from genreredigerare import hitta_sorterat
 from mutagen.mp3 import MP3
@@ -74,8 +75,8 @@ async def test_genrevalet_visar_genrerna_i_hela_sorterat(enhet: Path) -> None:
         "2 DANCE",
         "Fel tagg",
     ]
-    assert "finns inte i Sorterat" in rader[2]
-    assert not any("finns inte i Sorterat" in rad for rad in rader[:2])
+    assert rader[2] == "Fel tagg  (1, kan inte bli en genre)"
+    assert not any("kan inte bli en genre" in rad for rad in rader[:2])
 
 
 @i_appen
@@ -156,6 +157,67 @@ async def test_en_genre_ar_ny_tills_sorterat_ar_last(
         assert not anvandaren.rutan_ar_oppen(), "genren finns i Sorterat"
     assert "kan redan finnas" in texten
     assert (vardet(fil, "genre"), signaturen(fil)) == (["2 DANCE"], [])
+
+
+# --- En genre som låten har men som inte finns (T233, FR-016c i specs/002-sortering) -------------
+
+
+@pytest.mark.parametrize(
+    ("genretaggarna", "raden", "fargen"),
+    [
+        pytest.param(
+            ["1 HOUSE SYMFONIORKESTER"],
+            "+ Skapa genren: 1 HOUSE SYMFONIORKESTER  (1 låt har taggen)",
+            "green",
+            id="en lat",
+        ),
+        pytest.param(
+            ["1 HOUSE SYMFONIORKESTER"] * 2,
+            "+ Skapa genren: 1 HOUSE SYMFONIORKESTER  (2 låtar har taggen)",
+            "green",
+            id="flera latar",
+        ),
+        pytest.param(
+            ["Deep House"],
+            "Deep House  (1, kan inte bli en genre)",
+            "yellow",
+            id="ingen siffra",
+        ),
+        pytest.param(
+            ["5 OTHER"] * 2,
+            "5 OTHER  (2, kan inte bli en genre)",
+            "yellow",
+            id="aldrig en genre",
+        ),
+    ],
+)
+@i_appen
+async def test_genrevalet_visar_om_en_genre_som_inte_finns_gar_att_skapa(
+    enhet: Path, genretaggarna: list[str], raden: str, fargen: str
+) -> None:
+    for nummer, genretagg in enumerate(genretaggarna):
+        skriv_lat(enhet / MANUELL / f"ny{nummer}.mp3", genretagg)
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
+        await anvandaren.tryck("g")
+        fargerna = anvandaren.valets_farger()
+    assert raden in fargerna
+    assert fargen in fargerna[raden]
+
+
+@i_appen
+async def test_enter_pa_raden_skapa_genren_oppnar_bekraftelsen_och_signerar(enhet: Path) -> None:
+    fil = skriv_lat(enhet / MANUELL / "ny.mp3", "1 HOUSE ORKESTER")
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
+        await anvandaren.sok("ny.mp3")
+        await anvandaren.tryck("g")
+        rader = anvandaren.valets_rader()
+        plats = rader.index("+ Skapa genren: 1 HOUSE ORKESTER  (1 låt har taggen)")
+        await anvandaren.tryck(*["down"] * plats, "enter")
+        assert "House/Orkester" in anvandaren.bekraftelsens_text()
+        assert signaturen(fil) == [], "signaturen skrevs före bekräftelsen"
+        await anvandaren.tryck("enter")
+    assert vardet(fil, "genre") == ["1 HOUSE ORKESTER"]
+    assert signaturen(fil) == [SIGNATURERNA["1 HOUSE ORKESTER"]]
 
 
 # --- Förslagen -----------------------------------------------------------------------------------

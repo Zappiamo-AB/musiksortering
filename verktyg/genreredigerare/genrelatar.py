@@ -4,11 +4,23 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from genregissning import forsta_genren
-from genretaggar import ARTIST, GENRE, TITEL, Falt, Taggfel, forsta_vardet, las_falt, oppna
+from genretaggar import (
+    ARTIST,
+    GENRE,
+    SIGNATUR,
+    TITEL,
+    Falt,
+    Taggfel,
+    forsta_vardet,
+    las_falt,
+    oppna,
+)
+from nya_genrer import signaturen
 
 ANDELSER = {".mp3", ".flac", ".m4a", ".aif", ".aiff", ".wav", ".ogg"}
 OSORTERAT = "Osorterat"
@@ -59,6 +71,11 @@ class Lat:
     def genretext(self) -> str:
         return forsta_genren(self.varden.get(GENRE, []))
 
+    @property
+    def ar_signerad(self) -> bool:
+        """Om signaturen gäller låtens genre, så att tjänsten skapar den."""
+        return signaturen(self.genretext) in self.varden.get(SIGNATUR, [])
+
 
 BPM = ("TBPM", "tmpo", "bpm")
 AR = ("TDRC", "TYER", "\xa9day", "date")
@@ -67,7 +84,7 @@ AR = ("TDRC", "TYER", "\xa9day", "date")
 def las_lat(fil: Path) -> Lat:
     try:
         ljud = oppna(fil)
-        varden = {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST)}
+        varden = {falt: las_falt(ljud, falt) for falt in (GENRE, TITEL, ARTIST, SIGNATUR)}
         return Lat(
             fil,
             varden,
@@ -77,6 +94,11 @@ def las_lat(fil: Path) -> Lat:
         )
     except Exception as fel:  # noqa: BLE001 - en trasig fil ska inte stoppa listan
         return Lat(fil, fel=str(fel) or type(fel).__name__)
+
+
+def att_skapa(latar: list[Lat], genrer: Collection[str]) -> list[Lat]:
+    """Låtarna vars genre inte finns i Sorterat och inte är signerad (FR-016c)."""
+    return [lat for lat in latar if lat.genretext not in genrer and not lat.ar_signerad]
 
 
 def saknade(lat: Lat) -> list[str]:
