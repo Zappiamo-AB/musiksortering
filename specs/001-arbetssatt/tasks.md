@@ -561,8 +561,8 @@ av `main`, och ägaren har sett att cue points finns kvar i Serato och Rekordbox
       målen i `Makefile`, steget i `ci.yml` och ekosystemet `uv` i `.github/dependabot.yml`
       (R25 punkt 2–6) (#122)
 - [X] T214 Verktygets kod utan fynd från ruff och med kodhälsa 10,0, och `prova.py` borttagen (#122)
-- [ ] T215 Ändra genren på en kopia av en låt med cue points, och kontrollera i Serato och Rekordbox
-      att de finns kvar (ägaren) (R25) (#122)
+- [ ] T215 Ändra genren på en kopia av en låt med cue points, och kontrollera i Serato att de finns
+      kvar. Rekordbox ingår inte (ägarens beslut 2027-01-01) (ägaren) (R25) (#122)
 - [X] T216 Rättelserna efter förgranskningen av #135, med prov som är röda först: valet med musen,
       kopian när återställningen misslyckas, låtar med flera genrer, Ctrl+Q under skrivning och ett
       ångra som misslyckas för några filer (R25 punkt 7) (#122)

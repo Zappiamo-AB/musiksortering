@@ -90,7 +90,7 @@ Källor, lästa 2027-01-01:
 var kvar i Serato.
 
 **Inte kontrollerat**: detsamma i Rekordbox, och i Serato med andra format än MP3. Där visar bara
-proven att fälten är oförändrade.
+proven att fälten är oförändrade. Ägaren beslutade 2027-01-01 att provet i Serato räcker.
 
 **Alternativ som övervägdes**:
 
