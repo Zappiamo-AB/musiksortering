@@ -44,8 +44,8 @@ som GitHub slutar stödja, utan att någon PR säger det.
 **Invändningar**:
 
 - `agentgranskning.yml` ändras i samma PR som resten (ägarens beslut 2027-01-01), trots regeln i
-  `CLAUDE.md` om en egen PR. CI granskar inte en sådan PR, så den granskas med `/granska-pr` i en ny
-  session före merge.
+  `CLAUDE.md` om en egen PR. CI:s granskning kör PR:ens egen version av arbetsflödet och räknas
+  därför inte, så PR:en granskas också med `/granska-pr` i en ny session före merge.
 - Projektmallen har inte kunnat pröva pushen med deploy-nyckeln i *Bocka av*. Den kontrolleras
   efter mergen, tillsammans med driftsättningen.
 - OpenTofu får inga säkerhetsuppdateringar från Dependabot (R13).
