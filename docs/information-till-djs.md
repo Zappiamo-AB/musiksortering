@@ -39,6 +39,9 @@ Har låten redan den nya taggen, till exempel från Serato, trycker du `g` och v
 Osorterat med `o`: Enter skapar genren och flyttar låten, `f` flyttar den ändå och Esc avbryter. Flyttar
 du den utan att skapa genren hamnar den troligen i Manuell hantering igen.
 
+En tagg som inte kan bli en genre, som `Deep House`, är gul i listan. Då går det inte att skapa genren, så
+avbryt med Esc och byt genre med `g`.
+
 - Taggen börjar med en siffra och ett mellanslag. Det första ordet blir den yttre mappen och resten
   blir undermappen.
 - Skriv bindestreck i ord som hör ihop: `3 HIP-HOP` ger `Hip-hop`, men `3 HIP HOP` ger `Hip/Hop`.
