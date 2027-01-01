@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """En flytt till Osorterat skriver aldrig över en fil och görs aldrig från Sorterat (T211, R25
-punkt 7)."""
+punkt 7).
+
+Låtarnas genre finns i Sorterat, så att flytten görs utan rutan om en ny genre (FR-016c i
+specs/002-sortering). Den provas i test_ny_genre_vid_flytt.py."""
 
 from pathlib import Path
 
@@ -62,7 +65,7 @@ async def test_flytten_skriver_inte_over_och_ror_inte_sorterat(
     enhet: Path, mapp: str, flyttar: dict[str, str]
 ) -> None:
     fore = _filerna(enhet)
-    async with appen(enhet / mapp) as anvandaren:
+    async with appen(enhet / mapp, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
     assert _filerna(enhet) == _med_flyttade(fore, flyttar)
@@ -74,7 +77,7 @@ async def test_angra_flyttar_tillbaka_filerna(
     enhet: Path, mapp: str, flyttar: dict[str, str]
 ) -> None:
     fore = _filerna(enhet)
-    async with appen(enhet / mapp) as anvandaren:
+    async with appen(enhet / mapp, enhet / "Sorterat") as anvandaren:
         raderna = anvandaren.raderna()
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
@@ -86,11 +89,11 @@ async def test_angra_flyttar_tillbaka_filerna(
 
 @i_appen
 async def test_listan_visar_de_flyttade_bara_nar_osorterat_ar_med(enhet: Path) -> None:
-    async with appen(enhet / MANUELL) as anvandaren:
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
         assert sorted(anvandaren.kolumnen(FIL)) == ["krock.mp3", "utan_tagg.mp3"]
-    async with appen(enhet) as anvandaren:
+    async with appen(enhet, enhet / "Sorterat") as anvandaren:
         assert "Osorterat/a.mp3" in anvandaren.kolumnen(FIL)
 
 
@@ -98,7 +101,7 @@ async def test_listan_visar_de_flyttade_bara_nar_osorterat_ar_med(enhet: Path) -
 async def test_flytten_behaller_samma_fil(enhet: Path) -> None:
     """Google Drive ska se en flytt och inte en ny fil."""
     fore = (enhet / MANUELL / "a.mp3").stat().st_ino
-    async with appen(enhet / MANUELL) as anvandaren:
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
     assert (enhet / "Osorterat/a.mp3").stat().st_ino == fore
@@ -115,7 +118,7 @@ async def test_en_lat_i_sorterat_flyttas_inte_ens_nar_den_ar_ensam_vald(enhet: P
 @i_appen
 async def test_angra_later_en_fil_som_tjansten_har_sorterat_vara(enhet: Path) -> None:
     fore = _filerna(enhet)
-    async with appen(enhet / MANUELL) as anvandaren:
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
         (enhet / "Osorterat/a.mp3").rename(enhet / "Sorterat/Dance/a.mp3")
@@ -127,7 +130,7 @@ async def test_angra_later_en_fil_som_tjansten_har_sorterat_vara(enhet: Path) ->
 async def test_angra_gar_att_gora_om_for_flytten_som_misslyckades(enhet: Path) -> None:
     fore = _filerna(enhet)
     krocken = enhet / MANUELL / "a.mp3"
-    async with appen(enhet / MANUELL) as anvandaren:
+    async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("a")
         await anvandaren.tryck("o")
         krocken.write_bytes(b"annan")

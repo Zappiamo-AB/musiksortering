@@ -103,6 +103,13 @@ def satt_signaturen(fil: Path, signatur: str) -> None:
     taggarna.save(v2_version=3, v23_sep=None)
 
 
+def ta_bort_titeln(fil: Path) -> None:
+    """Tar bort titeln i en MP3 med ID3v2.3, utan att ändra något annat."""
+    taggarna = ID3(fil, v2_version=3)
+    taggarna.delall("TIT2")
+    taggarna.save(v2_version=3, v23_sep=None)
+
+
 def _tagga_flac(fil: Path) -> None:
     ljud = FLAC(fil)
     ljud["genre"] = ["Pop", "Disco"]
