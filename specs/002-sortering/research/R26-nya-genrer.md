@@ -112,7 +112,12 @@ egenskaper nämner bara filer, inte mappar
 En körning som startar inom ungefär en minut efter att en genre skapades kan alltså sakna den. Schemat går
 var tionde minut, så det gäller en körning som startar direkt efter en annan.
 
+**Kontrollerat i Serato 2027-01-01** (T228, ägaren), med en signerad kopia av en FLAC-låt: signaturen gällde
+före och efter att Serato hade sparat en ny cue point, antalet Serato-fält var detsamma (8), och alla cue
+points fanns kvar.
+
 **Inte kontrollerat**:
 
-- **Serato och Rekordbox**: att de behåller fältet och cue points. Ägaren provar med en signerad kopia av en
-  låt före provet i prod. Tappas fältet efter att låten har sorterats gör det inget, eftersom genren finns.
+- **Rekordbox**, och andra format än FLAC i Serato (ägarens beslut 2027-01-01). Tappas fältet efter att låten
+  har sorterats gör det inget, eftersom genren finns. Tappas det före sorteringen hamnar låten i
+  `Manuell hantering` och kan signeras igen.

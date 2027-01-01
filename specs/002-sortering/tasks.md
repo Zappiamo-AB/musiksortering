@@ -542,8 +542,8 @@ driftsatt. T229 görs efter mergen av F2.
 - [ ] T227 [US2] Texten om nya genrer i `docs/information-till-djs.md` och `README.md`: hur en genre
       skapas, bindestreck i ord som hör ihop, och att en mapp som skapas för hand inte blir en genre
       (huvudagenten)
-- [ ] T228 [US2] Ägaren kontrollerar i Serato och Rekordbox att en signerad kopia av en låt har kvar
-      signaturen och cue points. Utfallet skrivs i R26 (huvudagenten)
+- [ ] T228 [US2] Ägaren kontrollerar i Serato att en signerad kopia av en låt har kvar signaturen och
+      cue points. Rekordbox provas inte (ägarens beslut 2027-01-01). Utfallet skrivs i R26 (huvudagenten)
 - [ ] T229 [US2] Provet i prod med ägarens väntande låt, efter ägarens ja, med utfallet i `docs/drift.md`
       (huvudagenten)
 
