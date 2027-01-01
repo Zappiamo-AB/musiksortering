@@ -33,6 +33,7 @@ MISSLYCKADE = pytest.mark.parametrize(
         pytest.param(Natet.bryts_halvvags, id="avbruten halvvägs"),
         pytest.param(Natet.svarar_med_en_webbsida, id="en webbsida i stället för arkivet"),
         pytest.param(Natet.saknar_programmet, id="arkivet saknar programmet"),
+        pytest.param(Natet.saknar_lasningen, id="arkivet saknar uv.lock"),
     ],
 )
 
@@ -124,6 +125,16 @@ def test_en_misslyckad_hamtning_andrar_inte_det_som_ar_installerat(
     misslyckas(macen.natet)
     macen.kor_som_fil()
     assert macen.allt_i_hemmet() == fore
+
+
+@MISSLYCKADE
+def test_en_misslyckad_forsta_hamtning_lamnar_ingen_ikon(
+    macen: Macen, misslyckas: Callable
+) -> None:
+    misslyckas(macen.natet)
+    svar = macen.kor_som_fil()
+    assert svar.returncode != 0, svar.stdout + svar.stderr
+    assert list(macen.ikonen.parent.iterdir()) == []
 
 
 @pytest.mark.parametrize("enheterna", ["Delade enheter", "Shared drives"])

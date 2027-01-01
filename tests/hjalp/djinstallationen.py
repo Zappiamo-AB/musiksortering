@@ -103,8 +103,14 @@ class Natet:
         self.arkivet.write_text("<html>Logga in på nätet</html>\n", encoding="utf-8")
 
     def saknar_programmet(self) -> None:
+        self._publicera_utan("genreredigerare.py")
+
+    def saknar_lasningen(self) -> None:
+        self._publicera_utan("uv.lock")
+
+    def _publicera_utan(self, namn: str) -> None:
         filerna = innehallet("ofullständig")
-        del filerna["genreredigerare.py"]
+        del filerna[namn]
         self.publicera(filerna)
 
     def hamtat(self) -> list[str]:
