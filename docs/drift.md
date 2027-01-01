@@ -52,7 +52,7 @@ Ingen domän behövs: jobbet har ingen publik adress (R1).
 - [x] Ruleset `main` (finns 2026-12-22)
 - [x] Automatisk borttagning av grenar (finns 2026-12-22)
 - [x] Projektboarden *musiksortering spec-kit*, nummer 2 hos Zappiamo-AB (2026-12-22)
-- [ ] Boardens inbyggda arbetsflöden (#7)
+- [x] Boardens inbyggda arbetsflöden (2027-01-01, #7)
 - [x] Miljön `bocka-av`, bara för `main`, med `BOCKA_AV_NYCKEL` och `PROJEKT_TOKEN`, och
       variabeln `PROJEKT_NUMMER` (2026-12-22, #6)
 - [x] `opentofu/setup-opentofu@*` bland organisationens tillåtna actions (2026-12-25, R13 punkt 1, #14)

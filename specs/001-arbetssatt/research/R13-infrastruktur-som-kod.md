@@ -79,7 +79,7 @@ Underlag, kontrollerat 2026-12-25:
 | CI | `opentofu/setup-opentofu` låser versionen med `tofu_version` och underhålls av communityn. v2.0.2 är den senaste versionen | github.com/opentofu/setup-opentofu |
 | Providerns nedladdning | `tofu init` frågar `registry.opentofu.org` och laddar ner `opentofu/terraform-provider-google` från `github.com`, som skickar vidare till `release-assets.githubusercontent.com` | `TF_LOG=debug tofu init` och `curl -I` 2026-12-25 |
 | Providern | `hashicorp/google` 8.12.0 (2026-11-17) | github.com/hashicorp/terraform-provider-google/releases |
-| Dependabot | Har ekosystemet `opentofu`, men inga säkerhetsuppdateringar. Om det också uppdaterar `.terraform.lock.hcl` är inte kontrollerat. Det hör till #3 | docs.github.com: supported-ecosystems-and-repositories |
+| Dependabot | Har ekosystemet `opentofu`, men inga säkerhetsuppdateringar. Uppdaterar också `.terraform.lock.hcl` (kontrollerat 2027-01-01, R27) | docs.github.com: supported-ecosystems-and-repositories |
 | Testkatalogen | `tofu test -test-directory=path` sätter katalogen för testerna, förval `tests` | `tofu test -help` i OpenTofu 1.13.13 |
 | gsutil | Ingår inte i gcloud efter mars 2027. `gcloud storage` ersätter det | docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud |
 | gcloud | Den senaste versionen är 596.0.2 (2026-12-23). Ägarens maskin har uppdaterats från 462.0.0 till 596.0.2 (2026-12-25) | docs.cloud.google.com/sdk/docs/release-notes |

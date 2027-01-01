@@ -1,18 +1,24 @@
-# Dependabot föreslår nya versioner, en PR per ekosystem och vecka. Arbetsflödena fäster varje
+# Dependabot letar efter nya versioner varje vecka. Arbetsflödena fäster varje
 # action med commitens SHA och taggen i en kommentar, och Dependabot föreslår en ny SHA i en PR.
 #
 # cooldown: en version måste ha funnits i sju dagar innan den föreslås, eftersom ett kapat
 # paket oftast upptäcks inom den tiden. Säkerhetsuppdateringar väntar inte.
-# ignore: nya huvudversioner föreslås inte, eftersom de görs i en egen PR för en uppgift.
+# ignore: nya huvudversioner av npm, uv, basbilden och OpenTofu föreslås inte, eftersom de görs i en
+# egen PR för en uppgift. Nya huvudversioner av actions föreslås, så att de inte blir kvar på en
+# version som GitHub slutar stödja (beslut R27 punkt 3). Reglerna för PR:erna står i R27 punkt 1.
 #
-# npm: paketen i package.json och package-lock.json (beslut R9), med samma inställningar och
-# en grupp som samlar veckans förslag i en PR.
+# npm: paketen i package.json och package-lock.json (beslut R9), med en grupp som samlar
+# veckans förslag i en PR.
 #
 # uv: genreredigerarens paket i verktyg/genreredigerare/pyproject.toml och uv.lock (beslut R25
 # punkt 3), med samma inställningar som npm och en egen grupp.
 #
 # docker: basbilden i Dockerfile, som är låst med digest (beslut R22 punkt 4 i
-# specs/002-sortering), med samma inställningar som github-actions.
+# specs/002-sortering), med samma schema, cooldown och spärr som npm.
+#
+# opentofu: providern i infra/ och .terraform.lock.hcl (beslut R27 punkt 4), med samma schema,
+# cooldown och spärr som npm. group-by samlar katalogerna i en PR, så att de har samma version av
+# providern. OpenTofu får inga säkerhetsuppdateringar från Dependabot (R13).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -21,10 +27,6 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    ignore:
-      - dependency-name: "*"
-        update-types:
-          - version-update:semver-major
   - package-ecosystem: npm
     directory: "/"
     schedule:
@@ -67,3 +69,21 @@ updates:
       - dependency-name: "*"
         update-types:
           - version-update:semver-major
+  - package-ecosystem: opentofu
+    directories:
+      - "/infra/ci"
+      - "/infra/fakturering"
+      - "/infra/sortering"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
+    groups:
+      veckans-opentofu:
+        group-by: dependency-name
+        patterns:
+          - "*"

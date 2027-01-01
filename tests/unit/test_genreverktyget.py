@@ -19,6 +19,7 @@ import yaml
 REPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOT / "tests/hjalp"))
 
+from dependabot import ekosystemet, undantaget_for_alla
 from genreverktyget import KATALOGEN, VERKTYGET, kor, med_falskt_uv, ren_miljo, uvs_argument
 from projektkopia import kopiera_projektet
 
@@ -153,27 +154,12 @@ def test_licenstexten_ar_gpl_version_2() -> None:
 # --- Dependabot ----------------------------------------------------------------------------------
 
 
-def _ekosystemet(namn: str) -> dict[str, Any]:
-    traffar = [
-        post
-        for post in _las_yaml(".github/dependabot.yml")["updates"]
-        if post["package-ecosystem"] == namn
-    ]
-    assert len(traffar) == 1, f"ekosystemet {namn} finns {len(traffar)} gånger"
-    return traffar[0]
-
-
-def _undantaget_for_alla(post: dict[str, Any]) -> list[dict[str, Any]]:
-    """Undantaget för huvudversioner. npm har också ett eget för typescript."""
-    return [undantag for undantag in post["ignore"] if undantag["dependency-name"] == "*"]
-
-
 def test_dependabot_foljer_verktygets_katalog() -> None:
-    assert _ekosystemet("uv")["directory"].strip("/") == KATALOGEN
+    assert ekosystemet("uv")["directory"].strip("/") == KATALOGEN
 
 
 def test_dependabot_har_samma_installningar_for_uv_som_for_npm() -> None:
-    uv, npm = _ekosystemet("uv"), _ekosystemet("npm")
+    uv, npm = ekosystemet("uv"), ekosystemet("npm")
     assert uv["schedule"] == npm["schedule"]
     assert uv["cooldown"] == npm["cooldown"]
-    assert _undantaget_for_alla(uv) == _undantaget_for_alla(npm)
+    assert undantaget_for_alla(uv) == undantaget_for_alla(npm)
