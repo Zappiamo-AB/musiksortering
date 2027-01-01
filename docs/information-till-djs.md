@@ -12,7 +12,7 @@ här först och kopiera den sedan till Drive, så att repot visar vad DJ:arna ha
 **Lägg nya filer i Osorterat.** Programmet tittar där var tionde minut och lägger
 filen i Sorterat, i mappen för sin genre, oftast inom en kvart. Mellan 03:00
 och 07:00 sorteras inget, och det du lägger efter 02:45 är sorterat senast 07:15. Zip-filer
-packas upp. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
+packas inte upp än, så packa upp dem själv och lägg dit låtarna. Filen behåller sitt innehåll, men den får ett nytt namn: `Artist - Titel`.
 
 **Så är Sorterat ordnat.** Överst ligger House, Dance, Radio och Set, och i dem en mapp per stil, till exempel
 `Radio/Rock` och `House/Electro`. `Set/Avslut` är för låtar som avslutar ett set. Låtarna ligger direkt i mappen, i ordning efter artist. Mappen
@@ -25,8 +25,7 @@ annan genre lägger du den i en mapp i Osorterat som heter precis som genremappe
 exempel `Osorterat/Radio/Rock`, innan den sorteras. För en stil
 skapar du båda mapparna: `Osorterat/Rock` räcker inte. `Osorterat/Dance` ger
 Dance.
-Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Det
-gäller också en zip-fil som ligger i mappen. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
+Alla låtar i mappen hamnar i den genren, så ge inte en egen mapp ett sådant namn av misstag. Taggen i filen ändras inte, så DJ-programmet visar fortfarande den gamla genren.
 
 **Importera bara från Sorterat till Serato och Rekordbox, aldrig från Osorterat.** Filerna
 flyttas ur Osorterat, så en låt som du har importerat därifrån blir "saknad" i ditt bibliotek

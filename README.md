@@ -9,11 +9,12 @@ i Serato, Rekordbox och andra DJ-program.
 
 ## Status
 
-Projektet är i uppstart. Teknikstacken är beslutad i
-[R1](specs/001-arbetssatt/research/R1-teknikstack.md): TypeScript i ett Cloud Run-jobb i
-`europe-north2`. Kvar innan första spec är uppstartens lappar på
-[projektboarden](https://github.com/orgs/Zappiamo-AB/projects/2), till exempel verktygskedjan
-och arkitekturkontrollen.
+Den första versionen av sorteringen ([spec 002](specs/002-sortering/spec.md)) är byggd och körs i ett
+Cloud Run-jobb i `europe-north2`, skrivet i TypeScript
+([R1](specs/001-arbetssatt/research/R1-teknikstack.md)). Dubbletter, zip-filer och resten av specen
+byggs i de följande faserna i [`tasks.md`](specs/002-sortering/tasks.md). Läget syns på
+[projektboarden](https://github.com/orgs/Zappiamo-AB/projects/2), och det som är driftsatt står i
+[`docs/drift.md`](docs/drift.md).
 
 ## Arbetssätt
 

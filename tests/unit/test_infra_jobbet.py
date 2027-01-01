@@ -1,9 +1,9 @@
-"""Schemat i `infra/sortering/` byggs ur konfigurationen och startas i kod (T061, T080, T177).
+"""Schemat i `infra/sortering/` byggs ur konfigurationen och startas i kod (T061, T080, T104, T177).
 
 R15 punkt 1, 9 och 10 och R24 punkt 13 i 002-sortering. `tests/infra/sortering/sortering.tftest.hcl`
-prövar att schemat bara finns i prod, är pausat och har rätt cron-uttryck. Men `tofu test` ser bara
+prövar att schemat bara finns i prod, är igång och har rätt cron-uttryck. Men `tofu test` ser bara
 de resurser det nämner, och inte varifrån ett värde kommer. Provet läser därför modulernas `*.tf`
-som text, utan kommentarer: `sortering` är det enda schemat, `local.sorteringen_startad` är `false`
+som text, utan kommentarer: `sortering` är det enda schemat, `local.sorteringen_startad` är `true`
 och styr både pausen och spärren `SORTERING`, och cron-uttrycket och tidszonen står inte för hand.
 Provet visar också att sökningarna hittar felen i en påhittad modul.
 """
@@ -44,9 +44,9 @@ def test_de_andra_modulerna_har_inget_schema(modulen: str) -> None:
     assert SCHEMARESURS.findall(_koden(REPOT, modulen)) == [], f"{modulen} (R24 punkt 13)"
 
 
-def test_sorteringen_ar_inte_startad_i_kod() -> None:
+def test_sorteringen_ar_startad_i_kod() -> None:
     startad = STARTAD.findall(_koden(REPOT))
-    assert startad == ["false"], f"{VARDET} är {startad}, ska vara false tills T104 (R15 punkt 10)"
+    assert startad == ["true"], f"{VARDET} är {startad}, ska vara true efter T104 (R15 punkt 10)"
 
 
 def test_schemats_paus_styrs_av_vardet_i_koden() -> None:

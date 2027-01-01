@@ -9,10 +9,10 @@ locals {
 
   region = "europe-north2"
 
-  # Startar sorteringen i prod: släpper spärren och pausen i schemat (R15 punkt 9 och 10). Ändras till
-  # true i T104, i en egen PR som ägaren mergar. Fram till dess släpper prod bara fram en begränsad
-  # körning, som ägaren startar för hand (R15 punkt 11). Testmiljön är inte spärrad.
-  sorteringen_startad = false
+  # Sorteringen är startad i prod: spärren är släppt och schemat är igång (T104, R15 punkt 9 och 10).
+  # Med false är schemat pausat, och prod släpper bara fram en begränsad körning, som ägaren startar för
+  # hand (R15 punkt 11). Testmiljön är inte spärrad.
+  sorteringen_startad = true
 
   # contracts/konfiguration.md, Miljövariabler på jobbet. Cloud Run sätter resten.
   miljovariabler = {
@@ -104,7 +104,7 @@ resource "google_cloud_scheduler_job" "sortering" {
   schedule    = local.cron
   time_zone   = local.schema.tidszon
 
-  # Pausat tills T104 (R15 punkt 9).
+  # Styrs av samma värde som spärren (R15 punkt 9 och 10).
   paused = !local.sorteringen_startad
 
   # En missad körning tas av nästa, så inga omförsök (R15 punkt 4).
