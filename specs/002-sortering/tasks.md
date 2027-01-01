@@ -509,6 +509,9 @@ uppgifter för tester och kod skrivs först då (R21 punkt 4, `plan.md:25-26`).
 - **Fas 3, 4, 6** bygger på fas 2 och kan i princip tas i vilken ordning som helst, men planen
   tar dem i ordning. Demon av US1 (T117) görs efter fas 3 och 4, av US2 (T136) efter fas 5
   och av US4 (T137) efter fas 6.
+- **#134** (en ny genre utan kodändring) görs före fas 3, som ett tillägg till skiva 1, som redan har
+  US2 s2 och s8 (ägarens beslut 2027-01-01). Resten av US2 (fas 5) väntar fortfarande på demon av
+  US1 (T117). Uppgifterna läggs till när ändringen av specen är godkänd.
 - **Fas 5** väntar dessutom på ägarens konsoliderade genrelista.
 - **Fas 7** väntar på R14 och läggs sist.
 

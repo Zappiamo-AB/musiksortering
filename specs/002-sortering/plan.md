@@ -85,6 +85,9 @@ avsnitt 3.
 | 5 | US4 | s2, s3 | Inget nytt för DJ:arna. Ägaren ser skäl och felplacerade filer |
 | 6 | US3 | s1–s5 | Filer utan genre får den från den externa källan. Börjar när R14 är beslutat. Texten till DJ:arna uppdateras innan |
 
+#134 (en ny genre utan kodändring) görs före skiva 2, som ett tillägg till skiva 1 (ägarens beslut
+2027-01-01). Skiva 4 väntar fortfarande på demon av US1 efter skiva 3.
+
 Provkörningen och larmet ligger i skiva 1, före sin story, eftersom princip VIII kräver en
 provkörning innan prod körs och eftersom jobbet körs utan att någon tittar. Platsens form
 (US2 s2 och s8) ligger också i skiva 1, eftersom en fil aldrig flyttas ur Sorterat (FR-003d).
