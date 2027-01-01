@@ -37,6 +37,12 @@ test.each(LJUDFORMATEN)("en signatur för en annan genretagg i %s gäller inte",
   expect(await lasTaggarna(format, { egen })).toMatchObject({ signerad: false });
 });
 
+test("signaturen räknas på taggen som den står, så fler blanksteg gör den ogiltig", async () => {
+  const egen = { ...SIGNERADE, genre: "1  HOUSE   ORKESTER" };
+
+  expect(await lasTaggarna("mp3", { egen })).toMatchObject({ signerad: false });
+});
+
 test("en giltig signatur läses ur ID3v2.4", async () => {
   expect(await lasTaggarna("mp3", { id3version: 4, egen: SIGNERADE })).toMatchObject({
     signerad: true,

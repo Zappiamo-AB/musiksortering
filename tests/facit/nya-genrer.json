@@ -42,6 +42,14 @@
       "signatur": "v1:d29821e932c1c88e82c4dae31f246c86ff2f02645b2b738480f359a247049dc7"
     },
     {
+      "genretagg": "1  HOUSE   ORKESTER",
+      "signatur": "v1:cdd8067c32376a47aedaabecc4e47d7a92a96fd62bf4d9c54c3728ca697f9253"
+    },
+    {
+      "genretagg": "5  OTHER",
+      "signatur": "v1:0145245f29f6a7296a3dabe6a46aadde3f2a130dd56fb265fe9ed9611cfb2528"
+    },
+    {
       "genretagg": "Deep House",
       "signatur": "v1:9b252d0e20e8dd3178287fef91c802ade83b27f708de0648021e416befc76126"
     },
@@ -106,6 +114,14 @@
     {
       "genretagg": "1 HOUSE AC/DC",
       "genre": "House/Ac_dc"
+    },
+    {
+      "genretagg": "1  HOUSE   ORKESTER",
+      "genre": "House/Orkester"
+    },
+    {
+      "genretagg": "1 HOUSE HIP  HOP",
+      "genre": "House/Hip hop"
     },
     {
       "genretagg": "Deep House",

@@ -6,7 +6,7 @@ import { expect, test } from "vitest";
 import { Drivefel } from "../../../src/sortering/tillampning/portar.ts";
 import { enhetMed, mp3, signerad, sokvagarna } from "../../hjalp/acceptans.ts";
 import { revisionspost } from "../../hjalp/driftposter.ts";
-import { mappId } from "../../hjalp/driveIMinnet.ts";
+import { mappId, type DriveIMinnet, type NyFil } from "../../hjalp/driveIMinnet.ts";
 import { korIngangen, korMotMinnet } from "../../hjalp/jobbkorning.ts";
 import { mapparnaISorterat, paborjade } from "../../hjalp/nyaGenrer.ts";
 
@@ -126,6 +126,11 @@ test.each([
   { fall: "utan titel", andrat: { titel: "" }, text: "titel saknades" },
   { fall: "utan siffra", andrat: { genre: "Deep House" }, text: "okänd genre: Deep House" },
   { fall: "med 5 OTHER", andrat: { genre: "5 OTHER" }, text: "okänd genre: 5 OTHER" },
+  {
+    fall: "med två blanksteg i 5 OTHER",
+    andrat: { genre: "5  OTHER" },
+    text: "okänd genre: 5  OTHER",
+  },
 ])("en signerad låt $fall skapar ingen genre", async ({ andrat, text }) => {
   const drive = enhetMed(signerad("natt.mp3", { ...NATT, ...andrat }));
 
@@ -241,3 +246,52 @@ test.each([
     ]);
   },
 );
+
+/** Mappen House/Orkester är skapad för hand och har redan en fil på platsen för NATT. */
+const medUpptagenPlats = (...filerna: readonly NyFil[]): DriveIMinnet =>
+  enhetMed(
+    ...filerna,
+    mp3("upptagen", NATT, { namn: "Ture Turbot - Natt.mp3", foralder: "orkester" }),
+  )
+    .laggMapp("house", "House", SORTERAT)
+    .laggMapp("orkester", "Orkester", "house");
+
+const KROCKEN = { typ: "krock", text: "krock med House/Orkester/Ture Turbot - Natt.mp3" };
+
+test.each([
+  { korningen: "körning", argument: [] },
+  { korningen: "provkörning", argument: ["--prov"] },
+])("en signerad låt som krockar skapar ingen genre i en $korningen", async ({ argument }) => {
+  const drive = medUpptagenPlats(
+    signerad("natt.mp3", NATT, skapadKlockan("08")),
+    mp3("osignerad.mp3", KVALL, skapadKlockan("09")),
+  );
+
+  const { slutkod, revisionsrader } = await korIngangen({ skapaDrive: () => drive, argument });
+
+  expect(slutkod).toBe(0);
+  expect(paborjade(revisionsrader)).toEqual([
+    expect.objectContaining({ filId: "fil-natt.mp3", handelse: "manuell", skal: KROCKEN }),
+    expect.objectContaining({
+      filId: "fil-osignerad.mp3",
+      skal: { typ: "okand-genre", text: "okänd genre: 1 HOUSE ORKESTER" },
+    }),
+  ]);
+  expect(drive.skapadeGenrer()).toEqual([]);
+  expect(drive.anropen).not.toContain("markaSomGenre orkester");
+});
+
+test("nästa signerade låt utan krock skapar genren", async () => {
+  const drive = medUpptagenPlats(
+    signerad("natt.mp3", NATT, skapadKlockan("08")),
+    signerad("kvall.mp3", KVALL, skapadKlockan("09")),
+  );
+
+  const { revisionsrader } = await korMotMinnet(drive);
+
+  expect(paborjade(revisionsrader)).toEqual([
+    expect.objectContaining({ filId: "fil-natt.mp3", skal: KROCKEN }),
+    expect.objectContaining({ filId: "fil-kvall.mp3", nyGenre: "House/Orkester" }),
+  ]);
+  expect(drive.skapadeGenrer()).toEqual(["Sorterat/House/Orkester"]);
+});

@@ -18,6 +18,7 @@ test.each([
   { fall: "ett annat skiftläge", genretagg: "1 house orkester", skapad: "House/Orkester" },
   { fall: "en annan siffra", genretagg: "2 HOUSE ORKESTER", skapad: "House/Orkester" },
   { fall: "yttre blanksteg", genretagg: " 1 HOUSE ORKESTER ", skapad: "House/Orkester" },
+  { fall: "flera blanksteg i rad", genretagg: "1 HOUSE HIP  HOP", skapad: "House/Hip hop" },
   { fall: "exakt genrens namn", genretagg: "House/Orkester", skapad: "House/Orkester" },
   { fall: "en genre utan undermapp", genretagg: "4 LOUNGE", skapad: "Lounge" },
   { fall: "mappens eget skrivsätt", genretagg: "1 HOUSE ORKESTER", skapad: "HOUSE/orkester" },
