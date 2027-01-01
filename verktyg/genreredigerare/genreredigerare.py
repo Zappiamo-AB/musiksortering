@@ -425,7 +425,9 @@ class Genreredigerare(App):
         elif gjort:
             self.senaste = gjort
         self.rita_om_efter_arbetet()
-        self.visa_gjort(gjort, angra)
+        # Kunde inget göras av ett arbete med flyttar räcker felet.
+        if gjort or not utforandet.kvar.flyttar:
+            self.visa_gjort(gjort, angra)
         self.visa_fel(utforandet.felen)
 
     def visa_gjort(self, gjort: Arbete, angra: bool) -> None:
