@@ -30,7 +30,8 @@ och hur de signerade låtarna kommer först.
 5. **Märkningen**: mappen får `appProperties` `genre=skapad`. En ny mapp skapas med märkningen i samma
    anrop, före flytten av låten. Finns mappen omärkt får den märkningen med `files.update`. En yttre mapp
    som bara skapas för undermappens skull märks inte. Avbryts körningen efter mappen finns en tom genre,
-   och nästa körning fortsätter.
+   och nästa körning fortsätter. Ändras den signerade låten precis före flytten ligger
+   den kvar, men genren finns. Den har då ingen revisionsrad med `nyGenre`.
 6. **De skapade genrerna** läses ur samma listning som i dag: märkta mappar direkt i Sorterat eller en nivå
    ned, utan `/` i namnet. En märkt mapp på en annan plats är ingen genre. Genrelistan i repot gäller vid
    samma namn. Finns genren i två mappar, också med olika skiftläge, gäller den som skapades först, som för

@@ -65,6 +65,44 @@ test.each([
   ]);
 });
 
+/** Mapparna som filen ligger i, den innersta först, med namnen var för sig. */
+const mapparnaOver = (drive: DriveIMinnet, id: string): readonly string[] => {
+  const filen = drive.ogonblicksbild().find((en) => en.id === id);
+  const mappen = drive.ogonblicksbild().find((en) => en.id === filen?.foralder);
+  return mappen === undefined ? [] : [mappen.namn, ...mapparnaOver(drive, mappen.id)];
+};
+
+// Drive tillåter / i ett mappnamn, så mappen har samma sökväg som genren i två nivåer.
+test.each([
+  {
+    fall: "en signerad låt med en ny genre",
+    namn: "House/Orkester",
+    filen: signerad("natt.mp3", NATT),
+    mapparna: ["Orkester", "House", "Sorterat"],
+    skapade: ["Sorterat/House/Orkester"],
+  },
+  {
+    fall: "en osignerad låt med en genre ur listan",
+    namn: "Dance/Techno",
+    filen: mp3("natt.mp3", { ...NATT, genre: "Dance/Techno" }),
+    mapparna: ["Techno", "Dance", "Sorterat"],
+    skapade: [],
+  },
+])(
+  "mappen $namn med / i namnet är inte målet för $fall, och den märks inte",
+  async ({ namn, filen, mapparna, skapade }) => {
+    const drive = enhetMed(filen).laggMapp("snedstreck", namn, SORTERAT);
+
+    const { slutkod } = await korMotMinnet(drive);
+
+    expect(slutkod).toBe(0);
+    expect(mapparnaOver(drive, "fil-natt.mp3")).toEqual(mapparna);
+    expect(drive.skapadeGenrer()).toEqual(skapade);
+    expect(await drive.lasFil("snedstreck")).toMatchObject({ namn, markning: {} });
+    expect(drive.anropen).not.toContain("markaSomGenre snedstreck");
+  },
+);
+
 test.each([
   { forst: "Orkester", sedan: "Orkester" },
   { forst: "ORKESTER", sedan: "Orkester" },

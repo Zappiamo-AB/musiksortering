@@ -208,3 +208,36 @@ test("avbryts körningen efter mappen finns en tom genre, och nästa körning fo
   expect(sokvagarna(drive)).toEqual(["Sorterat/House/Orkester/Ture Turbot - Natt.mp3"]);
   expect(mapparnaISorterat(drive)).toEqual(["Sorterat/House", "Sorterat/House/Orkester"]);
 });
+
+test.each([
+  { fall: "får ett nytt namn", andringen: { namn: "nytt.mp3" }, kvar: "nytt.mp3" },
+  { fall: "får nytt innehåll", andringen: { md5: "pahittad-md5" }, kvar: "signerad.mp3" },
+])(
+  "en signerad låt som $fall före flytten ligger kvar, men genren är skapad för de andra",
+  async ({ andringen, kvar }) => {
+    const drive = enhetMed(
+      mp3("osignerad.mp3", KVALL, skapadKlockan("08")),
+      signerad("signerad.mp3", NATT, skapadKlockan("09")),
+    );
+    drive.foreAnrop("lasFil fil-signerad.mp3", () => {
+      drive.andra("fil-signerad.mp3", andringen);
+    });
+
+    const { slutkod, revisionsrader, sammanstallningar } = await korMotMinnet(drive);
+
+    expect(slutkod).toBe(0);
+    expect(sokvagarna(drive)).toEqual([
+      `Osorterat/${kvar}`,
+      "Sorterat/House/Orkester/Ture Turbot - Kväll.mp3",
+    ]);
+    expect(drive.skapadeGenrer()).toEqual(["Sorterat/House/Orkester"]);
+    expect(revisionsrader).toEqual(
+      ["paborjad", "klar"].map(
+        (status) => expect.objectContaining({ status, filId: "fil-osignerad.mp3" }) as unknown,
+      ),
+    );
+    expect(sammanstallningar).toEqual([
+      expect.objectContaining({ flyttade: 1, manuell: [], vantar: 1, kvar: 0, utfall: "klar" }),
+    ]);
+  },
+);
