@@ -11,6 +11,8 @@ import hashlib
 import re
 import unicodedata
 
+from genretaggar import GENRE, SIGNATUR, Varden
+
 # Blanktecknen i JavaScript, som tjänsten räknar med. Pythons egna är inte exakt desamma.
 BLANKTECKEN = "\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
 YTTRE_BLANKSTEG = re.compile(rf"\A[{BLANKTECKEN}]+|[{BLANKTECKEN}]+\Z")
@@ -57,3 +59,13 @@ def genren_ur_taggen(genretagg: str) -> str | None:
     if delarna is None:
         return None
     return "/".join(_mappnamnet(delen) for delen in delarna.groups() if delen)
+
+
+def genren_att_skapa(genretagg: str) -> str | None:
+    """Genren som taggen skapar, eller None när den inte kan bli en genre."""
+    return None if ar_other(genretagg) else genren_ur_taggen(genretagg)
+
+
+def signeringen(genretagg: str, genrerna: list[str]) -> Varden:
+    """Fälten som skapar genren: alla låtens genrer och signaturen för den som gäller."""
+    return {GENRE: genrerna, SIGNATUR: [signaturen(genretagg)]}

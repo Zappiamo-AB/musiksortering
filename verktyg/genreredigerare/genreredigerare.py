@@ -11,26 +11,25 @@ Bara det valda fältet ändras, och med genren också dess signatur. genretaggar
 När genren byts visas taggarna från alla låtar i Sorterat, också när mappen är en annan.
 En låt med en genre som inte finns där får förslag, gissade ur de sorterade låtarna och loggen.
 En ny genre bekräftas och signeras, så att tjänsten skapar den (FR-016b i specs/002-sortering).
+Flyttas en låt till Osorterat innan dess genre är skapad visas först en ruta (FR-016c).
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import ClassVar
 
+from genrearbete import Arbete, Fel, Flytt, Utforande
 from genregissning import UTAN_GENRE, Gissare, tidigare_byten
 from genrelatar import (
     OSORTERAT,
     SORTERAT,
     Lat,
-    flytta,
+    att_skapa,
     forslag,
     hitta,
     hitta_sorterat,
@@ -39,11 +38,10 @@ from genrelatar import (
     saknade,
     tolka,
 )
-from genrerutor import Genreval, Textruta
+from genrerutor import Flyttruta, Flyttval, Genreval, Textruta
 from genretaggar import (
     ARTIST,
     GENRE,
-    SIGNATUR,
     TILLSTANDET,
     TITEL,
     Aterstallningsfel,
@@ -51,8 +49,8 @@ from genretaggar import (
     Taggfel,
     Varden,
     andra,
-    andra_falten,
 )
+from nya_genrer import signeringen
 from rich.text import Text
 from textual import work
 from textual.app import App, ComposeResult
@@ -61,69 +59,17 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import DataTable, Footer, Header, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
-# Appen skriver med andra_falten. Skrivproven når andra, för ett enda fält, genom den här modulen.
+# Appen skriver genom genrearbete.py. Skrivproven når andra, för ett enda fält, den här vägen.
 __all__ = ["Genreredigerare", "andra", "main"]
 
 LOGGEN = Path.home() / TILLSTANDET / "andringar.jsonl"
 ETT_AR = 365 * 24 * 3600  # sekunder: ett fel som ska synas tills användaren klickar bort det
-Andring = tuple[str, Varden]  # låtens nyckel och de nya värdena
-Flytt = tuple[Lat, Path]
-Fel = tuple[str, Exception]
-
-
-def logga(fil: Path, falt: str, fore: list[str], efter: list[str]) -> None:
-    LOGGEN.parent.mkdir(parents=True, exist_ok=True)
-    rad = {
-        "tid": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "fil": str(fil),
-        "falt": falt,
-        "fore": fore,
-        "efter": efter,
-    }
-    with LOGGEN.open("a", encoding="utf8") as ut:
-        ut.write(json.dumps(rad, ensure_ascii=False) + "\n")
-
-
-def logga_andringen(fil: Path, fore: Varden, efter: Varden) -> None:
-    """En rad per fält. Signaturen loggas inte."""
-    for falt in efter:
-        if falt != SIGNATUR:
-            logga(fil, falt.namn, fore[falt], efter[falt])
 
 
 def soktext(lat: Lat) -> str:
     """Det som sökningen letar i, med alla genrer."""
     delarna = (lat.genretext, lat.text(GENRE), lat.titel, lat.text(ARTIST), lat.fil.name)
     return "\n".join(delarna).lower()
-
-
-def behover_skrivas(lat: Lat, nya: Varden) -> bool:
-    """En fil som kan vara skadad skrivs inte, inte heller av ett ångra.
-
-    Samma genre skrivs om: då försvinner ett extra genrefält (gnre) i M4A, som tjänsten läser, och
-    en låt som redan har taggen kan signeras.
-    """
-    if lat.fel:
-        return False
-    return GENRE in nya or any(lat.varden[falt] != varden for falt, varden in nya.items())
-
-
-@dataclass
-class Utfall[T]:
-    """Hur det gick att skriva eller flytta filerna."""
-
-    kvar: list[T]  # det som inte är gjort
-    angra: bool
-    gjorda: list[T] = field(default_factory=list)  # det som ångrar det gjorda
-    felen: list[Fel] = field(default_factory=list)
-
-    def klar(self, denna: T, tillbaka: T) -> None:
-        self.kvar.remove(denna)
-        self.gjorda.append(tillbaka)
-
-    def nasta_angra(self) -> list[T]:
-        """Ett ångra som misslyckades för några filer går att göra om för dem."""
-        return self.kvar if self.angra else self.gjorda
 
 
 class Genreredigerare(App):
@@ -134,9 +80,9 @@ class Genreredigerare(App):
     #hoger { width: 1fr; }
     #latar { height: 1fr; }
     #status { height: 1; padding: 0 1; }
-    Genreval, Bekraftelse, Textruta { align: center middle; }
+    Genreval, Bekraftelse, Flyttruta, Textruta { align: center middle; }
     #textruta { width: 90; height: 9; border: thick $primary; background: $surface; padding: 1; }
-    #ruta { width: 64; height: 24; border: thick $primary; background: $surface; padding: 1; }
+    #ruta { width: 78; height: 24; border: thick $primary; background: $surface; padding: 1; }
     #val { height: 1fr; }
     #bekraftelse { width: 78; height: auto; border: thick $primary; background: $surface; }
     #bekraftelse { padding: 1; }
@@ -164,8 +110,7 @@ class Genreredigerare(App):
         self.markerade: set[str] = set()
         self.vald_genre: str | None = None
         self.genreval: list[str | None] = [None]
-        self.senaste: list[Andring] = []
-        self.flyttade: list[Flytt] = []
+        self.senaste = Arbete()  # det som ångrar det senaste
         self.upptagen = True
 
     def compose(self) -> ComposeResult:
@@ -380,7 +325,7 @@ class Genreredigerare(App):
             self.notify(f"Ändra {falt.namn} på en låt i taget.", severity="warning")
         if len(valda) != 1:
             return
-        nyckel, lat = valda[0], self.latar[valda[0]]
+        lat = self.latar[valda[0]]
 
         def klart(text: str | None) -> None:
             if text is None:
@@ -389,8 +334,7 @@ class Genreredigerare(App):
             if not any(varden):
                 self.notify(f"Fältet {falt.namn} får inte vara tomt.", severity="warning")
                 return
-            self.upptagen = True
-            self.skriv([(nyckel, {falt: varden})], angra=False)
+            self.borja(Arbete([(lat, {falt: varden})]))
 
         rubrik = f"Ny {falt.namn} för {lat.fil.name}"
         if len(lat.varden[falt]) > 1:
@@ -406,18 +350,19 @@ class Genreredigerare(App):
         if len(valda) > 1:
             rubrik = f"Ny genre för {len(valda)} låtar"
 
+        latarna = [self.latar[nyckel] for nyckel in valda]
+
         def klart(nya: Varden | None) -> None:
             if nya:
-                self.upptagen = True
-                self.skriv([(nyckel, nya) for nyckel in valda], angra=False)
+                self.borja(Arbete([(lat, nya) for lat in latarna]))
 
         genrer = self.antal()
         del genrer[UTAN_GENRE]
-        latarna = [self.latar[nyckel] for nyckel in valda]
         self.push_screen(Genreval(genrer, self.gissare, latarna, rubrik), klart)
 
     def action_till_osorterat(self) -> None:
-        flyttar, felen = [], []
+        flyttar: list[Flytt] = []
+        felen: list[Fel] = []
         for nyckel in self.valda():
             lat = self.latar[nyckel]
             try:
@@ -427,23 +372,42 @@ class Genreredigerare(App):
             except Taggfel as fel:
                 felen.append((lat.fil.name, fel))
         if flyttar:
-            self.upptagen = True
-            self.flytta_filer(flyttar, angra=False)
+            self.flytta_till_osorterat(flyttar)
         self.visa_fel(felen)
 
+    def flytta_till_osorterat(self, flyttar: list[Flytt]) -> None:
+        """Flyttar direkt, eller efter rutan när någon låt har en genre som inte är skapad."""
+        osignerade = att_skapa([lat for lat, _ in flyttar], self.sorterade_genrer)
+        if not osignerade:
+            self.borja(Arbete(flyttar=flyttar))
+            return
+
+        def klart(valet: Flyttval | None) -> None:
+            if valet is None:
+                return
+            skapas = osignerade if valet is Flyttval.SKAPA else []
+            # Alla låtens genrer behålls. Signaturen gäller den första, som tjänsten sorterar efter.
+            andringar = [(lat, signeringen(lat.genretext, lat.varden[GENRE])) for lat in skapas]
+            self.borja(Arbete(andringar, flyttar))
+
+        taggarna = Counter(lat.genretext for lat in osignerade)
+        self.push_screen(Flyttruta(taggarna, self.gissare.sorterat_ar_last), klart)
+
+    def borja(self, arbetet: Arbete, angra: bool = False) -> None:
+        """Skrivningen och flytten är ett enda arbete: inget annat kan börja emellan."""
+        self.upptagen = True
+        self.utfor(arbetet, angra)
+
     @work(thread=True)
-    def flytta_filer(self, flyttar: list[Flytt], angra: bool) -> None:
-        utfall = Utfall(list(flyttar), angra)
-        for lat, till in flyttar:
-            fran = lat.fil
-            try:
-                flytta(fran, till)
-                utfall.klar((lat, till), (lat, fran))
-                lat.fil = till
-                logga(till, "mapp", [str(fran.parent)], [str(till.parent)])
-            except Exception as fel:  # noqa: BLE001 - ett fel ska inte stoppa de andra filerna
-                utfall.felen.append((fran.name, fel))
-        self.call_from_thread(self.flyttat, utfall)
+    def utfor(self, arbetet: Arbete, angra: bool) -> None:
+        utforandet = Utforande(
+            arbetet, LOGGEN, lambda text: self.call_from_thread(self.status, text)
+        )
+        if angra:
+            utforandet.angra()
+        else:
+            utforandet.gor()
+        self.call_from_thread(self.utfort, utforandet, angra)
 
     def byt_platser(self, gjorda: list[Flytt]) -> None:
         """De flyttade låtarna får sin nya plats i listan, eller försvinner ur den."""
@@ -453,15 +417,24 @@ class Genreredigerare(App):
                 self.latar[str(lat.fil)] = lat
         self.latar = dict(sorted(self.latar.items(), key=lambda par: par[1].fil))
 
-    def flyttat(self, utfall: Utfall[Flytt]) -> None:
-        self.byt_platser(utfall.gjorda)
-        if utfall.gjorda or utfall.angra:
-            self.flyttade, self.senaste = utfall.nasta_angra(), []
+    def utfort(self, utforandet: Utforande, angra: bool) -> None:
+        gjort = utforandet.gjort
+        self.byt_platser(gjort.flyttar)
+        if angra:  # ett ångra som misslyckades för några filer går att göra om för dem
+            self.senaste = utforandet.kvar
+        elif gjort:
+            self.senaste = gjort
         self.rita_om_efter_arbetet()
-        if utfall.gjorda:
-            hur = "tillbakaflyttade" if utfall.angra else f"flyttade till {OSORTERAT}"
-            self.notify(f"{len(utfall.gjorda)} {hur}", markup=False)
-        self.visa_fel(utfall.felen)
+        self.visa_gjort(gjort, angra)
+        self.visa_fel(utforandet.felen)
+
+    def visa_gjort(self, gjort: Arbete, angra: bool) -> None:
+        andrade, flyttade = "ändrade", f"flyttade till {OSORTERAT}"
+        if angra:
+            andrade, flyttade = "återställda", "tillbakaflyttade"
+        antalen = ((len(gjort.andringar), andrade), (len(gjort.flyttar), flyttade))
+        texten = ", ".join(f"{antal} {hur}" for antal, hur in antalen if antal)
+        self.notify(texten or f"0 {andrade}", markup=False)
 
     def rita_om_efter_arbetet(self) -> None:
         self.upptagen = False
@@ -469,15 +442,10 @@ class Genreredigerare(App):
         self.rita()
 
     def action_angra(self) -> None:
-        finns_att_angra = bool(self.senaste or self.flyttade)
-        if self.upptagen or not finns_att_angra:
+        if self.upptagen or not self.senaste:
             self.notify("Det finns inget att ångra.")
             return
-        self.upptagen = True
-        if self.flyttade:
-            self.flytta_filer(self.flyttade, angra=True)
-            return
-        self.skriv(self.senaste, angra=True)
+        self.borja(self.senaste, angra=True)
 
     async def action_quit(self) -> None:
         """Både q och Textuals egen tangent Ctrl+Q."""
@@ -485,35 +453,6 @@ class Genreredigerare(App):
             self.notify("Vänta tills filerna är skrivna.", severity="warning")
             return
         self.exit()
-
-    @work(thread=True)
-    def skriv(self, andringar: list[Andring], angra: bool) -> None:
-        utfall = Utfall(list(andringar), angra)
-        for nummer, andringen in enumerate(andringar, 1):
-            self.call_from_thread(self.status, f"Skriver {nummer} av {len(andringar)} …")
-            nyckel, nya = andringen
-            lat = self.latar[nyckel]
-            if not behover_skrivas(lat, nya):
-                utfall.kvar.remove(andringen)
-                continue
-            try:
-                fore = andra_falten(lat.fil, nya)
-                utfall.klar(andringen, (nyckel, fore))
-                lat.varden.update(nya)
-                logga_andringen(lat.fil, fore, nya)
-            except Exception as fel:  # noqa: BLE001 - en trasig fil ska inte stoppa de andra
-                utfall.felen.append((lat.fil.name, fel))
-                if isinstance(fel, Aterstallningsfel):
-                    lat.fel = "kan vara skadad, den orörda låten finns i mappen raddade"
-        self.call_from_thread(self.skrivet, utfall)
-
-    def skrivet(self, utfall: Utfall[Andring]) -> None:
-        if utfall.gjorda or utfall.angra:
-            self.senaste, self.flyttade = utfall.nasta_angra(), []
-        self.rita_om_efter_arbetet()
-        hur = "återställda" if utfall.angra else "ändrade"
-        self.notify(f"{len(utfall.gjorda)} {hur}", markup=False)
-        self.visa_fel(utfall.felen)
 
     def visa_fel(self, felen: list[Fel]) -> None:
         """Alla filer som kan vara skadade först, tills användaren klickar bort dem."""
