@@ -11,6 +11,9 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
 1. **Platsen**: `verktyg/genreredigerare/`. Verktyget ligger utanför `src/`, så lagren,
    täckningsgrinden, arkitekturgrinden och kravmatrisen gäller det inte. Lint, formatering, egna
    prov och CodeScene gäller.
+   Den strikta typkontrollen (constitution III) körs bara på TypeScript. Verktygets Python-kod
+   typkontrolleras inte, precis som skripten i `scripts/`: repot har ingen typkontroll för Python,
+   och mutagen ger värden av olika typ för varje format.
 2. **Licensen**: innehållet i `verktyg/genreredigerare/` och proven i `tests/genreredigerare/` har
    licensen GPL-2.0-or-later, med licenstexten i `verktyg/genreredigerare/COPYING`. Resten av repot
    har kvar "all rätt förbehålls" (R1). Sorteringsjobbet använder varken verktyget eller mutagen.
