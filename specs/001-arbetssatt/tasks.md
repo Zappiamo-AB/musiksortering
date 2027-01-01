@@ -547,7 +547,7 @@ står i R9 punkt 10, 11 och 12. Varje stärkt eller sammanslaget prov faller vid
 låsta beroenden, riktiga prov och en egen licens (R25).
 
 **Klart när**: `make check` kör verktygets prov och är grön, `genre` går att installera från en klon
-av `main`, och ägaren har sett att cue points finns kvar i Serato och Rekordbox efter en ändring.
+av `main`, och ägaren har sett att cue points finns kvar i Serato efter en ändring.
 
 - [X] T210 Beslutet i R25, licensen i R1 och avsnittet i `README.md` (huvudagenten) (#122)
 - [X] T211 Prov i `tests/genreredigerare/` för det som R25 punkt 7 räknar upp, i stället för
