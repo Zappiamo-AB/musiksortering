@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from genreapp import FIL, GENRE, Anvandaren, appen, appen_lasande, i_appen
-from genreljud import skriv_lat, vardet
+from genreljud import signaturen, skriv_lat, vardet
 from genreredigerare import hitta_sorterat
 from mutagen.mp3 import MP3
 from textual.widgets import Static
@@ -136,6 +136,28 @@ async def test_det_oppna_genrevalet_fylls_pa_nar_sorterat_ar_last(
     assert len(efter) == 3
 
 
+@i_appen
+async def test_en_genre_ar_ny_tills_sorterat_ar_last(
+    enhet: Path, trogt_sorterat: threading.Event
+) -> None:
+    fil = enhet / MANUELL / "under/d.mp3"
+    async with appen_lasande(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
+        await anvandaren.tills(anvandaren.raderna)
+        await anvandaren.pilot.press("g")
+        await anvandaren.tills(anvandaren.rutan_ar_oppen)
+        await anvandaren.pilot.press(*"2 DANCE", "enter")
+        await anvandaren.tills(anvandaren.bekraftelsen_ar_oppen)
+        texten = anvandaren.bekraftelsens_text()
+        trogt_sorterat.set()
+        await anvandaren.lugn()
+        await anvandaren.tryck("escape")
+        assert anvandaren.valets_rader() == ["★ 2 DANCE  (förslag, 1)"]
+        await anvandaren.tryck("enter")
+        assert not anvandaren.rutan_ar_oppen(), "genren finns i Sorterat"
+    assert "kan redan finnas" in texten
+    assert (vardet(fil, "genre"), signaturen(fil)) == (["2 DANCE"], [])
+
+
 # --- Förslagen -----------------------------------------------------------------------------------
 
 
@@ -186,20 +208,24 @@ VALJARNA = {"klick": Anvandaren.klicka_i_valet, "tab och enter": Anvandaren.tabb
     ("nummer", "genren"),
     [
         pytest.param(1, "2 DANCE", id="en rad som ocksa finns i vansterlistan"),
-        pytest.param(3, "Fel tagg", id="en rad langre ner an vansterlistans sista"),
+        pytest.param(3, "9 FEL", id="en rad langre ner an vansterlistans sista"),
     ],
 )
 @i_appen
 async def test_ett_val_i_rutan_andrar_bara_laten_och_inte_filtret(
     enhet: Path, valj: Any, nummer: int, genren: str
 ) -> None:
-    """Mappen har två genrer och valet fyra rader."""
-    fil = skriv_lat(enhet / MANUELL / "a.mp3", "Annan tagg")
-    skriv_lat(enhet / MANUELL / "b.mp3", "Annan tagg")
+    """Mappen har två genrer och valet fyra rader. Mappens genrer är nya och bekräftas."""
+    fil = skriv_lat(enhet / MANUELL / "a.mp3", "8 ANNAN")
+    skriv_lat(enhet / MANUELL / "b.mp3", "8 ANNAN")
+    skriv_lat(enhet / MANUELL / "under/d.mp3", "9 FEL")
+    ar_ny = genren not in LATARNA.values()
     async with appen(enhet / MANUELL, enhet / "Sorterat") as anvandaren:
         await anvandaren.tryck("g")
         assert len(anvandaren.valets_rader()) == 4
         await valj(anvandaren, nummer)
+        assert anvandaren.bekraftelsen_ar_oppen() == ar_ny
+        await anvandaren.tryck(*["enter"] * ar_ny)
         assert not anvandaren.rutan_ar_oppen()
         assert anvandaren.kolumnen(FIL) == ["a.mp3", "b.mp3", "under/d.mp3"]
         assert anvandaren.sidan().highlighted == 0, "raden Alla är inte vald"

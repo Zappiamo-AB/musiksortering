@@ -64,8 +64,29 @@ class Anvandaren:
     async def byt_genre(self, text: str) -> None:
         """Öppnar genrevalet, söker och väljer den översta raden."""
         await self.tryck("g")
-        await self.tryck(*text)
+        self.app.screen.query_one("#nytt", Input).value = text
+        await self.lugn()
         await self.tryck("enter")
+
+    def bekraftelsen_ar_oppen(self) -> bool:
+        """Rutan efter genrevalet, som visas för en ny genre."""
+        return self.rutan_ar_oppen() and not self.app.screen.query("#nytt")
+
+    def bekraftelsens_text(self) -> str:
+        """All text i bekräftelsen, med ett blanksteg mellan orden."""
+        assert self.bekraftelsen_ar_oppen(), "bekräftelsen av en ny genre visas inte"
+        texterna = [str(rutan.content) for rutan in self.app.screen.query(Static)]
+        return " ".join(" ".join(texterna).split())
+
+    async def ny_genre(self, text: str) -> None:
+        """Väljer en genre som inte finns i Sorterat och bekräftar den."""
+        await self.byt_genre(text)
+        assert self.bekraftelsen_ar_oppen(), "bekräftelsen av en ny genre visas inte"
+        await self.tryck("enter")
+
+    def texten_i_valet(self) -> str:
+        """Texten i det öppna genrevalets sökfält."""
+        return self.app.screen.query_one("#nytt", Input).value
 
     async def klicka_i_valet(self, nummer: int) -> None:
         """Klickar på en rad i det öppna genrevalet. Den översta raden är nummer 0."""

@@ -52,8 +52,8 @@ async def test_en_ny_genre_skrivs_pa_alla_markerade_och_gar_att_angra(musik: Pat
         await anvandaren.tryck("enter")
         assert sorted(anvandaren.kolumnen(FIL)) == sorted(MED_ID3)
         await anvandaren.tryck("a")
-        await anvandaren.byt_genre("nytt")
-        assert _genrerna(musik, MED_ID3) == [["nytt"]] * 4
+        await anvandaren.ny_genre("1 NYTT")
+        assert _genrerna(musik, MED_ID3) == [["1 NYTT"]] * 4
         assert vardet(musik / "f.flac", "genre") == ["Pop", "Disco"]
         await anvandaren.tryck("u")
         assert _genrerna(musik, MED_ID3) == [["[House]"]] * 4
@@ -63,9 +63,9 @@ async def test_en_ny_genre_skrivs_pa_alla_markerade_och_gar_att_angra(musik: Pat
 async def test_utan_markering_andras_bara_laten_under_markoren(musik: Path) -> None:
     async with appen(musik) as anvandaren:
         await anvandaren.sok("v24")
-        await anvandaren.byt_genre("pop")
-        assert anvandaren.kolumnen(GENRE) == ["Pop"]
-    assert vardet(musik / "under/v24.mp3", "genre") == ["Pop"]
+        await anvandaren.ny_genre("2 POP")
+        assert anvandaren.kolumnen(GENRE) == ["2 POP"]
+    assert vardet(musik / "under/v24.mp3", "genre") == ["2 POP"]
     assert vardet(musik / "v23.mp3", "genre") == ["[House]"]
 
 
@@ -162,12 +162,12 @@ async def test_angra_gar_att_gora_om_for_filen_som_misslyckades(tmp_path: Path) 
     hel, borta = skriv_lat(mapp / "a.mp3"), skriv_lat(mapp / "b.mp3")
     async with appen(mapp) as anvandaren:
         await anvandaren.tryck("a")
-        await anvandaren.byt_genre("nytt")
+        await anvandaren.ny_genre("1 NYTT")
         borta.rename(tmp_path / "undan.mp3")
         await anvandaren.tryck("u")
         assert vardet(hel, "genre") == ["[House]"]
         (tmp_path / "undan.mp3").rename(borta)
-        assert vardet(borta, "genre") == ["nytt"]
+        assert vardet(borta, "genre") == ["1 NYTT"]
         aterstalld = hel.stat().st_mtime_ns
         await anvandaren.tryck("u")
         assert vardet(borta, "genre") == ["[House]"]
@@ -191,7 +191,7 @@ async def test_felet_om_en_raddad_kopia_visas_fore_andra_fel_och_ligger_kvar(
         for fil in borta:
             fil.unlink()
         await anvandaren.tryck("a")
-        await anvandaren.byt_genre("nytt")
+        await anvandaren.ny_genre("1 NYTT")
         felen = [m for m in anvandaren.meddelandena() if m.severity == "error"]
     assert str(hemmet / RADDADE) in felen[0].message
     assert felen[0].message.startswith("skadad.mp3")
@@ -206,7 +206,7 @@ async def test_en_skadad_lat_ar_markt_och_gar_inte_att_andra(
     fil = skriv_lat(tmp_path / "musik/a.mp3")
     avbryt_skrivningarna(monkeypatch, fil, antal=2)
     async with appen(tmp_path / "musik") as anvandaren:
-        await anvandaren.byt_genre("nytt")
+        await anvandaren.ny_genre("1 NYTT")
         skadad = fil.read_bytes()
         assert "skadad" in anvandaren.kolumnen(GENRE)[0]
         for tangent in ("g", "t", "r"):
@@ -224,7 +224,7 @@ async def test_ett_nytt_angra_hoppar_over_en_skadad_lat(
     hel, fil = skriv_lat(tmp_path / "musik/a.mp3"), skriv_lat(tmp_path / "musik/b.mp3")
     async with appen(tmp_path / "musik") as anvandaren:
         await anvandaren.tryck("a")
-        await anvandaren.byt_genre("nytt")
+        await anvandaren.ny_genre("1 NYTT")
         avbryt_skrivningarna(monkeypatch, fil, antal=2)
         await anvandaren.tryck("u")
         assert vardet(hel, "genre") == ["[House]"]
@@ -258,8 +258,8 @@ async def test_appen_avslutas_forst_nar_filerna_ar_skrivna(
 ) -> None:
     fil = _skriv_lat_utan_att_vanta(tmp_path / "musik/a.mp3", trog_skrivning)
     async with appen(tmp_path / "musik") as anvandaren:
-        await anvandaren.tryck("g")
-        await anvandaren.tryck(*"nytt")
+        await anvandaren.byt_genre("1 NYTT")
+        assert anvandaren.bekraftelsen_ar_oppen()
         await anvandaren.pilot.press("enter")
         await anvandaren.tills(lambda: "Skriver" in anvandaren.statusen())
         await anvandaren.pilot.press(tangent)
@@ -267,7 +267,7 @@ async def test_appen_avslutas_forst_nar_filerna_ar_skrivna(
         trog_skrivning.set()
         assert igang_under_skrivningen
         await anvandaren.lugn()
-        assert vardet(fil, "genre") == ["nytt"]
+        assert vardet(fil, "genre") == ["1 NYTT"]
         await anvandaren.pilot.press(tangent)
         assert not anvandaren.ar_igang()
 
