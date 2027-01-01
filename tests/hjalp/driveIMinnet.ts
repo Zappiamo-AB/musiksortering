@@ -28,6 +28,7 @@ export interface NyFil {
   readonly mimeTyp?: string;
   readonly skapad?: Date;
   readonly andrad?: Date;
+  readonly markning?: Musikfil["markning"];
 }
 
 interface Post {
@@ -58,6 +59,9 @@ const LANGE_SEDAN = new Date("2014-06-01T12:00:00Z");
 /** Tiden för mapparna som tjänsten skapar. */
 const NYSS = new Date("2027-01-10T08:00:00Z");
 
+/** Märkningen av en mapp som är en skapad genre (R26 punkt 5). */
+const GENREMARKNINGEN = { genre: "skapad" } as const;
+
 const md5 = (innehall: Buffer | string): string => createHash("md5").update(innehall).digest("hex");
 
 /** Id för mappen med namnet, när den har lagts till med `medMapparna`. */
@@ -77,10 +81,10 @@ export class DriveIMinnet implements Drive {
       mimeTyp: innehall === undefined ? DOKUMENTTYPEN : "application/octet-stream",
       skapad: LANGE_SEDAN,
       andrad: LANGE_SEDAN,
+      markning: {},
       ...filen,
       md5: innehall === undefined ? null : md5(innehall),
       storlek: innehall?.length ?? 0,
-      markning: {},
     };
     this.#poster.set(fil.id, { fil, innehall: innehall ?? Buffer.alloc(0) });
     return this;
@@ -88,6 +92,11 @@ export class DriveIMinnet implements Drive {
 
   laggMapp(id: string, namn: string, foralder = ENHETEN): this {
     return this.laggFil({ id, namn, foralder, mimeTyp: MAPPTYPEN });
+  }
+
+  /** En mapp som är märkt som en skapad genre (R26 punkt 5). */
+  laggGenre(mappen: Pick<NyFil, "id" | "namn" | "foralder" | "skapad">): this {
+    return this.laggFil({ ...mappen, mimeTyp: MAPPTYPEN, markning: GENREMARKNINGEN });
   }
 
   /** Mapparna i enhetens rot. */
@@ -121,7 +130,7 @@ export class DriveIMinnet implements Drive {
   }
 
   /** Lägger filen i papperskorgen. Den har kvar sin förälder. */
-  slang(id: string): void {
+  slang({ id }: Pick<Musikfil, "id">): void {
     this.#papperskorgen.add(id);
   }
 
@@ -140,10 +149,12 @@ export class DriveIMinnet implements Drive {
 
   /** Mapparnas sökvägar, i ordning. En mapp som finns två gånger står två gånger. */
   mapparna(): readonly string[] {
-    return this.ogonblicksbild()
-      .filter(({ mimeTyp }) => mimeTyp === MAPPTYPEN)
-      .map((mappen) => this.#sokvagen(mappen))
-      .sort((a, b) => a.localeCompare(b, "sv"));
+    return this.#sokvagarna(({ mimeTyp }) => mimeTyp === MAPPTYPEN);
+  }
+
+  /** Sökvägarna till mapparna som är märkta som en skapad genre, i ordning. */
+  skapadeGenrer(): readonly string[] {
+    return this.#sokvagarna(({ markning }) => markning["genre"] === GENREMARKNINGEN.genre);
   }
 
   lista(): Promise<readonly Musikfil[]> {
@@ -174,12 +185,22 @@ export class DriveIMinnet implements Drive {
     });
   }
 
-  /** Skapar mappen och svarar med dess id. */
-  skapaMapp({ namn, foralder }: NyMapp): Promise<string> {
+  /** Skapar mappen, märkt när den är en skapad genre, och svarar med dess id. */
+  skapaMapp({ namn, foralder, skapadGenre = false }: NyMapp): Promise<string> {
     return this.#gor(`skapaMapp ${namn}`, () => {
       const id = `ny-mapp-${this.anropen.length.toString()}`;
-      this.laggFil({ id, namn, foralder, mimeTyp: MAPPTYPEN, skapad: NYSS, andrad: NYSS });
+      const markning = skapadGenre ? GENREMARKNINGEN : {};
+      const tiderna = { skapad: NYSS, andrad: NYSS };
+      this.laggFil({ id, namn, foralder, mimeTyp: MAPPTYPEN, ...tiderna, markning });
       return id;
+    });
+  }
+
+  /** Märker en mapp som finns som en skapad genre. Övrig märkning är kvar. */
+  markaSomGenre(id: string): Promise<void> {
+    return this.#gor(`markaSomGenre ${id}`, () => {
+      const { fil } = this.#posten({ id, anrop: "files.update" });
+      this.andra(id, { markning: { ...fil.markning, ...GENREMARKNINGEN } });
     });
   }
 
@@ -206,6 +227,14 @@ export class DriveIMinnet implements Drive {
       throw new Drivefel({ anrop, status: 404 });
     }
     return posten;
+  }
+
+  /** Sökvägarna till det som uppfyller villkoret, i ordning. */
+  #sokvagarna(villkoret: (fil: Musikfil) => boolean): readonly string[] {
+    return this.ogonblicksbild()
+      .filter(villkoret)
+      .map((fil) => this.#sokvagen(fil))
+      .sort((a, b) => a.localeCompare(b, "sv"));
   }
 
   #sokvagen({ namn, foralder }: Musikfil): string {

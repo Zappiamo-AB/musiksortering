@@ -10,7 +10,12 @@ export interface Taggfalten {
   /** Flera värden skrivs på taggformatets eget sätt. */
   readonly artist?: string | readonly string[];
   readonly titel?: string;
+  /** Genreredigerarens signatur (R26 punkt 2). ID3v1 och RIFF INFO har inget fält för den. */
+  readonly signatur?: string;
 }
+
+/** Signaturens fält i ID3v2 och Vorbis, och efter `----:se.zappiamo:` i M4A (R26 punkt 2). */
+const SIGNATURENS_FALT = "MUSIKSORTERING_GENRE";
 
 /** Fälten som sorteringen inte använder (FR-007). Texterna är påhittade. */
 export const OVRIGA_FALT = {
@@ -28,7 +33,7 @@ const omslaget = (nollor: number): Buffer =>
 const OMSLAGSBYTE = 200;
 const OMSLAG = omslaget(OMSLAGSBYTE);
 
-type Faltnamnen = Readonly<Record<keyof Taggfalten, string>>;
+type Faltnamnen = Readonly<Record<"genre" | "artist" | "titel", string>>;
 
 /** Ett textfält med taggformatets eget namn och dess värden. */
 interface Textfaltet {
@@ -48,6 +53,12 @@ const textfalten = (
   }),
   ...ovriga,
 ];
+
+/** Signaturen byggd med funktionen, eller inget när filen saknar den. */
+const signaturen = <Byggd>(
+  { signatur }: Taggfalten,
+  bygg: (signatur: string) => Byggd,
+): readonly Byggd[] => (signatur === undefined ? [] : [bygg(signatur)]);
 
 export const uint32BE = (tal: number): Buffer => {
   const byten = Buffer.alloc(4);
@@ -82,6 +93,8 @@ interface Ramformatet {
   readonly kodadAv: string;
   readonly kommentar: string;
   readonly omslag: string;
+  /** Ramen för ett textfält med ett eget namn. */
+  readonly egetFalt: string;
   /** Omslagsbildens format, som det skrivs i ramen. */
   readonly bildformat: string;
   /** Det som står mellan ramens namn och dess innehåll: storleken, och flaggorna när de finns. */
@@ -93,6 +106,7 @@ const FYRA_TECKEN = {
   kodadAv: "TENC",
   kommentar: "COMM",
   omslag: "APIC",
+  egetFalt: "TXXX",
   bildformat: "image/png\0",
 } as const;
 
@@ -102,6 +116,7 @@ const RAMFORMATEN: Readonly<Record<Id3version, Ramformatet>> = {
     kodadAv: "TEN",
     kommentar: "COM",
     omslag: "PIC",
+    egetFalt: "TXX",
     bildformat: "PNG",
     efterNamnet: (storlek) => uint32BE(storlek).subarray(1),
   },
@@ -123,7 +138,8 @@ export const id3v2 = (
   version: Id3version = 3,
   omslagsbyte = OMSLAGSBYTE,
 ): Buffer => {
-  const { namnen, kodadAv, kommentar, omslag, bildformat, efterNamnet } = RAMFORMATEN[version];
+  const { namnen, kodadAv, kommentar, omslag, egetFalt, bildformat, efterNamnet } =
+    RAMFORMATEN[version];
   const id3Ram = (id: string, ...delar: readonly Buffer[]): Buffer => {
     const innehall = Buffer.concat(delar);
     return Buffer.concat([Buffer.from(id, "latin1"), efterNamnet(innehall.length), innehall]);
@@ -131,6 +147,9 @@ export const id3v2 = (
   const ramarna = Buffer.concat([
     ...textfalten(falten, namnen, [{ namn: kodadAv, texter: [OVRIGA_FALT.kodadAv] }]).map(
       ({ namn, texter }) => id3Ram(namn, UTF16, utf16(texter.join("\0"))),
+    ),
+    ...signaturen(falten, (signatur) =>
+      id3Ram(egetFalt, UTF16, utf16(`${SIGNATURENS_FALT}\0`), utf16(signatur)),
     ),
     id3Ram(
       kommentar,
@@ -183,6 +202,7 @@ export const vorbiskommentarer = (
   const kommentarerna = textfalten(falten, { titel: "TITLE", artist: "ARTIST", genre: "GENRE" }, [
     { namn: "COMMENT", texter: [OVRIGA_FALT.kommentar] },
     { namn: "ENCODEDBY", texter: [OVRIGA_FALT.kodadAv] },
+    ...signaturen(falten, (signatur) => ({ namn: SIGNATURENS_FALT, texter: [signatur] })),
     ...ovriga,
   ]).flatMap(({ namn, texter }) =>
     texter.map((text) => medLangden(Buffer.from(`${namn}=${text}`, "utf8"))),
@@ -254,6 +274,15 @@ const gnrePa = (plats: Gnre["plats"], gnre: Gnre | undefined): Buffer[] =>
     ? [atom("gnre", ilstVarde(ILST_BINART, Buffer.from([gnre.nummer >> 8, gnre.nummer & 0xff])))]
     : [];
 
+/** Signaturens atom, `----:se.zappiamo:MUSIKSORTERING_GENRE`. */
+const egenAtom = (signatur: string): Buffer =>
+  atom(
+    "----",
+    atom("mean", Buffer.alloc(4), Buffer.from("se.zappiamo", "latin1")),
+    atom("name", Buffer.alloc(4), Buffer.from(SIGNATURENS_FALT, "latin1")),
+    ilstVarde(ILST_TEXT, Buffer.from(signatur, "utf8")),
+  );
+
 export const ilst = (falten: Taggfalten, gnre?: Gnre): Buffer => {
   const namnen = { titel: "\u00a9nam", artist: "\u00a9ART", genre: "\u00a9gen" };
   const texterna = textfalten(falten, namnen, [
@@ -267,6 +296,7 @@ export const ilst = (falten: Taggfalten, gnre?: Gnre): Buffer => {
     ...gnrePa("före", gnre),
     ...texterna,
     ...gnrePa("efter", gnre),
+    ...signaturen(falten, egenAtom),
     atom("covr", ilstVarde(ILST_PNG, OMSLAG)),
   );
 };

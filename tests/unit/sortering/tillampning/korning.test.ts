@@ -164,7 +164,7 @@ const FORE_FLYTTEN: readonly {
   {
     fall: "ligger i papperskorgen",
     andra: (drive) => {
-      drive.slang("a");
+      drive.slang({ id: "a" });
     },
   },
 ];

@@ -47,6 +47,24 @@ test("en ny mapp finns i listningen med det id som skapandet gav", async () => {
   );
 });
 
+test("en mapp märks som en skapad genre när den skapas, eller efteråt utan att annan märkning försvinner", async () => {
+  const drive = medFilen().laggFil({
+    id: "gammal",
+    namn: "House",
+    foralder: mappId("Sorterat"),
+    mimeTyp: MAPPTYPEN,
+    markning: { annat: "varde" },
+  });
+
+  await drive.skapaMapp({ namn: "Lounge", foralder: mappId("Sorterat"), skapadGenre: true });
+  await drive.markaSomGenre("gammal");
+
+  expect(drive.skapadeGenrer()).toEqual(["Sorterat/House", "Sorterat/Lounge"]);
+  expect(await drive.lasFil("gammal")).toMatchObject({
+    markning: { annat: "varde", genre: "skapad" },
+  });
+});
+
 test.each([
   {
     fall: "en flytt från fel mapp",
@@ -69,7 +87,7 @@ test.each([
 test("en fil i papperskorgen läses som null och är inte med i listningen", async () => {
   const drive = medFilen();
 
-  drive.slang("fil-natt");
+  drive.slang({ id: "fil-natt" });
 
   expect(await drive.lasFil("fil-natt")).toBeNull();
   expect((await drive.lista()).map(({ id }) => id)).not.toContain("fil-natt");
