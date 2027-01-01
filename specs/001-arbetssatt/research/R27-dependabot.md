@@ -27,6 +27,9 @@ bytet eftersom nya huvudversioner var spärrade också för `github-actions`.
    | `actions/upload-artifact` | v4 | v7.0.2 (2026-10-07) |
    | `actions/download-artifact` | v4 | v8.0.2 (2026-10-07) |
 
+   Ändringsloggarna är lästa för varje huvudversion. Två nya förval märks: `download-artifact` fäller
+   steget när kontrollsumman inte stämmer, vilket stoppar driftsättningen, och `setup-uv` rensar inte
+   cachen innan den sparas, så den blir större.
 3. **Huvudversioner**: Dependabot föreslår också nya huvudversioner av actions. För npm, uv,
    basbilden och OpenTofu är de spärrade och görs i en egen PR för en uppgift.
 4. **OpenTofu**: ekosystemet `opentofu` för `infra/ci`, `infra/fakturering` och `infra/sortering`,
