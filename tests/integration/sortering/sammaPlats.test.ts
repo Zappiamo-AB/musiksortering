@@ -5,9 +5,10 @@ import { expect, test } from "vitest";
 
 import { enhetMed, mp3, signerad, sokvagarna } from "../../hjalp/acceptans.ts";
 import { mappId, type DriveIMinnet, type NyFil } from "../../hjalp/driveIMinnet.ts";
+import { signaturen } from "../../hjalp/genrefacit.ts";
 import { korIngangen, korMotMinnet } from "../../hjalp/jobbkorning.ts";
 import { ljudfil } from "../../hjalp/ljudfiler.ts";
-import { platserna } from "../../hjalp/nyaGenrer.ts";
+import { paborjade, platserna } from "../../hjalp/nyaGenrer.ts";
 
 const LATEN = { artist: "Ture Turbot", titel: "Natt" };
 const ORKESTER = { ...LATEN, genre: "1 HOUSE ORKESTER" };
@@ -110,6 +111,38 @@ test.each(KORNINGARNA)(
     expect(await kor(drive, argument)).toEqual([
       ["fil-signerad.mp3", "Sorterat/House/Orkester"],
       ["fil-osignerad.mp3", "Manuell hantering"],
+    ]);
+  },
+);
+
+test.each(KORNINGARNA)(
+  "av två signerade låtar med samma nya genre får den äldre i en vanlig mapp platsen i en $korningen",
+  async ({ argument }) => {
+    const drive = enheten(
+      signerad("aldre.mp3", ORKESTER, { foralder: "skivor", ...skapadKlockan("08") }),
+      signerad("yngre.mp3", ORKESTER, {
+        innehall: ljudfil("mp3", {
+          egen: { ...ORKESTER, signatur: signaturen(ORKESTER.genre) },
+          ljudbyte: 8_000,
+        }),
+        ...skapadKlockan("09"),
+      }),
+    );
+
+    const { slutkod, revisionsrader } = await korIngangen({ skapaDrive: () => drive, argument });
+
+    expect(slutkod).toBe(0);
+    expect(paborjade(revisionsrader)).toEqual([
+      expect.objectContaining({
+        filId: "fil-aldre.mp3",
+        mappEfter: "Sorterat/House/Orkester",
+        nyGenre: "House/Orkester",
+      }),
+      expect.objectContaining({
+        filId: "fil-yngre.mp3",
+        mappEfter: "Manuell hantering",
+        skal: { typ: "krock", text: "krock med House/Orkester/Ture Turbot - Natt.mp3" },
+      }),
     ]);
   },
 );
