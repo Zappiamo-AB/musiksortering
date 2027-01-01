@@ -10,9 +10,10 @@ import shutil
 from collections.abc import Callable
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import mutagen
+import pytest
 from mutagen.aiff import AIFF
 from mutagen.flac import FLAC, Picture
 from mutagen.id3 import APIC, GEOB, ID3, TCON, TDRC, TIT2, TPE1
@@ -24,6 +25,8 @@ from mutagen.wave import WAVE
 
 TONERNA = Path(__file__).resolve().parent / "ljud"
 CUE_POINTS = bytes(range(256)) * 20
+# Under hemkatalogen (R25 punkt 7).
+RADDADE = ".local/state/genreredigerare/raddade"
 SERATO_I_ID3 = "GEOB:Serato Markers2"
 SERATO_I_MP4 = "----:com.serato.dj:markersv2"
 SERATO_I_VORBIS = "serato_markers_v2"
@@ -242,3 +245,29 @@ def ljudet(fil: Path) -> bytes:
     innehallet = LJUDLASARNA[fil.suffix](fil.read_bytes())
     assert innehallet, f"inget ljud i {fil.name}"
     return innehallet
+
+
+# --- Skrivningar som misslyckas ------------------------------------------------------------------
+
+
+def avbryt_skrivningarna(monkeypatch: pytest.MonkeyPatch, fil: Path, antal: int) -> None:
+    """Avbryter så många skrivningar av filen strax före slutet. Den andra är återställningen.
+
+    Filen blir skadad men går fortfarande att läsa och skriva.
+    """
+    riktiga, kvar = shutil.copyfileobj, [OSError("disken är full")] * antal
+
+    def avbruten(inn: BinaryIO, ut: BinaryIO, *argument: Any) -> None:
+        if not kvar or Path(ut.name) != fil:
+            riktiga(inn, ut, *argument)
+            return
+        ut.write(inn.read()[:-10])
+        ut.truncate()
+        raise kvar.pop()
+
+    monkeypatch.setattr(shutil, "copyfileobj", avbruten)
+
+
+def raddade_kopior(hemmet: Path) -> list[bytes]:
+    """Innehållet i varje fil i mappen raddade."""
+    return [fil.read_bytes() for fil in (hemmet / RADDADE).rglob("*") if fil.is_file()]

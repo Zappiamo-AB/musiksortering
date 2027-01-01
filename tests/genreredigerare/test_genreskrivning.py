@@ -15,9 +15,12 @@ from genreljud import (
     LATARNA,
     MED_ID3,
     MED_SERATO,
+    RADDADE,
+    avbryt_skrivningarna,
     id3_versionen,
     ljudet,
     ovriga_falt,
+    raddade_kopior,
     seratos_falt,
     skriv_lat,
     tonen,
@@ -254,27 +257,12 @@ def temp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return katalogen
 
 
-def _avbryt_skrivningarna(monkeypatch: pytest.MonkeyPatch, fil: Path, antal: int) -> None:
-    """Avbryter så många skrivningar av filen halvvägs. Den andra är återställningen."""
-    riktiga, kvar = shutil.copyfileobj, [OSError("disken är full")] * antal
-
-    def avbruten(inn: BinaryIO, ut: BinaryIO, *argument: Any) -> None:
-        if not kvar or Path(ut.name) != fil:
-            riktiga(inn, ut, *argument)
-            return
-        ut.write(inn.read()[:1000])
-        ut.truncate()
-        raise kvar.pop()
-
-    monkeypatch.setattr(shutil, "copyfileobj", avbruten)
-
-
 def test_den_ororda_kopian_finns_kvar_nar_aterstallningen_misslyckas(
     tmp_path: Path, temp: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fil = skriv_lat(tmp_path / "lat.mp3")
     fore = fil.read_bytes()
-    _avbryt_skrivningarna(monkeypatch, fil, antal=2)
+    avbryt_skrivningarna(monkeypatch, fil, antal=2)
     with pytest.raises(Exception) as fangat:
         _andra(fil, "genre")
     assert fil.read_bytes() != fore, "provet skadade inte originalet"
@@ -288,8 +276,59 @@ def test_inga_filer_ligger_kvar_nar_aterstallningen_lyckas(
 ) -> None:
     fil = skriv_lat(tmp_path / "lat.mp3")
     fore = fil.read_bytes()
-    _avbryt_skrivningarna(monkeypatch, fil, antal=1)
+    avbryt_skrivningarna(monkeypatch, fil, antal=1)
     with pytest.raises(OSError, match="disken är full"):
         _andra(fil, "genre")
     assert fil.read_bytes() == fore
     assert list(temp.iterdir()) == []
+
+
+def _skada(monkeypatch: pytest.MonkeyPatch, fil: Path) -> bytes:
+    """Låter både skrivningen och återställningen misslyckas. Svarar med innehållet före."""
+    fore = fil.read_bytes()
+    with monkeypatch.context() as tillfalligt:
+        avbryt_skrivningarna(tillfalligt, fil, antal=2)
+        with pytest.raises(verktyget.Taggfel):
+            _andra(fil, "genre")
+    assert fil.read_bytes() != fore, "provet skadade inte originalet"
+    return fore
+
+
+def test_mappen_for_raddade_kopior_finns_inte_efter_en_lyckad_andring(
+    tmp_path: Path, hemmet: Path
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    _andra(fil, "genre")
+    assert vardet(fil, "genre") == NYA_VARDEN["genre"]
+    assert not (hemmet / RADDADE).exists()
+
+
+def test_en_tidigare_raddad_kopia_ligger_kvar_efter_en_lyckad_andring(
+    tmp_path: Path, hemmet: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fore = _skada(monkeypatch, skriv_lat(tmp_path / "skadad.mp3"))
+    _andra(skriv_lat(tmp_path / "hel.mp3"), "genre")
+    assert raddade_kopior(hemmet) == [fore]
+
+
+def test_tva_raddade_kopior_av_samma_fil_skriver_inte_over_varandra(
+    tmp_path: Path, hemmet: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fil = tmp_path / "lat.mp3"
+    forsta = _skada(monkeypatch, skriv_lat(fil, "[House]"))
+    andra = _skada(monkeypatch, skriv_lat(fil, "[Disco]"))
+    assert forsta != andra
+    assert sorted(raddade_kopior(hemmet)) == sorted([forsta, andra])
+
+
+def test_en_skrivskyddad_fil_ger_ett_vanligt_fel_och_ingen_raddad_kopia(
+    tmp_path: Path, hemmet: Path
+) -> None:
+    fil = skriv_lat(tmp_path / "lat.mp3")
+    fore = fil.read_bytes()
+    fil.chmod(0o444)
+    with pytest.raises(Exception) as fangat:
+        _andra(fil, "genre")
+    assert not isinstance(fangat.value, verktyget.Aterstallningsfel)
+    assert fil.read_bytes() == fore
+    assert raddade_kopior(hemmet) == []

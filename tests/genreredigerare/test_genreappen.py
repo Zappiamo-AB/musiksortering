@@ -9,7 +9,15 @@ from typing import Any
 import genreredigerare as verktyget
 import pytest
 from genreapp import ARTIST, FIL, GENRE, TITEL, appen, i_appen
-from genreljud import LATARNA, MED_ID3, skriv_lat, vardet
+from genreljud import (
+    LATARNA,
+    MED_ID3,
+    RADDADE,
+    avbryt_skrivningarna,
+    raddade_kopior,
+    skriv_lat,
+    vardet,
+)
 from mutagen.mp3 import MP3
 
 
@@ -127,6 +135,14 @@ async def test_esc_stanger_genrevalet_utan_att_skriva(musik: Path) -> None:
 
 
 @i_appen
+async def test_sokningen_hittar_en_lat_pa_dess_andra_genre(musik: Path) -> None:
+    assert vardet(musik / "f.flac", "genre") == ["Pop", "Disco"]
+    async with appen(musik) as anvandaren:
+        await anvandaren.sok("disco")
+        assert anvandaren.kolumnen(FIL) == ["f.flac"]
+
+
+@i_appen
 async def test_vansterlistan_valjer_latarna_med_genren(musik: Path) -> None:
     async with appen(musik) as anvandaren:
         anvandaren.sidan().highlighted = anvandaren.sidans_rader().index("[House]  (4)")
@@ -156,6 +172,67 @@ async def test_angra_gar_att_gora_om_for_filen_som_misslyckades(tmp_path: Path) 
         await anvandaren.tryck("u")
         assert vardet(borta, "genre") == ["[House]"]
         assert hel.stat().st_mtime_ns == aterstalld, "den återställda filen skrevs en gång till"
+
+
+# --- En låt som inte gick att återställa ---------------------------------------------------------
+
+ETT_DYGN = 24 * 3600
+
+
+@i_appen
+async def test_felet_om_en_raddad_kopia_visas_fore_andra_fel_och_ligger_kvar(
+    tmp_path: Path, hemmet: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sex andra filer fallerar före den skadade."""
+    mapp = tmp_path / "musik"
+    borta = [skriv_lat(mapp / f"borta{nummer}.mp3") for nummer in range(6)]
+    avbryt_skrivningarna(monkeypatch, skriv_lat(mapp / "skadad.mp3"), antal=2)
+    async with appen(mapp) as anvandaren:
+        for fil in borta:
+            fil.unlink()
+        await anvandaren.tryck("a")
+        await anvandaren.byt_genre("nytt")
+        felen = [m for m in anvandaren.meddelandena() if m.severity == "error"]
+    assert str(hemmet / RADDADE) in felen[0].message
+    assert felen[0].message.startswith("skadad.mp3")
+    assert felen[0].timeout >= ETT_DYGN
+    assert "borta0.mp3" in "".join(fel.message for fel in felen)
+
+
+@i_appen
+async def test_en_skadad_lat_ar_markt_och_gar_inte_att_andra(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fil = skriv_lat(tmp_path / "musik/a.mp3")
+    avbryt_skrivningarna(monkeypatch, fil, antal=2)
+    async with appen(tmp_path / "musik") as anvandaren:
+        await anvandaren.byt_genre("nytt")
+        skadad = fil.read_bytes()
+        assert "skadad" in anvandaren.kolumnen(GENRE)[0]
+        for tangent in ("g", "t", "r"):
+            await anvandaren.tryck(tangent)
+            assert not anvandaren.rutan_ar_oppen(), tangent
+        await anvandaren.tryck("a")
+        assert anvandaren.antal_markerade() == 0
+    assert fil.read_bytes() == skadad
+
+
+@i_appen
+async def test_ett_nytt_angra_hoppar_over_en_skadad_lat(
+    tmp_path: Path, hemmet: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hel, fil = skriv_lat(tmp_path / "musik/a.mp3"), skriv_lat(tmp_path / "musik/b.mp3")
+    async with appen(tmp_path / "musik") as anvandaren:
+        await anvandaren.tryck("a")
+        await anvandaren.byt_genre("nytt")
+        avbryt_skrivningarna(monkeypatch, fil, antal=2)
+        await anvandaren.tryck("u")
+        assert vardet(hel, "genre") == ["[House]"]
+        skadad = fil.read_bytes()
+        assert len(raddade_kopior(hemmet)) == 1
+        await anvandaren.tryck("u")
+    assert fil.read_bytes() == skadad
+    assert len(raddade_kopior(hemmet)) == 1
 
 
 # --- Avslut --------------------------------------------------------------------------------------

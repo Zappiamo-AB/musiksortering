@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from genreredigerare import Genreredigerare
+from textual.notifications import Notification
 from textual.pilot import Pilot
 from textual.widgets import DataTable, Input, OptionList, Static
 
@@ -80,6 +81,10 @@ class Anvandaren:
 
     def statusen(self) -> str:
         return str(self.app.screen_stack[0].query_one("#status", Static).content)
+
+    def meddelandena(self) -> list[Notification]:
+        """Meddelandena som visas, det äldsta först."""
+        return list(self.app._notifications)
 
     def ar_igang(self) -> bool:
         return self.app.return_code is None
