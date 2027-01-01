@@ -512,22 +512,22 @@ driftsatt. T229 görs efter mergen av F2.
 
 ### F1. Tjänsten
 
-- [ ] T217 [US2] Prov i testmiljön av `appProperties` på mappar: skapa en märkt, märk en befintlig, byt
+- [X] T217 [US2] Prov i testmiljön av `appProperties` på mappar: skapa en märkt, märk en befintlig, byt
       namn och läs dem i listningen. Utfallet skrivs i R26 och `docs/drift.md`. Görs före T222
       (huvudagenten)
-- [ ] T218 [P] [US2] Facit i JSON under `tests/` med påhittade genretaggar, signaturer och genrer, och
+- [X] T218 [P] [US2] Facit i JSON under `tests/` med påhittade genretaggar, signaturer och genrer, och
       enhetstester i `tests/unit/sortering/` för genren ur taggen, igenkänningen av en skapad genre och
       jämförelsen av särskrivna ord (R26 punkt 1, 4, 6 och 10)
-- [ ] T219 [P] [US2] Integrationstester i `tests/integration/sortering/`: signaturen läst ur alla format,
+- [X] T219 [P] [US2] Integrationstester i `tests/integration/sortering/`: signaturen läst ur alla format,
       mappens märkning i båda fallen, `nyGenre` i revisionsraden, två mappar för samma genre, en skapad
       genre som genremapp i Osorterat, `5 OTHER`, en omdöpt mapp, tidsbudgeten och den begränsade
       körningen (R26 punkt 2, 3 och 5–8)
-- [ ] T220 [US2] Acceptanstester för US2 s9–s14 i `tests/e2e/sortering/sortering.test.ts`
-- [ ] T221 [US2] Genren ur taggen, de skapade genrerna och jämförelsen i `src/sortering/doman/`
+- [X] T220 [US2] Acceptanstester för US2 s9–s14 i `tests/e2e/sortering/sortering.test.ts`
+- [X] T221 [US2] Genren ur taggen, de skapade genrerna och jämförelsen i `src/sortering/doman/`
       (R26 punkt 4 och 6, `data-model.md`, `Genre.namn`)
-- [ ] T222 [P] [US2] Signaturen i `src/sortering/adaptrar/taggar.ts` och märkningen av mappar i
+- [X] T222 [P] [US2] Signaturen i `src/sortering/adaptrar/taggar.ts` och märkningen av mappar i
       `src/sortering/adaptrar/drive.ts` (R26 punkt 1–3 och 5, `data-model.md`, `Taggar.signerad`)
-- [ ] T223 [US2] Låtar med okänd genre avgörs sist, och genren skapas, i `src/sortering/tillampning/`,
+- [X] T223 [US2] Låtar med okänd genre avgörs sist, och genren skapas, i `src/sortering/tillampning/`,
       också i provkörningen (R26 punkt 7 och 8)
 - [ ] T224 [US2] Kontroll i testmiljön efter driftsättningen: en signerad och en osignerad påhittad låt i
       samma körning, med en provkörning före (huvudagenten)
