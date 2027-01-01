@@ -73,6 +73,10 @@ och hur de signerade låtarna kommer först.
      genre skrivs, och bara Esc finns.
    - `5 OTHER` skapar aldrig en genre (FR-016a). Rutan säger det, och Enter skriver taggen utan signatur.
      Taggen känns igen som i tjänsten, utan skillnad mellan skiftlägen och med flera blanksteg som ett.
+   - Känd begränsning, som ägaren har accepterat: verktyget ser bara taggarna i Sorterat, inte om låten ligger
+     i mappen som taggen ger. Har en låt i Sorterat taggen men ligger i en annan genre, till exempel efter en
+     genremapp i Osorterat (FR-013a), räknas taggen som känd och signeras inte. Nästa låt med taggen hamnar då
+     i `Manuell hantering`. Byts taggen på den första låten räknas genren som ny igen.
 10. **Två implementationer, samma facit**: verktyget (Python, GPL) och tjänsten (TypeScript) delar ingen kod.
     Båda provas mot samma påhittade exempel i en JSON-fil under `tests/`.
 
