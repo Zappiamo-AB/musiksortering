@@ -116,7 +116,7 @@ gratisnivåns 240 000 (R15).
     | `google_service_account_iam_member.schemats_konto` | `infra/ci/` | prod | `roles/iam.serviceAccountUser` på `sortering-schema` för `sortering-ci` |
     | `google_logging_project_bucket_config.revision` | `infra/ci/` | prod | Bucketen `revision` i `europe-north2`, 396 dagar, inte låst |
     | `google_logging_project_sink.revision` | `infra/ci/` | prod | Sinken `revision` till bucketen, med filtret `jsonPayload.logg="revision"` |
-    | `google_cloud_scheduler_job.sortering` | `infra/sortering/` | prod | Schemat `sortering` i `europe-west1`, pausat, utan omförsök. `POST` till jobbets `:run` med `oauth_token` för `sortering-schema` |
+    | `google_cloud_scheduler_job.sortering` | `infra/sortering/` | prod | Schemat `sortering` i `europe-west1`, pausat tills T104, utan omförsök. `POST` till jobbets `:run` med `oauth_token` för `sortering-schema` |
     | `google_monitoring_alert_policy.korningen` | `infra/sortering/` | test och prod | Larmet i R19 punkt 4, till variabeln `larmkanal` |
 
     De som bara finns i en miljö har `count`. API:erna och rollerna på projektet läggs i de listor som

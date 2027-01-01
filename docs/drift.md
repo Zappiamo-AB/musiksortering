@@ -114,17 +114,29 @@ tofu -chdir=infra/fakturering show -json | jq -r '.values.root_module.resources[
 
 ### Schemat i prod
 
-Schemat är pausat i kod tills T104, och startas av en PR som ändrar `local.sorteringen_startad` i
-`infra/sortering/main.tf` till `true`. Värdet styr både `paused` och spärren `SORTERING` (R15 punkt 9
-och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
+Schemat startar jobbet var 10:e minut, utom mellan 03 och 07 svensk tid (R15 punkt 1 i spec 002).
+`local.sorteringen_startad` i `infra/sortering/main.tf` är `true` från mergen av PR E2 (T104). Värdet styr
+både `paused` och spärren `SORTERING` (R15 punkt 9 och 10).
 
-- En körning för hand utan `--prov` är en riktig körning. När PR D1 är driftsatt stoppas den i prod
-  av spärren `SORTERING` fram till T104 (R15 punkt 10 i spec 002), med slutkod 1 och ett larmmejl.
-  Undantaget är en begränsad körning med `--hogst`, som ägaren startar för hand (R15 punkt 11).
-  Ändra aldrig variabeln för en körning, och kör annars alltid med `--prov` före T104.
+**Stoppa sorteringen direkt**, med prod-projektets id i `GCP_PROJEKT`:
+
+```fish
+gcloud scheduler jobs pause sortering --location=europe-west1 --project=$GCP_PROJEKT
+```
+
+- Pausen hindrar bara nya schemalagda körningar. En körning som redan pågår går klart, högst 9 minuter.
+- Pausen gäller bara till nästa driftsättning, alltså nästa merge till `main`, eftersom OpenTofu då
+  sätter tillbaka värdet i koden. Ska sorteringen vara stoppad längre ändras
+  `local.sorteringen_startad` till `false` i en PR, tillsammans med proven som låser värdet. Då är schemat pausat
+  och `SORTERING` `begransad`.
+- Schemat startas igen med samma kommando, med `resume` i stället för `pause`.
+
+**Körningar för hand** med `gcloud run jobs execute`:
+
+- Utan `--prov` är det en riktig körning av hela Osorterat. Spärren stoppar den inte längre.
+- Två körningar som startar samtidigt kan båda avstå, med utfallet `upptagen` och kod 0 (R15 punkt 4).
 - Vänta minst 2 minuter efter att en körning är klar innan du startar nästa för hand, eftersom nya
   mappar syns i Drives listning först efter ungefär en minut (R16 i spec 002).
-- Schemat går att starta och köra i konsolen, också när det är pausat i koden. Gör det inte före T104.
 
 ## 5. Drive
 
@@ -149,7 +161,7 @@ och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
       *Musiksortering* (2026-12-28, R10 punkt 9)
 - [x] Mapparna `Osorterat` och `Sorterat` i *Musiksortering*: provkörningen i prod hade avslutats med
       ett fel om någon av dem saknades (2026-12-30, `quickstart.md` avsnitt 3 i spec 002, #71)
-- [ ] En påminnelse till DJ:arna om att läsa README. Skriv datumet i loggen (R10 punkt 9, #79)
+- [x] En påminnelse till DJ:arna om att läsa README. Den andra DJ:n fick den 2026-12-29 (R10 punkt 9, #79)
 
 ## Logg
 
@@ -211,7 +223,8 @@ och 10 i spec 002). Pausen hindrar bara de schemalagda körningarna:
 | 2026-12-30 | Röktestets väntan driftsatt, och Drives listning mätt i testmiljön | ägaren, Claude Code | Mergen av #113 (ee7873e) gick genom [`driftsatt.yml`](https://github.com/Zappiamo-AB/musiksortering/actions/runs/52754764739), grön i test och prod, och röktestets första körning hittade filen. `SORTERING` är `av` och schemat `PAUSED` i prod. Därefter kördes jobbet i test en gång med ett skript i `NODE_OPTIONS` som bara gällde den körningen. Det skapade och flyttade fyra filer och fyra mappar i mappen `prov-T191`, som ligger i papperskorgen. Utfallet står i R16. Jobbet avslutades med kod 0, och efteråt fanns `NODE_OPTIONS` inte i jobbets definition (T191, T193, #71, #109) |
 | 2026-12-30 | Den begränsade körningen provad i testmiljön | Claude Code | Efter mergen av #114 kördes jobbet i test med `--prov --hogst=2` (13:30:46–13:30:54 UTC) och sedan med `--hogst=2` (13:30:58–13:31:16 UTC). Båda lyckades (FR-022a, #109) |
 | 2026-12-30 | Den första begränsade körningen i prod | ägaren | `--hogst=20`, 13:36:44–13:39:16 UTC. 20 låtar lades i Sorterat och 1 i `Manuell hantering`. Resten låg kvar i Osorterat. Rekordbox nekade 2 av dem för att sökvägen var för lång, vilket gav FR-008b (#109, #116) |
-| 2026-12-30 | Påminnelsen om README till DJ:arna | ägaren | En DJ har fått den. Den andra får den senare, så rutan i avsnitt 5 är öppen (R10 punkt 9, #79) |
+| 2026-12-30 | Påminnelsen om README till DJ:arna | ägaren | Båda DJ:arna har fått den, den andra 2026-12-29. Raden sa tidigare att den andra skulle få den senare, och rättades av ägaren 2027-01-01 (R10 punkt 9, #79) |
+| 2026-12-30 | Demo med två DJ:er | ägaren | Planen för demon var #20. De kommande demona är T117, T136 och T137 i spec 002 (constitution I, #20) |
 | 2026-12-31 | Låtarna från den första begränsade körningen tillbaka i Osorterat | ägaren | Ägaren flyttade tillbaka alla för hand, så att de sorteras om i den nya strukturen utan artistmappar (T201–T203, `spec.md` i spec 002, *Clarifications*) |
 | 2026-12-31 | Den första begränsade körningen med den nya strukturen i prod | ägaren | Mergarna av #123 (808aaf0) och #124 (1005ca4) driftsattes i test och prod med grönt röktest. Provkörningen `--prov --hogst=20` (10:10:55–10:11:15 UTC) och sedan `--hogst=20` (10:13:43–10:15:45 UTC) lyckades. 20 låtar lades i Sorterat och 0 i `Manuell hantering`. Ägaren importerade dem i Rekordbox utan fel (T201–T204, FR-008b) |
 | 2026-12-31 | Hela Osorterat sorterat i prod | ägaren | Provkörningen `--prov` (10:46:33–10:48:47 UTC) gick igenom 701 låtar: 690 till Sorterat och 11 till `Manuell hantering`. Sedan 12 körningar med `--hogst=100` i följd (11:14:04–12:25:17 UTC), alla med utfallet `klar`. De sju första lade 691 låtar i Sorterat och 11 i `Manuell hantering`, och de fem sista hade inget att göra. Ägaren rättade en av de 11 och lade tillbaka den under den tredje, så den räknas två gånger: 711 av 721 låtar ligger i Sorterat. Ägaren tog bort en dubblett bland krockarna. Skälen till `Manuell hantering`: 5 krockar, 3 utan titel, 1 utan artist, 1 utan genre (två ID3-taggar, #125) och 1 med okänd genre. En full körning tog ungefär 6 minuter (T201–T204) |

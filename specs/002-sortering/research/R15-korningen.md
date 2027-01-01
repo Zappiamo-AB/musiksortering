@@ -64,7 +64,8 @@ godkända med planen):
    En fil från Google Drive för datorn har båda tiderna från datorn och väntar därför bara om den
    skapades eller ändrades där nyss (R16, T166). Ägaren godtog det 2027-01-01.
 9. **Schemat är pausat i kod** (`paused`) tills T104. Det startas av en PR som ändrar
-   `local.sorteringen_startad` (punkt 10), så att starten är ägarens merge.
+   `local.sorteringen_startad` (punkt 10), så att starten är ägarens merge. Från mergen av PR E2 är
+   värdet `true`. Hur schemat stoppas igen står i `docs/drift.md`, *Schemat i prod*.
 10. **Spärren** (ägarens beslut 2026-12-30): pausen hindrar bara schemat, inte en körning för hand.
     En körning utan `--prov` kräver därför miljövariabeln `SORTERING` med värdet `pa`. Annars skriver
     jobbet driftposterna för start, fel och slut och avslutas med kod 1, utan att skapa någon klient
@@ -74,7 +75,7 @@ godkända med planen):
     Spärren kan kringgås av den som medvetet ändrar variabeln för en körning. Alternativet att sänka
     prod-kontot till läsrätt i Drive valdes bort av ägaren.
     Efter PR:en för den begränsade körningen är värdet i prod `begransad` i stället för `av` tills
-    T104 (punkt 11). Värdet `av` finns kvar som ett sätt att stänga av helt.
+    T104 (punkt 11), och därefter `pa`. Värdet `av` finns kvar som ett sätt att stänga av helt.
 11. **Den begränsade körningen** (FR-022a, ägarens beslut 2026-12-30, #109):
 
     | `SORTERING` | Utan argument | `--hogst=<antal>` | `--prov`, med eller utan `--hogst` |
