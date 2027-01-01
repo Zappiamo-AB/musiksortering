@@ -1,7 +1,7 @@
 # R26. Nya genrer ur signerade genretaggar (2027-01-01)
 
-Del av [research för 002-sortering](../research.md). Krav FR-016a och FR-016b i
-[spec.md](../spec.md), #134.
+Del av [research för 002-sortering](../research.md). Krav FR-016a, FR-016b och FR-016c i
+[spec.md](../spec.md), #134 och #145.
 
 **Status**: godkänd av ägaren 2027-01-01, med jämförelsen i punkt 4.
 
