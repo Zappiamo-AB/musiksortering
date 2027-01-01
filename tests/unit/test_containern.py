@@ -15,7 +15,7 @@ utan Drive*), och att inget publiceras.
 `.dockerignore` prövas utan docker, med reglerna i `tests/hjalp/dockerignore.py`: bara det som
 `Dockerfile` kopierar når bygget, också när repot får nya filer.
 
-`dependabot.yml` bevakar basbilden med samma inställningar som `github-actions`.
+`dependabot.yml` bevakar basbilden med samma väntetid och spärr som npm (R27 punkt 3).
 """
 
 from __future__ import annotations
@@ -35,6 +35,7 @@ from grindprojekt import skriv
 REPOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOT / "tests/hjalp"))
 
+from dependabot import ekosystemet, undantaget_for_alla
 from dockerignore import utesluts
 
 KOMMANDOT = ["node", "src/ingangar/jobb.ts"]
@@ -206,20 +207,12 @@ def test_provets_lasning_av_dockerignore_foljer_dockers_regler(
 # --- Basbilden i dependabot.yml (T152) ---------------------------------------------------
 
 
-def _bevakningen(ekosystemet: str) -> dict[str, Any]:
-    """Den enda bevakningen av ekosystemet i `.github/dependabot.yml`."""
-    installningen = yaml.safe_load((REPOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
-    traffar = [b for b in installningen["updates"] if b["package-ecosystem"] == ekosystemet]
-    assert len(traffar) == 1, f"dependabot.yml har {len(traffar)} bevakningar av {ekosystemet}"
-    return traffar[0]
-
-
-def test_dependabot_bevakar_basbilden_med_samma_vantetid_och_sparr_som_github_actions() -> None:
-    basbilden = _bevakningen("docker")
+def test_dependabot_bevakar_basbilden_med_samma_vantetid_och_sparr_som_npm() -> None:
+    basbilden = ekosystemet("docker")
     assert basbilden["directory"] == "/"
     assert basbilden["schedule"]["interval"] == "weekly"
     assert basbilden["cooldown"] == {"default-days": 7}
-    assert basbilden["ignore"] == _bevakningen("github-actions")["ignore"]
+    assert undantaget_for_alla(basbilden) == undantaget_for_alla(ekosystemet("npm"))
 
 
 # --- Steget i ci.yml som bygger och kör containern (T152) --------------------------------

@@ -30,8 +30,9 @@ bytet eftersom nya huvudversioner var spärrade också för `github-actions`.
 3. **Huvudversioner**: Dependabot föreslår också nya huvudversioner av actions. För npm, uv,
    basbilden och OpenTofu är de spärrade och görs i en egen PR för en uppgift.
 4. **OpenTofu**: ekosystemet `opentofu` för `infra/ci`, `infra/fakturering` och `infra/sortering`,
-   med samma schema, cooldown och spärr som npm. En grupp samlar de tre katalogerna i en PR, så att
-   de har samma version av providern.
+   med samma schema, cooldown och spärr som npm. En grupp med mönstret `*` och
+   `group-by: dependency-name` samlar de tre katalogerna i en PR, så att de har samma version av
+   providern.
 
 **Motivering**: en action körs med arbetsflödets rättigheter och en provider med rätt att ändra
 molnet, så en människa läser ändringen först. Utan huvudversioner blir actions kvar på en version
@@ -52,6 +53,7 @@ Källor, lästa 2027-01-01:
 |-----|-------|
 | Cooldown gäller bara versionsuppdateringar. `opentofu` och `github-actions` har bara `default-days` | docs.github.com, *Dependabot options reference* |
 | Dependabot uppdaterar också `.terraform.lock.hcl` | docs.github.com, *Dependabot supported ecosystems and repositories* |
+| `group-by: dependency-name` ger en PR per beroende över alla kataloger i stället för en per katalog | docs.github.com, *Dependabot options reference*, `group-by` |
 | Node.js 20 avvecklas | github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners |
 | SHA, datum och `runs.using` för versionerna i punkt 2 | GitHubs API för respektive repo |
 | Samma höjning i projektmallen | Zappiamo-AB/projektmall#75 och #77 |
