@@ -27,3 +27,4 @@ Besluten R1–R8 kommer från mallen och bygger på erfarenheterna från DJ Pigg
 - [R15. CI-driftsättning med OIDC](./research/R15-ci-driftsattning-oidc.md)
 - [R23. Testmiljön och röktestet](./research/R23-testmiljon-och-roktestet.md)
 - [R25. Genreredigeraren i repot](./research/R25-genreredigeraren.md)
+- [R27. Dependabot och reglerna för dess PR:er](./research/R27-dependabot.md)

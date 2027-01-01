@@ -193,10 +193,10 @@ kopierar dem inte.
   `efterarbetare`: till Tasks när fasen eller uppgifterna läggs i `tasks.md`, till Implement
   vid första commiten med kod eller tester och till Review när PR:en öppnas. `/speckit-analyze`
   körs mot `research.md` och `tasks.md` före implementationen.
-- Tills #7 är klar kontrollerar `efterarbetare` att kortet står på Review när PR:en har öppnats,
-  också när PR:en länkar issuen med `Closes #n`, och flyttar kortet om det inte står där.
-  Arbetsflödet "Pull request linked to issue" är påslaget (2026-12-23) och flyttade kortet i #32,
-  men ett kort har tidigare blivit kvar.
+- Dependabots PR:er (R27) mergas aldrig automatiskt, och ägaren godkänner varje PR. Läs
+  ändringsloggen och diffen i låsfilen först. Nya huvudversioner av actions, OpenTofus provider och
+  basbilden granskas dessutom manuellt. Säkerhetsuppdateringar tas först. Kräver uppdateringen
+  ändringar i koden görs den i en egen PR för en uppgift.
 
 <!-- Projektets egna regler, kommandon och miljöer. -->
 - `make check-dok` räcker före push när ändringen bara rör `specs/`, `docs/` och `CLAUDE.md`

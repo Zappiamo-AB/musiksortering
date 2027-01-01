@@ -566,3 +566,19 @@ av `main`, och ägaren har sett att cue points finns kvar i Serato efter en änd
 - [X] T216 Rättelserna efter förgranskningen av #135, med prov som är röda först: valet med musen,
       kopian när återställningen misslyckas, låtar med flera genrer, Ctrl+Q under skrivning och ett
       ångra som misslyckas för några filer (R25 punkt 7) (#122)
+
+## Phase 12: Uppstart, Dependabot och actions på Node.js 24 (#3)
+
+**Mål**: Dependabots PR:er har regler, alla actions kör på Node.js 24 och OpenTofus provider bevakas
+(R27).
+
+**Klart när**: `make check` och CI är gröna utan varningen om Node.js 20, och *Bocka av* och
+driftsättningen är gröna efter mergen.
+
+- [ ] T230 Beslutet i R27, reglerna i `CLAUDE.md` och raden om #7 i `docs/drift.md` (huvudagenten) (#3)
+- [ ] T231 Prov, röda innan T232: varje action i arbetsflödena kör på Node.js 24 (projektmallens
+      `tests/unit/test_actions_node24.py` med det här repots actions), och `.github/dependabot.yml`
+      följer R27 punkt 3 och 4. Provet av basbildens spärr i `tests/unit/test_containern.py`
+      jämförs med npm i stället för `github-actions` (R27 punkt 2–4) (#3)
+- [ ] T232 Actions i alla arbetsflöden enligt tabellen i R27 punkt 2, och `.github/dependabot.yml`
+      med kommentarerna enligt R27 punkt 3 och 4 (#3)
