@@ -86,8 +86,11 @@ Källor, lästa 2027-01-01:
 | Dependabot och `uv.lock` | docs.astral.sh/uv/guides/integration/dependabot/ |
 | Cooldown för `uv` | docs.github.com, *Dependabot options reference* |
 
-**Inte kontrollerat**: att cue points syns i Serato och Rekordbox efter en ändring. Proven visar att
-fälten är oförändrade. Ägaren provar det i programmen (T215).
+**Provat i programmen** (ägaren, 2027-01-01, T215): genren ändrad i en MP3 med cue points, och alla
+var kvar i Serato.
+
+**Inte kontrollerat**: detsamma i Rekordbox, och i Serato med andra format än MP3. Där visar bara
+proven att fälten är oförändrade.
 
 **Alternativ som övervägdes**:
 
