@@ -286,6 +286,61 @@ async def test_en_tagg_som_inte_kan_bli_en_genre_ger_bara_f_och_esc(
     assert re.search(r"\bg\b", texten), "rådet att byta genre med g saknas"
 
 
+# --- Många taggar, varav någon inte kan bli en genre ---------------------------------------------
+
+OMOJLIGA = ["Acid Jazz", "Deep House", "Italo Disco", "Nu Metal", "Trip Hop"]
+
+
+def _talen(texten: str) -> list[str]:
+    return re.findall(r"\b\d+\b", texten)
+
+
+@i_appen
+async def test_rutan_med_bara_antalet_namner_taggen_som_inte_kan_bli_en_genre(
+    enhet: Path,
+) -> None:
+    """Fem låtar med fyra taggar."""
+    _flera_i_manuell(enhet, ["7 NY A", "7 NY B", "7 NY C", INGEN_GENRE, INGEN_GENRE])
+    fore = _filerna(enhet)
+    async with _appen(enhet) as anvandaren:
+        await _flytta_alla(anvandaren)
+        raderna = anvandaren.rutans_rader()
+        await anvandaren.tryck("enter")
+        assert anvandaren.rutan_ar_oppen(), "Enter stängde rutan"
+        assert _filerna(enhet) == fore
+    assert "Kan inte bli en genre: Deep House" in raderna
+    assert "f flytta ändå   Esc avbryt" in raderna
+    texten = "\n".join(raderna)
+    assert "Enter" not in texten
+    assert {"5", "4"} <= set(_talen(texten))
+
+
+@i_appen
+async def test_rutan_namner_hogst_tre_omojliga_taggar_och_sedan_antalet_resten(
+    enhet: Path,
+) -> None:
+    """Åtta låtar med sex taggar, varav fem omöjliga. Resten är två, och det talet är ensamt."""
+    _flera_i_manuell(enhet, [*OMOJLIGA, "7 NY A", "7 NY A", "7 NY A"])
+    async with _appen(enhet) as anvandaren:
+        await _flytta_alla(anvandaren)
+        texten = "\n".join(anvandaren.rutans_rader())
+    namnda = [taggen for taggen in OMOJLIGA if taggen in texten]
+    assert len(namnda) == 3, texten
+    assert "2" in _talen(texten), "antalet resten saknas"
+
+
+@i_appen
+async def test_rutan_namner_precis_tre_omojliga_taggar_utan_nagon_rest(enhet: Path) -> None:
+    _flera_i_manuell(enhet, [*OMOJLIGA[:3], "7 NY A"])
+    async with _appen(enhet) as anvandaren:
+        await _flytta_alla(anvandaren)
+        raderna = anvandaren.rutans_rader()
+    [raden] = [rad for rad in raderna if "Acid Jazz" in rad] or [""]
+    assert [taggen for taggen in OMOJLIGA if taggen in raden] == OMOJLIGA[:3], raderna
+    assert not _talen(raden), "raden har ett antal trots att alla nämns"
+    assert "0" not in _talen("\n".join(raderna)), "resten är noll och ska inte visas"
+
+
 # --- Sorterat som inte är läst -------------------------------------------------------------------
 
 
