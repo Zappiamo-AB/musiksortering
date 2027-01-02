@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Redigera genre, titel och artist i lokala ljudfiler. Genren kan ändras på många åt gången.
 
+    Genreredigeraren.command    ikonen på skrivbordet, efter installera.sh
     genre <mapp>                efter installera.fish
     make genrer MAPP=<mapp>     från klonen
 

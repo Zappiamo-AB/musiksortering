@@ -62,6 +62,31 @@ utveckla vidare (#122). Den läser och skriver taggar med mutagen, som har en GP
    - Förslagen visas bara för en låt vars genre inte finns i Sorterat. Inget skrivs förrän
      användaren väljer.
 
+8. **Installationen för DJ:arna** (ägarens beslut 2027-01-02, #149): `installera.sh` kräver varken
+   klon, fish eller uv och körs med `sh`, från en fil eller med en rad i Terminal:
+   - Det stannar på något annat än macOS, utan att skriva något.
+   - Saknas uv i `PATH` och i `~/.local/bin` hämtas det från astral.sh till `~/.local/bin`, i samma
+     version som i `ci.yml` (0.14.0), utan att skalets inställningar ändras.
+   - Verktyget hämtas från `main` på GitHub och läggs i samma katalog som i punkt 4. En hämtning som
+     misslyckas, eller ett arkiv där `genreredigerare.py` eller `uv.lock` saknas, ändrar inte det som
+     är installerat. Misslyckas den första hämtningen avslutas skriptet med en annan kod än 0, och
+     ingen ikon läggs på skrivbordet. Detsamma gäller när uv eller verktygets paket inte går att hämta.
+     Skriptet skriver då "Installationen misslyckades." på standard fel.
+   - `Genreredigeraren.command` läggs på skrivbordet. Den hämtar den senaste versionen och öppnar
+     `Manuell hantering` i Google Drive för datorn. Går hämtningen inte säger den det och startar den
+     installerade versionen. Hittas inte mappen säger den att Google Drive ska startas och avslutas
+     med kod 1. En mapp som första argument används i stället.
+   - Skriptet gör inget förrän hela filen är läst, så en avbruten hämtning kör aldrig ett halvt skript.
+
+   Ikonen och hämtningsskriptet uppdateras inte av sig själva. Ändras de, eller mappens namn i Drive,
+   körs raden i Terminal igen.
+   Inte heller uv uppdateras: finns det redan behålls versionen, också när raden körs igen. Kräver
+   `uv.lock` en nyare uv än 0.14.0 behöver skriptet först ändras så att det byter ut uv i `~/.local/bin`.
+
+   Repot har inga släppta versioner, så en merge till `main` som ändrar verktyget når DJ:arna vid
+   nästa start. Programmet läggs inte i den delade enheten: där kan alla DJ:er ändra det, och kopian
+   skulle bytas för hand vid varje version.
+
 **Motivering**:
 
 - **Licensen**: GPL 2.0 avsnitt 2 b kräver att ett verk som helt eller delvis innehåller eller
