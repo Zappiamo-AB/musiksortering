@@ -591,11 +591,11 @@ driftsättningen är gröna efter mergen.
 **Klart när**: `make check` är grön, raden i README fungerar från `main`, och ikonen är provad med ett
 dubbelklick i Finder.
 
-- [ ] T236 Beslutet i R25 punkt 8, avsnittet i `README.md` och texten i `docs/information-till-djs.md`
+- [X] T236 Beslutet i R25 punkt 8, avsnittet i `README.md` och texten i `docs/information-till-djs.md`
       (huvudagenten) (#149)
-- [ ] T237 Prov för `installera.sh` och ikonen i en tillfällig hemkatalog, med falska `curl`, `uv` och
+- [X] T237 Prov för `installera.sh` och ikonen i en tillfällig hemkatalog, med falska `curl`, `uv` och
       `uname`, så att de går utan nät och i CI på Linux. Röda innan T238 (R25 punkt 8) (#149)
-- [ ] T238 `verktyg/genreredigerare/installera.sh` (R25 punkt 8) (beror på T237) (#149)
+- [X] T238 `verktyg/genreredigerare/installera.sh` (R25 punkt 8) (beror på T237) (#149)
 - [ ] T239 Efter mergen: raden i README körd från `main`, ikonen provad med ett dubbelklick i Finder
       och texten kopierad till README i den delade enheten, med datum i `docs/drift.md` (ägaren,
       huvudagenten) (#149)
